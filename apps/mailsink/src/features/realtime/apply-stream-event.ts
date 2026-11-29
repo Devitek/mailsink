@@ -91,6 +91,10 @@ export function applyStreamEvent(qc: QueryClient, slug: string, event: StreamEve
       break
     case 'message.event':
       effects.invalidate.push([...messagesKey(slug), event.messageId])
+      // A schedule change (#163) moves the row badge: the lists hold the due time.
+      if (event.event.type === 'scheduled' || event.event.type === 'canceled') {
+        effects.invalidate.push(listKey(slug))
+      }
       break
     case 'webhook.delivery':
       if (event.delivery.messageId) {

@@ -1,6 +1,6 @@
 {
   "id": "426785ac-db6c-4649-846f-9c0121b5921c",
-  "prevId": "bd3a4d1e-20e0-4fe2-a3e8-bc6f55684877",
+  "prevId": "3df0ca97-3c52-48df-8e8d-dcb1b8c76649",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1330,6 +1330,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "scheduled_at": {
+          "name": "scheduled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "canceled_at": {
+          "name": "canceled_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -2675,7 +2687,9 @@
         "opened",
         "clicked",
         "proxy_opened",
-        "unsubscribed"
+        "unsubscribed",
+        "scheduled",
+        "canceled"
       ]
     },
     "public.message_source": {
@@ -2731,7 +2745,8 @@
         "email.unique_opened",
         "email.proxy_opened",
         "email.unique_proxy_opened",
-        "email.unsubscribed"
+        "email.unsubscribed",
+        "email.scheduled"
       ]
     }
   },

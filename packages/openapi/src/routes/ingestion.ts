@@ -1,5 +1,6 @@
 import {
   BatchResponse,
+  BrevoScheduledResponse,
   BrevoSendRequest,
   BrevoSendResponse,
   MAX_BATCH_SIZE,
@@ -92,6 +93,13 @@ export const INGESTION_ROUTES: RouteSpec[] = [
     description:
       'Idempotency as Brevo documents it: the `idempotencyKey` entry (any case) of the `headers` body field, a UUID (else `400 invalid_parameter`), kept 30 minutes; any reuse within that window, same body or not, answers `400 duplicate_parameter` and is not processed. The `Idempotency-Key` HTTP header is ignored.',
     body: BrevoSendRequest,
-    success: [{ status: 201, description: 'Accepted.', schema: BrevoSendResponse }],
+    success: [
+      { status: 201, description: 'Accepted.', schema: BrevoSendResponse },
+      {
+        status: 202,
+        description: 'Scheduled (`scheduledAt` ahead, at most 72 hours): `batchId` included.',
+        schema: BrevoScheduledResponse,
+      },
+    ],
   },
 ]

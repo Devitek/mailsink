@@ -204,6 +204,11 @@ msgstr "Un pourcentage entier de 0 à 100."
 msgid "Action"
 msgstr "Action"
 
+#. placeholder {0}: mutation.error.message
+#: apps/mailsink/src/features/message-viewer/use-schedule-action.ts
+msgid "Action refused: {0}"
+msgstr "Action refusée : {0}"
+
 #: apps/mailsink/src/features/suppressions/suppression-table.tsx
 msgid "Actions"
 msgstr "Actions"
@@ -367,6 +372,7 @@ msgstr "Rafale"
 
 #: apps/mailsink/src/features/connections/new-connection-form.tsx
 #: apps/mailsink/src/features/message-viewer/purge-button.tsx
+#: apps/mailsink/src/features/message-viewer/schedule-bar.tsx
 #: apps/mailsink/src/features/override/panel-footer.tsx
 #: apps/mailsink/src/features/templates/template-form-view.tsx
 #: apps/mailsink/src/features/test-contacts/contact-editor.tsx
@@ -375,6 +381,10 @@ msgstr "Rafale"
 #: apps/mailsink/src/features/workspaces/form-parts.tsx
 msgid "Cancel"
 msgstr "Annuler"
+
+#: apps/mailsink/src/features/message-viewer/schedule-bar.tsx
+msgid "Canceled on {canceled}: this message will never be sent."
+msgstr "Annulé le {canceled} : ce message ne sera jamais envoyé."
 
 #: apps/mailsink/src/features/logs/webhook-inspector.tsx
 msgid "Canonical event"
@@ -709,6 +719,10 @@ msgstr "Télécharger le .eml"
 #: apps/mailsink/src/features/settings/simulation-section.tsx
 msgid "Drawn in this order for each recipient; the remainder is delivered."
 msgstr "Tirés dans cet ordre pour chaque destinataire ; le reste est délivré."
+
+#: apps/mailsink/src/features/message-viewer/schedule-bar.tsx
+msgid "Due {due}"
+msgstr "Prévu le {due}"
 
 #: apps/mailsink/src/features/logs/api-columns.tsx
 #: apps/mailsink/src/features/logs/smtp-columns.tsx
@@ -1765,6 +1779,14 @@ msgstr "Enregistrer"
 msgid "Saved."
 msgstr "Enregistré."
 
+#: apps/mailsink/src/features/inbox/message-row.tsx
+msgid "Scheduled for {due}"
+msgstr "Planifié pour le {due}"
+
+#: apps/mailsink/src/features/message-viewer/schedule-bar.tsx
+msgid "Scheduled send"
+msgstr "Envoi planifié"
+
 #: apps/mailsink/src/features/webhooks/endpoint-card.tsx
 #: apps/mailsink/src/features/webhooks/scope-format-fields.tsx
 msgid "Scope"
@@ -1797,6 +1819,10 @@ msgstr "Voir dans l'explorateur de logs →"
 #: apps/mailsink/src/features/connections/connections-screen.tsx
 msgid "Select a connection."
 msgstr "Sélectionnez une connexion."
+
+#: apps/mailsink/src/features/message-viewer/schedule-bar.tsx
+msgid "Send now"
+msgstr "Envoyer maintenant"
 
 #: apps/mailsink/src/features/logs/replay-panel.tsx
 msgid "Sends the body and the headers of the last attempt byte for byte, signature included: tests replay protection."

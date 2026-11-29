@@ -65,6 +65,11 @@ export {
   listBrevoEmails,
   unblockBrevoContact,
 } from './dialects/brevo/read'
+export {
+  type BrevoScope,
+  deleteBrevoScheduled,
+  getBrevoEmailStatus,
+} from './dialects/brevo/scheduled'
 export { type BrevoSendOptions, sendBrevoEmail } from './dialects/brevo/send'
 export {
   brevoAggregatedReport,
@@ -100,6 +105,7 @@ export {
   sendResendEmail,
 } from './dialects/resend-ingest'
 export { getResendEmail, resendTimestamp } from './dialects/resend-read'
+export { cancelResendEmail, updateResendEmail } from './dialects/resend-schedule'
 export { fromSmtpMessage, type SmtpEnvelope } from './dialects/smtp'
 export { DomainError, type DomainErrorOptions, ERROR_STATUS, isDomainError } from './errors'
 export * from './events'
@@ -191,6 +197,8 @@ export {
   runRetention,
 } from './retention/run'
 export { type RetentionSchedulerOptions, startRetentionScheduler } from './retention/scheduler'
+export { cancelScheduled, sendScheduledNow } from './scheduling/capture'
+export { type ScheduleState, scheduleStateOf } from './scheduling/state'
 export { aggregateStatus } from './simulation/aggregate'
 export { decideRecipient, type RecipientDecision } from './simulation/decide'
 export { loadEffectiveSettings } from './simulation/load-settings'

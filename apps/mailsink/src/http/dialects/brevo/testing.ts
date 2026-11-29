@@ -9,6 +9,7 @@ import {
   postBrevoDeleteHardbounces,
 } from './manage'
 import { deleteBrevoBlockedContact, getBrevoBlockedContacts, getBrevoEmails } from './read'
+import { deleteBrevoScheduledRoute, getBrevoEmailStatusRoute } from './scheduled'
 import { postBrevoEmail } from './send'
 import {
   getBrevoAggregatedReport,
@@ -122,5 +123,12 @@ export const brevoFetch: typeof fetch = async (input, init) => {
   const blocked = /^DELETE \/v3\/smtp\/blockedContacts\/([^/]+)$/.exec(route)
   if (blocked)
     return deleteBrevoBlockedContact({ request: req, params: { email: blocked[1] ?? '' } })
+  const status = /^GET \/v3\/smtp\/emailStatus\/([^/]+)$/.exec(route)
+  if (status)
+    return getBrevoEmailStatusRoute({ request: req, params: { identifier: status[1] ?? '' } })
+  const scheduled = /^DELETE \/v3\/smtp\/email\/([^/]+)$/.exec(route)
+  if (scheduled) {
+    return deleteBrevoScheduledRoute({ request: req, params: { identifier: scheduled[1] ?? '' } })
+  }
   return new Response('not found', { status: 404 })
 }

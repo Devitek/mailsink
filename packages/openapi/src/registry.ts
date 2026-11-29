@@ -6,6 +6,7 @@ import { BREVO_TEMPLATE_ROUTES } from './routes/brevo-templates'
 import { CAPTURE_ROUTES } from './routes/capture'
 import { INGESTION_ROUTES } from './routes/ingestion'
 import { LOG_ROUTES } from './routes/logs'
+import { SCHEDULING_ROUTES } from './routes/scheduling'
 import { SYSTEM_ROUTES } from './routes/system'
 import { TEMPLATE_ROUTES } from './routes/templates'
 import { TEST_CONTACT_ROUTES } from './routes/test-contacts'
@@ -17,6 +18,7 @@ export const ROUTES: readonly RouteSpec[] = [
   ...BREVO_READ_ROUTES,
   ...BREVO_MANAGE_ROUTES,
   ...BREVO_TEMPLATE_ROUTES,
+  ...SCHEDULING_ROUTES,
   ...ADMIN_ROUTES,
   ...TEMPLATE_ROUTES,
   ...TEST_CONTACT_ROUTES,

@@ -143,6 +143,13 @@ export {
   searchMessages,
 } from './repositories/messages-read'
 export {
+  deletePendingSimulationJobs,
+  listScheduledMessages,
+  type ScheduledLookup,
+  type ScheduledMessageRow,
+  setMessageSchedule,
+} from './repositories/messages-schedule'
+export {
   insertMessageEvents,
   listRecipientsForSimulation,
   lockMessage,

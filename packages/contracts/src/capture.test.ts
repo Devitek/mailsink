@@ -72,8 +72,12 @@ describe('MessageSummary', () => {
       tags: [{ name: 'flow', value: 'signup' }],
       hasAttachments: false,
       createdAt: '2026-11-22T10:00:00.000Z',
+      scheduledAt: null,
+      canceledAt: null,
     }
     expect(MessageSummary.safeParse(summary).success).toBe(true)
+    const scheduled = { ...summary, scheduledAt: '2026-11-23T10:00:00.000Z' }
+    expect(MessageSummary.safeParse(scheduled).success).toBe(true)
   })
 })
 

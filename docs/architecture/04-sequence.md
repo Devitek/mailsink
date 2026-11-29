@@ -44,7 +44,7 @@ sequenceDiagram
   R->>P: ingest(normalized, ctx, idempotencyKey)
   P->>DB: idempotency lookup (replay stored response if same hash, 409 if different)
   P->>P: compose EML if missing (D9), extract links, check suppression list
-  P->>DB: TX: blobs, message(status=queued), recipients, attachments,<br/>event accepted (+ suppressed), idempotency row,<br/>job simulate_delivery(run_at = now, D70),<br/>email.suppressed deliveries + deliver_webhook jobs (D153)
+  P->>DB: TX: blobs, message(status=queued), recipients, attachments,<br/>event accepted (+ suppressed, + scheduled), idempotency row,<br/>job simulate_delivery(run_at = now, or the due time of a scheduled send, D70, D301),<br/>email.suppressed / email.scheduled deliveries + deliver_webhook jobs (D153, D302)
   P->>B: after commit: publish message.created (+ message.event suppressed, D81)<br/>and webhook.delivery per created delivery
   P-->>R: message ids
   R-->>C: 200 {id} | 201 {messageId} | 250 queued as msg_…
@@ -64,6 +64,7 @@ sequenceDiagram
 
   Note over Q: polls jobs FOR UPDATE SKIP LOCKED
   Q->>DB: claim simulate_delivery
+  Note over Q,DB: scheduled send (D301): canceled -> nothing written,<br/>due time ahead -> nothing written, a job enqueued at the due time
   Q->>S: first run: effective settings (overrides active now), per recipient<br/>rule match first, else weighted draw, then status + delay (D70, D71)
   Q->>DB: TX (message locked): queued -> event sent, decisions in messages.simulation,<br/>aggregate message.status, follow-up job at the earliest pending decision,<br/>webhook_deliveries rows + deliver_webhook jobs of the run's events (D152)
   Note over Q: follow-up run, once a delay is over

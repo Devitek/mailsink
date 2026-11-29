@@ -39,6 +39,7 @@ describeDb('MCP tools', (db) => {
       'get_webhook_deliveries',
       'list_emails',
       'list_suppressions',
+      'manage_scheduled_email',
       'purge_emails',
       'reset_override_config',
       'set_override_config',
@@ -96,6 +97,28 @@ describeDb('MCP tools', (db) => {
 
     const timeout = await call('wait_for_email', { subject: 'never', timeout: 0 })
     expect(timeout).toMatchObject({ isError: true, json: { error: { code: 'wait_timeout' } } })
+  })
+
+  it('sends a scheduled email now or cancels it', async () => {
+    const scheduledAt = new Date(Date.now() + 3_600_000)
+    const due = await insertCapturedMessage(db.db, ctx.workspace.id, {
+      status: 'queued',
+      scheduledAt,
+    })
+    const now = await call('manage_scheduled_email', { id: due.id, action: 'send_now' })
+    expect(now.isError).toBe(false)
+    expect(Date.parse(now.json.scheduledAt)).toBeLessThanOrEqual(Date.now())
+    const again = await call('manage_scheduled_email', { id: due.id, action: 'cancel' })
+    expect(again.isError).toBe(true)
+    expect(again.json).toMatchObject({ error: { code: 'conflict' } })
+
+    const held = await insertCapturedMessage(db.db, ctx.workspace.id, {
+      status: 'queued',
+      scheduledAt,
+    })
+    const canceled = await call('manage_scheduled_email', { id: held.id, action: 'cancel' })
+    expect(canceled.json).toMatchObject({ id: held.id, scheduledAt: scheduledAt.toISOString() })
+    expect(canceled.json.canceledAt).toEqual(expect.any(String))
   })
 
   it('triggers an event with origin mcp and publishes it', async () => {

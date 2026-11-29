@@ -44,6 +44,14 @@ export const TriggerEmailEventInput = z.object({
   ),
 })
 
+/** `manage_scheduled_email` (#163, D304): send a scheduled email now, or cancel it. */
+export const ManageScheduledEmailInput = z.object({
+  id: MessageId.describe('Message id (msg_…) of a scheduled email'),
+  action: z
+    .enum(['send_now', 'cancel'])
+    .describe('send_now: the due time becomes now; cancel: final, never sent'),
+})
+
 export const SetOverrideInput = ActivateOverrideRequest
 
 export const GetDeliveryLogsInput = z.object({

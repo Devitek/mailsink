@@ -12,6 +12,8 @@ export type InboxWorkspace = {
   slug: string
   /** POST /v1/emails with the connection key; returns the message id. */
   send: (email: Record<string, unknown>) => Promise<string>
+  /** POST /emails (Resend drop-in) with the same key; returns the message id. */
+  sendResend: (email: Record<string, unknown>) => Promise<string>
 }
 
 export const test = base.extend<{ inbox: () => Promise<InboxWorkspace> }>({
@@ -37,6 +39,11 @@ export const test = base.extend<{ inbox: () => Promise<InboxWorkspace> }>({
           const sent = await ingest.post('/v1/emails', { data: email })
           expect(sent.ok(), await sent.text()).toBe(true)
           return (await sent.json()).id
+        },
+        async sendResend(email) {
+          const sent = await ingest.post('/emails', { data: email })
+          expect(sent.ok(), await sent.text()).toBe(true)
+          return `msg_${(await sent.json()).id}`
         },
       }
     })

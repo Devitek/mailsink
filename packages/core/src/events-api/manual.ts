@@ -12,6 +12,7 @@ import {
   setRecipientsStatus,
 } from '@mailsink/db'
 import { DomainError } from '../errors'
+import { scheduleStateOf } from '../scheduling/state'
 import { aggregateStatus } from '../simulation/aggregate'
 import { type FannedOut, fanOutEvents } from '../webhooks/fanout'
 import { markUniqueOpens } from './unique'
@@ -61,6 +62,17 @@ export async function triggerMessageEvent(
     const message = await lockMessage(tx, messageId)
     if (!message || message.workspaceId !== workspaceId) {
       throw new DomainError('not_found', 'Message not found')
+    }
+    // Nothing happens to a scheduled message before its due time, nor ever once canceled
+    // (#163, D304): send it now first.
+    const schedule = scheduleStateOf(message, now)
+    if (schedule) {
+      throw new DomainError(
+        'conflict',
+        schedule === 'canceled'
+          ? 'The message was canceled'
+          : 'The message is scheduled: send it now first',
+      )
     }
     const recipients = await listRecipientsForSimulation(tx, messageId)
     const targets = targetsOf(recipients, request.recipient)

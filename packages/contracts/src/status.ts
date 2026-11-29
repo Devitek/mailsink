@@ -37,6 +37,9 @@ export const CanonicalEvent = z.enum([
   'email.proxy_opened',
   'email.unique_proxy_opened',
   'email.unsubscribed',
+  // Resend `email.scheduled` (#163, D302): a send accepted for later. Brevo has no
+  // equivalent.
+  'email.scheduled',
 ])
 
 export const ConnectionKind = z.enum(['resend', 'brevo', 'smtp'])
@@ -57,6 +60,9 @@ export const EventType = z.enum([
   // Forced only, never drawn by the simulation rates (#165, D291).
   'proxy_opened',
   'unsubscribed',
+  // Scheduled sends (#163, D301): held until the due time, or canceled for good.
+  'scheduled',
+  'canceled',
 ])
 export const EventOrigin = z.enum(['simulation', 'api', 'ui', 'mcp'])
 export const RecipientKind = z.enum(['to', 'cc', 'bcc'])

@@ -1,13 +1,18 @@
-// Tools that change state: trigger_email_event and purge_emails. They run the same core
+// Tools that change state: trigger_email_event, manage_scheduled_email and purge_emails. They run the same core
 // services as their HTTP twins (`POST /capture/messages/:id/events`, `DELETE
 // /capture/messages`), which publish on the bus, so the UI and the open SSE streams see MCP
 // actions live (D6).
 import { PurgeQuery } from '@mailsink/contracts'
-import { purgeAndPublish, triggerAndPublishEvent } from '@mailsink/core'
+import {
+  cancelScheduled,
+  purgeAndPublish,
+  sendScheduledNow,
+  triggerAndPublishEvent,
+} from '@mailsink/core'
 import type { McpServer } from '@modelcontextprotocol/server'
 import type { McpContext } from '../context'
 import { runTool } from '../result'
-import { TriggerEmailEventInput } from '../schemas'
+import { ManageScheduledEmailInput, TriggerEmailEventInput } from '../schemas'
 
 export function registerActionTools(server: McpServer, ctx: McpContext): void {
   const workspaceId = ctx.workspace.id
@@ -26,6 +31,26 @@ export function registerActionTools(server: McpServer, ctx: McpContext): void {
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     ({ id, event }) => runTool(() => triggerAndPublishEvent(ctx, workspaceId, id, event, 'mcp')),
+  )
+
+  server.registerTool(
+    'manage_scheduled_email',
+    {
+      title: 'Send now or cancel a scheduled email',
+      description:
+        'Acts on a scheduled email (scheduledAt ahead, Resend scheduled_at or Brevo ' +
+        'scheduledAt), origin mcp: send_now moves its due time to now, so the simulation and ' +
+        'webhooks run at once; cancel is final (Resend last_event canceled). Answers the ' +
+        'schedule { id, scheduledAt, canceledAt }; a message that is not scheduled is a conflict.',
+      inputSchema: ManageScheduledEmailInput,
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    },
+    ({ id, action }) =>
+      runTool(() =>
+        action === 'send_now'
+          ? sendScheduledNow(ctx, workspaceId, id, 'mcp')
+          : cancelScheduled(ctx, workspaceId, id, 'mcp'),
+      ),
   )
 
   server.registerTool(

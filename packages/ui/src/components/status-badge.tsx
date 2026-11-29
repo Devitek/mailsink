@@ -5,8 +5,14 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import type { CSSProperties } from 'react'
 import { cn } from '../lib/cn'
 
+/**
+ * What a badge shows: a delivery status, or the schedule state of a message that is held
+ * (`scheduled`) or canceled for good (D304), Resend `last_event` values.
+ */
+export type BadgeStatus = DeliveryStatus | 'scheduled' | 'canceled'
+
 /** `soft_bounce` -> `var(--ms-status-soft-bounce)`. */
-export function statusColorVar(status: DeliveryStatus): string {
+export function statusColorVar(status: BadgeStatus): string {
   return `var(--ms-status-${status.replace(/_/g, '-')})`
 }
 
@@ -27,7 +33,7 @@ const statusBadgeVariants = cva(
 
 export type StatusBadgeProps = useRender.ComponentProps<'span'> &
   VariantProps<typeof statusBadgeVariants> & {
-    status: DeliveryStatus
+    status: BadgeStatus
     /** Leading dot, as in the inspector header. */
     dot?: boolean
   }

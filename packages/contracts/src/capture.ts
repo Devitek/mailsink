@@ -51,6 +51,10 @@ export const MessageSummary = z.object({
   tags: z.array(Tag),
   hasAttachments: z.boolean(),
   createdAt: IsoDateTime,
+  // Scheduled send (#163, D301): the due time, null for an immediate send. The message is
+  // held (status `queued`) until then unless `canceledAt` is set, which is final.
+  scheduledAt: IsoDateTime.nullable(),
+  canceledAt: IsoDateTime.nullable(),
 })
 
 export const ListMessagesResponse = Page(MessageSummary)
@@ -66,6 +70,7 @@ export const MessageEventView = z.object({
     reason: z.string().optional(),
     smtpCode: z.number().int().optional(),
     unique: z.boolean().optional(), // first open (or proxy open) of the recipient (D291)
+    scheduledAt: IsoDateTime.optional(), // due time of a `scheduled` event (#163, D301)
   }),
   occurredAt: IsoDateTime,
 })
@@ -145,6 +150,16 @@ export const TriggerEventResponse = z.object({
   webhookDeliveries: z.array(z.object({ id: z.string(), endpointId: z.string() })),
 })
 
+/**
+ * `POST /capture/messages/:id/send-now` and `/cancel` (#163, D304): the schedule after the
+ * action. `send-now` moves `scheduledAt` to now (the accelerated path of test suites).
+ */
+export const MessageScheduleResponse = z.object({
+  id: MessageId,
+  scheduledAt: IsoDateTime.nullable(),
+  canceledAt: IsoDateTime.nullable(),
+})
+
 export const PurgeQuery = z.object({
   connectionId: ConnectionId.optional(),
   before: IsoDateTime.optional(),
@@ -158,6 +173,7 @@ export type MessageSummary = z.output<typeof MessageSummary>
 export type MessageEventView = z.output<typeof MessageEventView>
 export type MessageDetail = z.output<typeof MessageDetail>
 export type TriggerEventRequest = z.output<typeof TriggerEventRequest>
+export type MessageScheduleResponse = z.output<typeof MessageScheduleResponse>
 export type TriggerEventResponse = z.output<typeof TriggerEventResponse>
 export type PurgeQuery = z.output<typeof PurgeQuery>
 export type PurgeResponse = z.output<typeof PurgeResponse>

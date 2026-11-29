@@ -2,7 +2,7 @@ import type { Address } from '@mailsink/contracts'
 import { index, integer, jsonb, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 import { searchDocument } from '../search-document'
 import { blobs } from './blobs'
-import { createdAt } from './columns'
+import { createdAt, tstz } from './columns'
 import { connections } from './connections'
 import { deliveryStatus, messageSource, recipientKind } from './enums'
 import { workspaces } from './workspaces'
@@ -39,6 +39,11 @@ export const messages = pgTable(
     // Snapshot of what the simulation decided: overrideId, rule matched, latencyMs…
     simulation: jsonb('simulation').$type<Record<string, unknown>>(),
     idempotencyKey: text('idempotency_key'),
+    // Scheduled send (#163, D301): the simulation job runs at this instant (Resend
+    // `scheduled_at`, Brevo `scheduledAt`); null for an immediate send. `canceled_at` is set
+    // by a cancellation, final: the message is kept, never simulated.
+    scheduledAt: tstz('scheduled_at'),
+    canceledAt: tstz('canceled_at'),
     createdAt: createdAt(),
     statusUpdatedAt: createdAt('status_updated_at'),
   },

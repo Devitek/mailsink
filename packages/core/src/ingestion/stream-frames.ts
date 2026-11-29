@@ -11,6 +11,8 @@ export interface IngestedParts {
   attachmentRows: NewAttachment[]
   status: 'queued' | 'suppressed'
   createdAt: Date
+  /** Due time of a scheduled send (#163). */
+  scheduledAt: Date | null
   /** `accepted` first, then one `suppressed` per suppressed recipient. */
   events: (NewMessageEvent & { id: string })[]
 }
@@ -37,6 +39,8 @@ export function ingestionFrames(p: IngestedParts): StreamFrame[] {
     tags: p.email.tags,
     hasAttachments: p.attachmentRows.some((a) => a.disposition === 'attachment'),
     createdAt: p.createdAt.toISOString(),
+    scheduledAt: p.scheduledAt?.toISOString() ?? null,
+    canceledAt: null,
   })
   return [
     created,

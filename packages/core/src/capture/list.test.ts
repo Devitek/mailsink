@@ -71,6 +71,8 @@ describeDb('capture: list and filters', (ctx) => {
       tags: [{ name: 'category', value: 'security' }],
       hasAttachments: true,
       createdAt: at(2).toISOString(),
+      scheduledAt: null,
+      canceledAt: null,
     })
     // An inline part alone is not an attachment.
     expect(page.data[0]?.hasAttachments).toBe(false)

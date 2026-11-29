@@ -84,6 +84,7 @@ export const eventType = pgEnum('event_type', [
   'accepted', 'sent', 'delivered', 'deferred', 'soft_bounce', 'hard_bounce',
   'complained', 'failed', 'invalid', 'suppressed', 'opened', 'clicked',
   'proxy_opened', 'unsubscribed',                                // forced only (D291)
+  'scheduled', 'canceled',                                       // scheduled sends (D301)
 ])
 export const eventOrigin = pgEnum('event_origin', ['simulation', 'api', 'ui', 'mcp'])
 export const recipientKind = pgEnum('recipient_kind', ['to', 'cc', 'bcc'])
@@ -99,6 +100,7 @@ export const webhookEvent = pgEnum('webhook_event', [
   'email.suppressed', 'email.failed', 'email.invalid',
   'email.unique_opened', 'email.proxy_opened', 'email.unique_proxy_opened',
   'email.unsubscribed',                                          // D291, D293
+  'email.scheduled',                                             // Resend (D302)
 ])
 export const brevoAuthType = pgEnum('brevo_auth_type', ['none', 'bearer', 'basic'])
 export const replayMode = pgEnum('replay_mode', ['exact', 'resign'])
@@ -328,6 +330,10 @@ export const messages = pgTable('messages', {
   // Demo messages start with `{ rules }`, their own temporary rule set (D211).
   simulation: jsonb('simulation').$type<Record<string, unknown>>(),
   idempotencyKey: text('idempotency_key'),
+  // Scheduled send (#163, D301): the `simulate_delivery` job runs at `scheduled_at`; a
+  // cancellation sets `canceled_at` for good (the message is kept, never simulated).
+  scheduledAt: timestamp('scheduled_at', { withTimezone: true }),
+  canceledAt: timestamp('canceled_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   statusUpdatedAt: timestamp('status_updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -515,6 +521,12 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   `email.unsubscribed` (plain `ADD VALUE`: the migration writes none of them); sets the
   `workspaces.timezone` default to Europe/Paris and moves the rows still holding the old
   `UTC` default, which no surface could change before (D290).
+- Migration 0007 (#163): adds the event types `scheduled`, `canceled`, the webhook event
+  `email.scheduled` (plain `ADD VALUE`, none written by the migration) and the nullable
+  `messages.scheduled_at`, `messages.canceled_at` (D301). No index: the Brevo lookups by
+  `batchId` (`metadata->'brevo'->>'batchId'`) and `messageId` are scoped to one workspace
+  and connection, and the pending job of a message is found by `payload->>'messageId'` on
+  the small `jobs` table.
 - Migration 0008 (#172): creates `blocked_domains` (D307), no data written.
 - `webhook_attempts.created_at` is written with the attempt clock, so the Resend
   auto-disable (D294) reads the failing period from the attempts of the endpoint.
