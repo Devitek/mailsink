@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.0](https://github.com/Devitek/mailsink/compare/v0.3.0...v0.4.0) (2026-11-29)
+
+
+### Features
+
+* **ingestion:** complète les templates Brevo, API /v3/smtp/templates et langage complet ([#170](https://github.com/Devitek/mailsink/issues/170)) ([#189](https://github.com/Devitek/mailsink/issues/189)) ([012e522](https://github.com/Devitek/mailsink/commit/012e52287cb5c5466acdd83acfe479b74c34663d))
+* **ingestion:** envois planifiés réels pour Resend et Brevo ([#163](https://github.com/Devitek/mailsink/issues/163)) ([#194](https://github.com/Devitek/mailsink/issues/194)) ([f7e38bc](https://github.com/Devitek/mailsink/commit/f7e38bcfbf01633685a59171ffb75b229bdf8bc9))
+* **ingestion:** récupère les pièces jointes distantes et complète les validations d'envoi Brevo ([#161](https://github.com/Devitek/mailsink/issues/161)) ([#187](https://github.com/Devitek/mailsink/issues/187)) ([7f04922](https://github.com/Devitek/mailsink/commit/7f04922a03cd40348fa51dc0687aa79ea279a778))
+* **ingestion:** routes de lecture et de gestion Brevo, journal des événements et domaines bloqués ([#169](https://github.com/Devitek/mailsink/issues/169)) ([#193](https://github.com/Devitek/mailsink/issues/193)) ([76e8883](https://github.com/Devitek/mailsink/commit/76e8883f36376391bce2eae1927f0679e88a2eda))
+* **webhooks:** fidélité des webhooks Brevo et réessais par format ([#165](https://github.com/Devitek/mailsink/issues/165)) ([#188](https://github.com/Devitek/mailsink/issues/188)) ([240ae4e](https://github.com/Devitek/mailsink/commit/240ae4e4fbe9b36ddc86a3eab972214598c93cbf))
+
 ## [0.3.0](https://github.com/Devitek/mailsink/compare/v0.2.0...v0.3.0) (2026-11-24)
 
 
