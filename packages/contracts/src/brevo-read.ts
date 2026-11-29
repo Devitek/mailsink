@@ -10,7 +10,7 @@ import { TemplateExternalId } from './templates'
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
 
 /** A YYYY-MM-DD calendar day that exists (2026-02-30 does not). */
-const BrevoDay = z
+export const BrevoDay = z
   .string()
   .regex(DAY_RE, 'Use the YYYY-MM-DD format')
   .refine((d) => new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), 'Invalid date')

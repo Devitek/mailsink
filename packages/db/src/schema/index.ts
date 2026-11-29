@@ -1,5 +1,6 @@
 export * from './attachments'
 export * from './blobs'
+export * from './blocked-domains'
 export * from './connections'
 export * from './enums'
 export * from './events'

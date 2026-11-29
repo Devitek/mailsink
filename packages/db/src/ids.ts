@@ -14,6 +14,7 @@ export type IdPrefix =
   | 'att'
   | 'evt'
   | 'sup'
+  | 'bdm'
   | 'whe'
   | 'whd'
   | 'wha'

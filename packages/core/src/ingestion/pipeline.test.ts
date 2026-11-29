@@ -1,5 +1,13 @@
 import { SendEmailRequest } from '@mailsink/contracts'
-import { attachments, blobs, jobs, messageEvents, messageRecipients, messages } from '@mailsink/db'
+import {
+  addBlockedDomain,
+  attachments,
+  blobs,
+  jobs,
+  messageEvents,
+  messageRecipients,
+  messages,
+} from '@mailsink/db'
 import { createTestSuppression, describeDb } from '@mailsink/db/testing'
 import { eq } from 'drizzle-orm'
 import { beforeAll, expect, it } from 'vitest'
@@ -123,6 +131,28 @@ describeDb('ingestion pipeline', (ctx) => {
     expect(queued.some((j) => (j.payload as { messageId: string }).messageId === none.id)).toBe(
       false,
     )
+  })
+
+  it('suppresses the recipients of a blocked domain (D307)', async () => {
+    await addBlockedDomain(ctx.db, target.workspaceId, 'blocked.test')
+    const sent = (await send({ to: ['Ann@Blocked.test', 'ok@sub.blocked.test'] })).response
+      .body as { id: string }
+    const recipients = await ctx.db
+      .select()
+      .from(messageRecipients)
+      .where(eq(messageRecipients.messageId, sent.id))
+    expect(recipients.map((r) => [r.email, r.status, r.statusReason])).toEqual([
+      ['ann@blocked.test', 'suppressed', 'on the blocked domain list'],
+      ['ok@sub.blocked.test', 'queued', null],
+    ])
+    const events = await ctx.db
+      .select()
+      .from(messageEvents)
+      .where(eq(messageEvents.messageId, sent.id))
+    expect(events.map((e) => [e.type, e.data])).toEqual([
+      ['accepted', null],
+      ['suppressed', { reason: 'on the blocked domain list' }],
+    ])
   })
 
   it('rejects a message above the size cap with payload_too_large', async () => {
