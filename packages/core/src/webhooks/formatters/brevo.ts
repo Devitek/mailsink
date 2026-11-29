@@ -1,4 +1,5 @@
 import type { BrevoWebhookPayload } from '@mailsink/contracts'
+import { engagementFields, tsEpoch } from './brevo-engagement'
 import { toDialect } from './events-map'
 import { JSON_CONTENT_TYPE, messageUuid, unixSeconds, withCustomHeaders } from './shared'
 import type { EndpointSecrets, MessageForWebhook, WebhookFormatter } from './types'
@@ -57,7 +58,8 @@ const WITH_REASON = new Set(['soft_bounce', 'hard_bounce', 'deferred', 'blocked'
 export const brevoFormatter: WebhookFormatter = {
   format: 'brevo',
   eventName: (canonical) => toDialect('brevo', canonical),
-  serialize({ delivery, workspace, message, event }) {
+  serialize(ctx) {
+    const { delivery, workspace, message, event } = ctx
     const name = toDialect('brevo', event.canonical) as BrevoEvent | null
     if (!name) throw new Error(`brevo cannot emit ${event.canonical}`)
     const seconds = unixSeconds(event.occurredAt)
@@ -66,10 +68,11 @@ export const brevoFormatter: WebhookFormatter = {
       event: name,
       email: event.recipient ?? message.to[0] ?? '',
       id: delivery.numericEndpointId,
+      // Brevo states CET/CEST: the workspace zone, Europe/Paris by default (D23, D290).
       date: brevoDate(event.occurredAt, workspace.timezone),
       ts: seconds,
       ts_event: seconds,
-      ts_epoch: event.occurredAt.getTime(),
+      ts_epoch: tsEpoch(name, ctx),
       'message-id': brevoMessageId(message),
       subject: message.subject,
     }
@@ -82,6 +85,7 @@ export const brevoFormatter: WebhookFormatter = {
     if (custom !== undefined) payload['X-Mailin-custom'] = custom
     if (name === 'click' && event.detail.url) payload.link = event.detail.url
     if (WITH_REASON.has(name) && event.detail.reason) payload.reason = event.detail.reason
+    Object.assign(payload, engagementFields(name, ctx))
     payload.source = message.source === 'smtp' ? 'SMTP' : 'API'
     return JSON.stringify(payload)
   },

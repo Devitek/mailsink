@@ -81,7 +81,7 @@ export const CAPTURE_ROUTES: RouteSpec[] = [
     operationId: 'triggerMessageEvent',
     method: 'post',
     path: '/capture/messages/{id}/events',
-    summary: 'Force opened, clicked or a simulated status',
+    summary: 'Force opened, clicked, proxy_opened, unsubscribed or a simulated status',
     params: MessageParams,
     body: TriggerEventRequest,
     success: [{ status: 202, description: 'Events recorded.', schema: TriggerEventResponse }],

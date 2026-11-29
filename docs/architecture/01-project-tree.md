@@ -386,6 +386,7 @@ mailsink/
 │   │       ├── templates/    render.ts service.ts views.ts         # Brevo {{ params.x }}, #30
 │   │       ├── events-api/   manual.ts (POST …/events, #34) engagement.ts (opened / clicked)
 │   │       │                 publish-trigger.ts (triggerAndPublishEvent, D180)
+│   │       │                 unique.ts (first open flagged unique, D293)
 │   │       ├── rate-limit/   token-bucket.ts request-guard.ts (guardRequest, smtpGuardReply)
 │   │       │                 smtp-reply.ts                         # D90 to D92
 │   │       ├── chaos/        draw.ts smtp-reply.ts                 # D93, D94
@@ -398,11 +399,13 @@ mailsink/
 │   │       │                 live.ts (LiveDeps: db + bus of the publishing services)
 │   │       ├── webhooks/     endpoints.ts endpoint-input.ts url-guard.ts (D150, D155)
 │   │       │                 fanout.ts context.ts jobs.ts attempt.ts send.ts retry.ts
+│   │       │                 (schedules per format, D294) auto-disable.ts environment.ts
 │   │       │                 deliveries.ts (log, replay) sample.ts sample-send.ts secret.ts
 │   │       │                 publish.ts (webhook.delivery frames) views.ts
 │   │       │                 url-credentials.ts (basic auth in the URL, D278)
 │   │       │   └── formatters/            # Strategy, one per payloadFormat (D20, D21)
 │   │       │       types.ts events-map.ts shared.ts unified.ts resend.ts brevo.ts index.ts
+│   │       │       brevo-engagement.ts (open, click, unsubscription fields, D292)
 │   │       ├── capture/      service.ts query.ts cursor.ts views.ts wait.ts inbox.ts (UI
 │   │       │                 inbox pages, facets, previews)
 │   │       │                 publish-purge.ts (purgeAndPublish, D180)
@@ -559,6 +562,7 @@ code 1 (D28) and the error names the variable, never its value. Empty values cou
 | `MAILSINK_JOBS_FAILED_RETENTION_SECONDS` | `604800` (7 days) | How long a failed job stays for diagnosis before the retention pass purges it (60 to 31536000, D65) |
 | `MAILSINK_SMTP_TLS_CERT` / `_KEY` | unset | STARTTLS PEM file paths, both or neither, read at boot (D134); in docker-compose, files of `MAILSINK_SMTP_TLS_DIR` under `/app/tls` (D159) |
 | `MAILSINK_WEBHOOK_BLOCK_PRIVATE` | `false` | `true` refuses webhook URLs resolving to private, loopback or link-local addresses, at creation and at send time (D150, D155) |
+| `MAILSINK_WEBHOOK_RETRY_SCALE` | `1` | Factor (above 0, at most 1) applied to every webhook retry delay and to the Resend auto-disable window; `0.001` for fast test runs (D294) |
 | `MAILSINK_UI_AUTH` | `admin-key` | `none`: no sign-in at all, for local runs and CI (D13) |
 | `MAILSINK_SESSION_SECRET` | derived from the admin key | Session cookie signing, at least 32 characters (D160) |
 | `MAILSINK_SESSION_TTL` | `604800` (7 days) | Session lifetime: seconds or a duration (`12h`), 60 s to 1 year |

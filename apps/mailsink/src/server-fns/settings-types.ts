@@ -31,6 +31,8 @@ export type SettingsPage = {
     maxMessages: number | null
     rateLimit: RateLimitSettings | null
     simulation: SimulationSettings
+    /** IANA zone of the Brevo webhook `date` and read days (D290). */
+    timezone: string
     /** Messages currently kept, for the quota gauge. */
     messageCount: number
     /** `MAILSINK_PUBLIC_URL` and the MCP endpoint built on it. */

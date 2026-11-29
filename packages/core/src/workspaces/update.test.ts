@@ -60,6 +60,24 @@ describeDb('updateWorkspaceSettings', (ctx) => {
     expect(cleared).toMatchObject({ maxMessages: null, simulation: { openRate: 40 } })
   })
 
+  it('defaults the time zone to Europe/Paris and changes it (D290)', async () => {
+    const ws = await createTestWorkspace(ctx.db)
+    const view = await updateWorkspaceSettings(
+      ctx.db,
+      ws.id,
+      patch({ name: 'Zoned' }),
+      'https://mail.test',
+    )
+    expect(view.timezone).toBe('Europe/Paris')
+    const moved = await updateWorkspaceSettings(
+      ctx.db,
+      ws.id,
+      patch({ timezone: 'America/New_York' }),
+      'https://mail.test',
+    )
+    expect(moved.timezone).toBe('America/New_York')
+  })
+
   it('answers not_found for an unknown workspace', async () => {
     await expect(
       updateWorkspaceSettings(ctx.db, 'nope', patch({ name: 'x' }), 'https://mail.test'),

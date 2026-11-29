@@ -92,6 +92,7 @@ export {
   type SmtpSessionFilters,
   type SmtpSessionOutcome,
 } from './repositories/logs-smtp'
+export { findEngagedRecipients } from './repositories/messages-engagement'
 export {
   countMessageFacets,
   countWorkspaceLogs,
@@ -220,6 +221,10 @@ export {
   findWebhookDeliveryFacts,
   type WebhookDeliveryFacts,
 } from './repositories/webhooks-delivery-facts'
+export {
+  disableWebhookEndpoint,
+  findEndpointFailingSince,
+} from './repositories/webhooks-endpoint-health'
 export {
   deleteExpiredWorkspaces,
   touchWorkspaceActivity,

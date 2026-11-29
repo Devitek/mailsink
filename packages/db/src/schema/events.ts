@@ -22,6 +22,8 @@ export const messageEvents = pgTable(
       userAgent?: string
       reason?: string
       smtpCode?: number
+      /** First `opened` (or `proxy_opened`) of this recipient: Brevo `unique_*` (D291). */
+      unique?: boolean
     }>(),
     occurredAt: tstz('occurred_at').notNull().defaultNow(),
   },

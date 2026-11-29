@@ -61,6 +61,7 @@ export async function createWorkspace(
         rateLimit: input.rateLimit ?? null,
         simulation: input.simulation, // undefined: column default (contract defaults)
         metadata: input.metadata ?? null,
+        timezone: input.timezone, // undefined: column default, Europe/Paris (D290)
         createdVia: options.createdVia ?? 'admin_api',
         createdAt: now,
         updatedAt: now,

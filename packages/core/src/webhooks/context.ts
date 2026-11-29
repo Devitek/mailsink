@@ -1,5 +1,6 @@
 import type { CanonicalEvent } from '@mailsink/contracts'
 import type { WebhookEndpoint, WebhookMessageRow, WebhookWorkspaceRow } from '@mailsink/db'
+import { webhookEnvironment } from './environment'
 import type { EndpointSecrets, WebhookContext, WebhookEventDetail } from './formatters/types'
 
 export interface ContextEvent {
@@ -19,6 +20,7 @@ export function buildContext(
   return {
     delivery: { id: deliveryId, numericEndpointId: endpoint.numericId },
     workspace,
+    environment: webhookEnvironment(),
     connection:
       message.connectionId && message.connectionKind
         ? { id: message.connectionId, kind: message.connectionKind }

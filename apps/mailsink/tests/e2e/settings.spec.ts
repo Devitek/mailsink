@@ -84,6 +84,24 @@ test('creates a webhook endpoint, previews it, test-sends and deletes it', async
   }
 })
 
+test('sets the Brevo time zone of the workspace (D290)', async ({
+  page,
+  admin,
+  settingsWorkspace: ws,
+}) => {
+  await signIn(page)
+  await openSettings(page, ws.slug, 'webhooks')
+  const zone = page.getByLabel('Brevo time zone')
+  await expect(zone).toHaveValue('Europe/Paris')
+  await zone.fill('Mars/Olympus')
+  await expect(page.getByText('An IANA time zone, such as Europe/Paris or UTC.')).toBeVisible()
+  await zone.fill('America/New_York')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved.')).toBeVisible()
+  const view = await (await admin.get(`/admin/workspaces/${ws.id}`)).json()
+  expect(view.timezone).toBe('America/New_York')
+})
+
 test('edits Brevo templates with a rendered preview', async ({ page, settingsWorkspace: ws }) => {
   await signIn(page)
   await openSettings(page, ws.slug, 'templates')

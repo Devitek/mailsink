@@ -36,6 +36,7 @@ async function create(args: string[], env: Env, io: Io): Promise<void> {
       ephemeral: { type: 'boolean', default: false },
       ttl: { type: 'string' },
       retention: { type: 'string' },
+      timezone: { type: 'string' },
       connection: { type: 'string', multiple: true, default: [] },
     },
     strict: true,
@@ -53,6 +54,7 @@ async function create(args: string[], env: Env, io: Io): Promise<void> {
       values.retention === undefined
         ? undefined
         : parseDurationSeconds(values.retention, 'retention'),
+    timezone: values.timezone,
     connections: values.connection.map(parseConnection),
   })
   if (values.json) return printJson(io, created)

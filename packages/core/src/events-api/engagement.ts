@@ -9,8 +9,12 @@ import {
 } from '@mailsink/db'
 import { hashSeed, type Random, seededRandom } from '../simulation/rng'
 import { resolveSettings } from '../simulation/settings-resolver'
+import { markUniqueOpens } from './unique'
 
 export const ENGAGEMENT_USER_AGENT = 'Mozilla/5.0 (Mailsink simulation)'
+
+/** Opens of an opening recipient: 1 to this many, drawn uniformly (D293). */
+export const MAX_SIMULATED_OPENS = 3
 
 export interface EngagementOptions {
   /** Generator of one recipient's draws; default: seeded by the message seed (D71). */
@@ -20,8 +24,10 @@ export interface EngagementOptions {
 /**
  * Automatic `opened` / `clicked` events (#34) for the recipients a simulation run just
  * delivered, drawn against the resolved `openRate` / `clickRate` (percent of delivered
- * recipients). A click needs a link of the message and implies an open. The events follow
- * `delivered` by 1 ms and 2 ms, origin `simulation`. Run inside a transaction: the message
+ * recipients). A click needs a link of the message and implies an open. An opening
+ * recipient opens 1 to 3 times (D293); its first open is flagged `unique` (Brevo
+ * `unique_opened`, D291). The first open follows `delivered` by 1 ms, the click by 2 ms,
+ * the other opens by 3 ms and 4 ms, origin `simulation`. Run inside a transaction: the message
  * row is locked while they are written.
  */
 export async function recordEngagement(
@@ -82,7 +88,19 @@ export async function recordEngagement(
         occurredAt: new Date(at + 2),
       })
     }
+    // Drawn last, so the open, click and link draws of D143 keep their values.
+    const reopens = opened ? Math.floor(rng() * MAX_SIMULATED_OPENS) : 0
+    for (let k = 1; k <= reopens; k++) {
+      rows.push({
+        ...base,
+        id: newId('evt', at + 2 + k),
+        type: 'opened',
+        data: { userAgent: ENGAGEMENT_USER_AGENT },
+        occurredAt: new Date(at + 2 + k),
+      })
+    }
   }
-  await insertMessageEvents(db, rows)
-  return rows
+  const marked = await markUniqueOpens(db, messageId, rows)
+  await insertMessageEvents(db, marked)
+  return marked
 }

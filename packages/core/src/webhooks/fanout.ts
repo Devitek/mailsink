@@ -15,7 +15,7 @@ import {
 } from '@mailsink/db'
 import { buildContext } from './context'
 import { formatters } from './formatters'
-import { canonicalOfEventType } from './formatters/events-map'
+import { canonicalEventsOf } from './formatters/events-map'
 import { deliverWebhookJob } from './jobs'
 
 /** A created delivery and the scope of its endpoint (stream frame filter). */
@@ -42,10 +42,11 @@ export async function fanOutEvents(
   workspaceId: string,
   events: readonly FanOutEvent[],
 ): Promise<FannedOut[]> {
-  const emitted = events.flatMap((e) => {
-    const canonical = canonicalOfEventType(e.type)
-    return canonical && e.workspaceId === workspaceId ? [{ row: e, canonical }] : []
-  })
+  const emitted = events.flatMap((e) =>
+    e.workspaceId === workspaceId
+      ? canonicalEventsOf(e).map((canonical) => ({ row: e, canonical }))
+      : [],
+  )
   if (emitted.length === 0 || !(await hasEnabledWebhookEndpoints(db, workspaceId))) return []
   const workspace = await findWebhookWorkspace(db, workspaceId)
   if (!workspace) return []

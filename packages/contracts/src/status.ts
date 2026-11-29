@@ -31,6 +31,12 @@ export const CanonicalEvent = z.enum([
   'email.suppressed',
   'email.failed',
   'email.invalid',
+  // Brevo engagement events (#165, D290, D291): first opening, opens through a privacy
+  // proxy and unsubscriptions. Resend has no equivalent.
+  'email.unique_opened',
+  'email.proxy_opened',
+  'email.unique_proxy_opened',
+  'email.unsubscribed',
 ])
 
 export const ConnectionKind = z.enum(['resend', 'brevo', 'smtp'])
@@ -48,6 +54,9 @@ export const EventType = z.enum([
   'suppressed',
   'opened',
   'clicked',
+  // Forced only, never drawn by the simulation rates (#165, D291).
+  'proxy_opened',
+  'unsubscribed',
 ])
 export const EventOrigin = z.enum(['simulation', 'api', 'ui', 'mcp'])
 export const RecipientKind = z.enum(['to', 'cc', 'bcc'])

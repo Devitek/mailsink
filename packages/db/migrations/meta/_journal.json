@@ -36,6 +36,13 @@
       "when": 1795516421054,
       "tag": "0004_invalid_status_and_url_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795967201151,
+      "tag": "0006_brevo_engagement_and_timezone",
+      "breakpoints": true
     }
   ]
 }

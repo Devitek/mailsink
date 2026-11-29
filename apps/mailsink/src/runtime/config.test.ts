@@ -14,6 +14,7 @@ describe('readRuntimeConfig', () => {
       publicUrl: 'http://localhost:3000',
       defaultIdleTtlSeconds: 3600,
       webhookBlockPrivate: false,
+      webhookRetryScale: 1,
       trustProxy: false,
       smtpPublicHost: undefined,
       smtpPublicPort: undefined,
@@ -176,6 +177,17 @@ describe('readRuntimeConfig', () => {
     expect(() => readRuntimeConfig({ MAILSINK_WEBHOOK_BLOCK_PRIVATE: 'maybe' })).toThrow(
       /MAILSINK_WEBHOOK_BLOCK_PRIVATE: must be true or false/,
     )
+  })
+
+  it('reads MAILSINK_WEBHOOK_RETRY_SCALE as a factor above 0 and at most 1 (D294)', () => {
+    expect(readRuntimeConfig({ MAILSINK_WEBHOOK_RETRY_SCALE: '0.001' }).webhookRetryScale).toBe(
+      0.001,
+    )
+    for (const bad of ['0', '2', 'fast']) {
+      expect(() => readRuntimeConfig({ MAILSINK_WEBHOOK_RETRY_SCALE: bad })).toThrow(
+        /MAILSINK_WEBHOOK_RETRY_SCALE: must be a number above 0 and at most 1/,
+      )
+    }
   })
 
   it('reads MAILSINK_TRUST_PROXY as a boolean, off by default', () => {

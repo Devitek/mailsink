@@ -7,8 +7,8 @@ import { defineApi } from '../handler'
 const MessageParams = z.object({ id: MessageId })
 
 /**
- * POST /capture/messages/:id/events: opened, clicked or a forced simulated status, one
- * event per recipient. Publishes the events, the new aggregate and the deliveries (D6).
+ * POST /capture/messages/:id/events: opened, clicked, proxy_opened, unsubscribed or a forced
+ * simulated status, one event per recipient. Publishes the events, the new aggregate and the deliveries (D6).
  */
 export const postMessageEventApi = defineApi({
   auth: 'workspace',

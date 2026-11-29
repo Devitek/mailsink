@@ -57,6 +57,7 @@ describeDb('UI workspace settings', (ctx) => {
       publicUrl: 'https://mail.test',
       mcpUrl: 'https://mail.test/mcp',
       simulation: { rates: { delivered: 100 }, openRate: 0 },
+      timezone: 'Europe/Paris',
     })
     expect(again?.connections).toEqual([
       { id: expect.any(String), name: 'brevo-main', kind: 'brevo', disabled: false },

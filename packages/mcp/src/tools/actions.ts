@@ -17,10 +17,11 @@ export function registerActionTools(server: McpServer, ctx: McpContext): void {
     {
       title: 'Trigger an email event',
       description:
-        'Records an event on a captured email, origin mcp: opened, clicked (url required) or ' +
-        'a forced simulated status (delivered, deferred, soft_bounce, hard_bounce, ' +
-        'complained, failed, invalid). Updates statuses and the suppression list and fires ' +
-        'webhooks.',
+        'Records an event on a captured email, origin mcp: opened, clicked (url required), ' +
+        'proxy_opened (an open through a privacy proxy) or unsubscribed (Brevo webhooks ' +
+        'proxy_open, unique_proxy_open, unsubscribed), or a forced simulated status ' +
+        '(delivered, deferred, soft_bounce, hard_bounce, complained, failed, invalid). ' +
+        'Updates statuses and the suppression list and fires webhooks.',
       inputSchema: TriggerEmailEventInput,
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },

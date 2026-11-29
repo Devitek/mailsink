@@ -1,4 +1,5 @@
 import { CanonicalEvent, type EventType, type PayloadFormat } from '@mailsink/contracts'
+import type { WebhookEventDetail } from './types'
 
 // Canonical <-> dialect event names (03-contracts, « Event mapping », D22). Stored form is
 // always canonical; dialect names only live at the edges (API, UI, emitted payload).
@@ -39,6 +40,25 @@ const MAP: Record<CanonicalEvent, Row> = {
     brevo: 'invalid_email',
     brevoSubscription: 'invalid',
   },
+  // Brevo engagement (D291). `uniqueOpened` is a documented subscription; the proxy events
+  // have none in Brevo's webhook API, Mailsink accepts `proxyOpen` and `uniqueProxyOpen`.
+  // Resend has no equivalent: never sent in that format.
+  'email.unique_opened': {
+    resend: null,
+    brevo: 'unique_opened',
+    brevoSubscription: 'uniqueOpened',
+  },
+  'email.proxy_opened': { resend: null, brevo: 'proxy_open', brevoSubscription: 'proxyOpen' },
+  'email.unique_proxy_opened': {
+    resend: null,
+    brevo: 'unique_proxy_open',
+    brevoSubscription: 'uniqueProxyOpen',
+  },
+  'email.unsubscribed': {
+    resend: null,
+    brevo: 'unsubscribed',
+    brevoSubscription: 'unsubscribed',
+  },
 }
 
 const CANONICAL = CanonicalEvent.options
@@ -49,6 +69,9 @@ const BREVO_ALIASES: Record<string, CanonicalEvent> = {
   soft_bounce: 'email.soft_bounced',
   hard_bounce: 'email.hard_bounced',
   invalid_email: 'email.invalid',
+  unique_opened: 'email.unique_opened',
+  proxy_open: 'email.proxy_opened',
+  unique_proxy_open: 'email.unique_proxy_opened',
 }
 
 /** Emitted name of `canonical` in `format`, or null when the format has no equivalent. */
@@ -107,9 +130,31 @@ const FROM_EVENT_TYPE: Partial<Record<EventType, CanonicalEvent>> = {
   suppressed: 'email.suppressed',
   opened: 'email.opened',
   clicked: 'email.clicked',
+  proxy_opened: 'email.proxy_opened',
+  unsubscribed: 'email.unsubscribed',
+}
+
+/** Extra event of a recipient's first open or proxy open (D291). */
+const UNIQUE_OF: Partial<Record<EventType, CanonicalEvent>> = {
+  opened: 'email.unique_opened',
+  proxy_opened: 'email.unique_proxy_opened',
 }
 
 /** Canonical webhook event of a `message_events` type (`accepted` has none). */
 export function canonicalOfEventType(type: EventType): CanonicalEvent | null {
   return FROM_EVENT_TYPE[type] ?? null
+}
+
+/**
+ * Canonical webhook events of a stored event: its own, preceded by `email.unique_opened`
+ * (or `email.unique_proxy_opened`) when it is the recipient's first open (D291).
+ */
+export function canonicalEventsOf(event: {
+  type: EventType
+  data: Pick<WebhookEventDetail, 'unique'> | null
+}): CanonicalEvent[] {
+  const own = canonicalOfEventType(event.type)
+  if (!own) return []
+  const unique = event.data?.unique ? UNIQUE_OF[event.type] : undefined
+  return unique ? [unique, own] : [own]
 }

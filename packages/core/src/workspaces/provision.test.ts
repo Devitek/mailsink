@@ -37,6 +37,7 @@ describeDb('createWorkspace', (ctx) => {
       expiresAt: null,
       rateLimit: { limit: 10, windowSeconds: 1 },
       simulation: { rates: { delivered: 100 }, rules: [] },
+      timezone: 'Europe/Paris', // D290
       urls: {
         ui: `https://mail.test/w/${res.workspace.slug}`,
         capture: 'https://mail.test/capture',
@@ -95,6 +96,15 @@ describeDb('createWorkspace', (ctx) => {
       .from(workspaces)
       .where(eq(workspaces.id, custom.workspace.id))
     expect(row?.expiresAt?.toISOString()).toBe('2026-11-22T10:02:00.000Z')
+  })
+
+  it('stores the given time zone (D290)', async () => {
+    const res = await createWorkspace(
+      ctx.db,
+      request({ name: 'Tokyo', timezone: 'Asia/Tokyo' }),
+      options,
+    )
+    expect(res.workspace.timezone).toBe('Asia/Tokyo')
   })
 
   it('answers conflict on a taken slug or SMTP username and writes nothing', async () => {

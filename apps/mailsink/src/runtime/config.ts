@@ -96,6 +96,11 @@ const Env = z
     MAILSINK_UI_LOGIN_MAX_ATTEMPTS: Int(1, 1000, 'a number of attempts').default(5),
     MAILSINK_UI_LOGIN_LOCK_SECONDS: Int(1, 86_400, 'a number of seconds').default(60),
     MAILSINK_WEBHOOK_BLOCK_PRIVATE: z.stringbool({ error: 'must be true or false' }).default(false),
+    MAILSINK_WEBHOOK_RETRY_SCALE: z.coerce
+      .number({ error: 'must be a number above 0 and at most 1' })
+      .gt(0, 'must be a number above 0 and at most 1')
+      .max(1, 'must be a number above 0 and at most 1')
+      .default(1),
     MAILSINK_TRUST_PROXY: z.stringbool({ error: 'must be true or false' }).default(false),
   })
   .refine(
@@ -145,6 +150,12 @@ export type RuntimeConfig = {
    * loopback or link-local addresses, at creation and at send time. Off when unset.
    */
   webhookBlockPrivate?: boolean
+  /**
+   * `MAILSINK_WEBHOOK_RETRY_SCALE` (D294): factor applied to every webhook retry delay and
+   * to the Resend auto-disable window, 1 (real time) when unset; 0.001 turns hours into
+   * seconds for test runs.
+   */
+  webhookRetryScale?: number
   /**
    * `MAILSINK_TRUST_PROXY` (D185): read `X-Forwarded-For` for the client address of the
    * sign-in limiter and of the request log. Off when unset.
@@ -212,6 +223,7 @@ export function readRuntimeConfig(env: EnvSource = process.env): RuntimeConfig {
       loginLockSeconds: e.MAILSINK_UI_LOGIN_LOCK_SECONDS,
     },
     webhookBlockPrivate: e.MAILSINK_WEBHOOK_BLOCK_PRIVATE,
+    webhookRetryScale: e.MAILSINK_WEBHOOK_RETRY_SCALE,
     trustProxy: e.MAILSINK_TRUST_PROXY,
     jobs: {
       batchSize: e.MAILSINK_JOBS_BATCH_SIZE,

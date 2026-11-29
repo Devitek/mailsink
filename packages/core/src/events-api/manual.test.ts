@@ -156,17 +156,26 @@ describeDb('manual message events', (ctx) => {
       signal: new AbortController().signal,
     })
     const events = await listMessageEvents(ctx.db, msg.id)
+    // The seed is drawn per message: 0 to 2 more opens follow the click (D293).
+    const reopens = events.length - 4
+    expect(reopens).toBeGreaterThanOrEqual(0)
+    expect(reopens).toBeLessThanOrEqual(2)
     expect(events.map((e) => [e.type, e.origin])).toEqual([
       ['sent', 'simulation'],
       ['delivered', 'simulation'],
       ['opened', 'simulation'],
       ['clicked', 'simulation'],
+      ...Array.from({ length: reopens }, () => ['opened', 'simulation']),
     ])
-    expect(events.at(-1)?.data).toMatchObject({ url: 'https://x.io/l' })
+    expect(events[3]?.data).toMatchObject({ url: 'https://x.io/l' })
+    expect(events[2]?.data).toMatchObject({ unique: true })
     const fanned = await ctx.db
       .select()
       .from(webhookDeliveries)
       .where(eq(webhookDeliveries.messageId, msg.id))
-    expect(fanned.map((d) => d.canonicalEvent).sort()).toEqual(['email.clicked', 'email.opened'])
+    expect(fanned.map((d) => d.canonicalEvent).sort()).toEqual([
+      'email.clicked',
+      ...Array.from({ length: reopens + 1 }, () => 'email.opened'),
+    ])
   })
 })

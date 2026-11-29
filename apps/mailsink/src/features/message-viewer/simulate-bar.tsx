@@ -7,7 +7,8 @@ import { useSimulate } from './use-simulate'
 const action = 'h-[26px] px-3.5 font-mono text-[11.5px]'
 
 // « Simulate » bar of the prototype (B1-1): Opened, Clicked (a link of the message or a
-// custom URL), a forced Hard Bounce and a forced Invalid address (D282). Each records
+// custom URL), a forced Hard Bounce, a forced Invalid address (D282), and the Brevo-only
+// Proxy Open and Unsubscribed events, never drawn by the rates (D291). Each records
 // events per recipient, updates the status and fans out webhooks like the Capture API.
 export function SimulateBar({ slug, message }: Readonly<{ slug: string; message: ViewerMessage }>) {
   const { t } = useLingui()
@@ -96,6 +97,22 @@ export function SimulateBar({ slug, message }: Readonly<{ slug: string; message:
         onClick={() => simulate({ type: 'status', status: 'invalid' })}
       >
         Invalid
+      </Button>
+      <Button
+        size="sm"
+        className={action}
+        disabled={pending}
+        onClick={() => simulate({ type: 'proxy_opened' })}
+      >
+        Proxy Open
+      </Button>
+      <Button
+        size="sm"
+        className={action}
+        disabled={pending}
+        onClick={() => simulate({ type: 'unsubscribed' })}
+      >
+        Unsubscribed
       </Button>
       <output
         aria-live="polite"

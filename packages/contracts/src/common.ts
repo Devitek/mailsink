@@ -51,6 +51,27 @@ export const QueryBool = z.union([z.boolean(), z.stringbool()])
 
 export const IsoDateTime = z.iso.datetime({ offset: true })
 
+/** Default zone of a workspace (D290): Brevo dates its webhooks in CET/CEST. */
+export const DEFAULT_TIMEZONE = 'Europe/Paris'
+
+/** True when `Intl` knows the IANA zone (`UTC` included). */
+export function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** IANA time zone of a workspace (`Europe/Paris`, `UTC`…), D23, D290. */
+export const TimeZone = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .refine(isTimeZone, issue('invalid_timezone', 'Unknown IANA time zone'))
+
 export const Tag = z.object({
   name: z.string().regex(/^[\w-]{1,256}$/, 'Tag names use letters, digits, "_" and "-"'),
   value: z.string().max(256),
