@@ -1,5 +1,6 @@
 import type { TemplateInput, TemplatePatch, TemplateView } from '@mailsink/contracts'
 import {
+  contactsFor,
   createTemplate,
   isDomainError,
   listTemplateViews,
@@ -7,6 +8,7 @@ import {
   removeTemplate,
   renderTemplate,
 } from '@mailsink/core'
+import { findWorkspaceByRef } from '@mailsink/db'
 import type { Runtime } from '../runtime/container'
 import { touchWorkspace } from './connections.server'
 import { fieldIssues } from './webhooks.server'
@@ -90,16 +92,24 @@ export async function deleteTemplate(
 }
 
 /**
- * The editor's preview (D203): the Brevo renderer of `POST /v3/smtp/email` (D126) on the
- * unsaved fields, with sample `params` and `contact.EMAIL`; html values are escaped.
+ * The editor's preview (D203): the Brevo renderer of `POST /v3/smtp/email` (D126, D286) on
+ * the unsaved fields, with sample `params` and the `contact` of the sample address (its test
+ * contact attributes when it is one, D287); html values are escaped.
  */
 export async function previewTemplate(
   runtime: Runtime,
   slug: string,
   input: TemplatePreviewInput,
 ): Promise<TemplatePreview> {
-  await touchWorkspace(runtime, slug)
-  const context = { params: input.params, contact: { EMAIL: input.contactEmail } }
+  const workspaceId = await touchWorkspace(runtime, slug)
+  const email = input.contactEmail.trim().toLowerCase()
+  const contacts = await contactsFor(runtime.db.db, workspaceId, [email])
+  const workspace = await findWorkspaceByRef(runtime.db.db, workspaceId)
+  const context = {
+    params: input.params,
+    contact: contacts.get(email) ?? { EMAIL: email },
+    timeZone: workspace?.timezone,
+  }
   return {
     subject: renderTemplate(input.subject, context),
     html: renderTemplate(input.html, context, { html: true }),

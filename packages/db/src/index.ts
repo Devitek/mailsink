@@ -172,15 +172,28 @@ export {
 } from './repositories/suppressions'
 export {
   deleteTemplate,
+  findTemplateByCustomId,
   findTemplateByExternalId,
   insertTemplates,
+  listTemplatePage,
   listTemplates,
   maxTemplateExternalId,
   type NewTemplate,
   type Template,
   type TemplateChanges,
+  type TemplateOffsetPage,
   updateTemplate,
 } from './repositories/templates'
+export {
+  deleteTestContact,
+  findTestContact,
+  findTestContacts,
+  insertTestContacts,
+  listTestContacts,
+  type NewTestContact,
+  type TestContact,
+  updateTestContact,
+} from './repositories/test-contacts'
 export {
   deleteWebhookEndpoint,
   findConnectionKind,

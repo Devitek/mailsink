@@ -33,6 +33,7 @@ describe('resolveWorkspaceOptions', () => {
         idleTtlSeconds: 120,
         connections: [{ kind: 'smtp', name: 'mailer' }],
         metadata: { team: 'acme' },
+        testContacts: [{ email: 'jane@acme.test', attributes: { FIRSTNAME: 'Jane' } }],
         workspace: { maxMessages: 50 },
       },
       { workerIndex: 0, env: { MAILSINK_URL: 'http://ignored.test' } },
@@ -44,6 +45,7 @@ describe('resolveWorkspaceOptions', () => {
       maxMessages: 50,
       metadata: { createdBy: 'playwright · worker 0', team: 'acme' },
       connections: [{ kind: 'smtp', name: 'mailer' }],
+      testContacts: [{ email: 'jane@acme.test', attributes: { FIRSTNAME: 'Jane' } }],
     })
   })
 

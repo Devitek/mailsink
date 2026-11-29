@@ -20,6 +20,7 @@ const TABLES = [
   'smtp_sessions',
   'suppressions',
   'templates',
+  'test_contacts',
   'webhook_attempts',
   'webhook_deliveries',
   'webhook_endpoints',

@@ -1,6 +1,7 @@
 import { createServerClock, type ServerClock } from '@mailsink/contracts'
 import { type ConnectionsApi, connectionsApi } from './admin/connections'
 import { type TemplatesApi, templatesApi } from './admin/templates'
+import { type TestContactsApi, testContactsApi } from './admin/test-contacts'
 import { type WorkspacesApi, workspacesApi } from './admin/workspaces'
 import { apiLogsApi, type LogsApi, logsApi } from './capture/logs'
 import { type MessagesApi, messagesApi } from './capture/messages'
@@ -25,6 +26,8 @@ export interface Mailsink {
     workspaces: WorkspacesApi
     connections: ConnectionsApi
     templates: TemplatesApi
+    /** `contact.*` attributes of the Brevo template language, test list of `sendTest`. */
+    testContacts: TestContactsApi
     /** API calls without a workspace (`/admin/logs/api`). */
     logs: LogsApi['api']
   }
@@ -72,6 +75,7 @@ function build(options: MailsinkOptions, clock: ServerClock): Mailsink {
       workspaces: workspacesApi(t),
       connections: connectionsApi(t),
       templates: templatesApi(t),
+      testContacts: testContactsApi(t),
       /** API calls without a workspace (`/admin/logs/api`). */
       logs: apiLogsApi(t, 'admin'),
     },

@@ -1,8 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { TemplateView } from '@mailsink/contracts'
-import { Button, DialogBody, DialogClose, DialogFooter } from '@mailsink/ui'
+import { Button, DialogBody, DialogClose, DialogFooter, Switch } from '@mailsink/ui'
 import { useForm, useStore } from '@tanstack/react-form'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useId, useState } from 'react'
 import { firstError, TextField } from '../workspaces/form-fields'
 import { useTemplateMutations } from './queries'
 import {
@@ -22,6 +22,7 @@ type Meta = { isTouched: boolean; errors: readonly unknown[] }
 // a body left empty, refused by the server, shows on its field.
 export function TemplateForm({ slug, template, onDone }: TemplateFormProps) {
   const { t } = useLingui()
+  const activeId = useId()
   const { create, update } = useTemplateMutations(slug)
   const [serverIssues, setServerIssues] = useState<Record<string, string>>({})
   const [failed, setFailed] = useState(false)
@@ -118,6 +119,22 @@ export function TemplateForm({ slug, template, onDone }: TemplateFormProps) {
           </div>
           {text('subject', <Trans>Subject</Trans>)}
           {text('sender', <Trans>Default sender</Trans>)}
+          <form.Field name="isActive">
+            {(field) => (
+              <label htmlFor={activeId} className="flex items-center gap-2.5 text-sm">
+                <Switch
+                  id={activeId}
+                  checked={field.state.value}
+                  onCheckedChange={(on: boolean) => field.handleChange(on)}
+                />
+                {field.state.value ? (
+                  <Trans>Active</Trans>
+                ) : (
+                  <Trans>Inactive: Brevo sends with this templateId are refused</Trans>
+                )}
+              </label>
+            )}
+          </form.Field>
           {body('html', 'HTML')}
           {body('text', <Trans>Plain text</Trans>)}
           {(serverIssues.form || failed) && (

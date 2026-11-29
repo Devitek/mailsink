@@ -10,6 +10,7 @@ import {
 } from './settings'
 import { ConnectionKind } from './status'
 import { TemplateSeed } from './templates'
+import { TestContactSeed } from './test-contacts'
 
 const Name = z.string().trim().min(1).max(80)
 
@@ -55,6 +56,7 @@ export const CreateWorkspaceRequest = z
     timezone: TimeZone.optional(), // Brevo webhook `date` and read days; Europe/Paris (D290)
     connections: z.array(ConnectionInput).max(20).default([]),
     templates: TemplateSeed.optional(), // Brevo templates seeded with the workspace (#30)
+    testContacts: TestContactSeed.optional(), // `contact.*` attributes (#171, D287)
   })
   .refine(
     (w) => w.ephemeral || w.idleTtlSeconds === undefined,

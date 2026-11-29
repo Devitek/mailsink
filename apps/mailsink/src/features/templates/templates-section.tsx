@@ -61,7 +61,14 @@ export function TemplatesSection({ slug }: Readonly<{ slug: string }>) {
               >
                 <span className="font-mono">{id}</span>
                 <span className="min-w-0">
-                  <span className="block truncate font-medium">{name}</span>
+                  <span className="flex items-center gap-2">
+                    <span className="truncate font-medium">{name}</span>
+                    {!template.isActive && (
+                      <span className="shrink-0 rounded-sm border border-ms-border px-1.5 text-xs text-ms-text-faint">
+                        <Trans>Inactive</Trans>
+                      </span>
+                    )}
+                  </span>
                   <span className="block truncate text-xs text-ms-text-faint">
                     {senderText(template.sender) ||
                       i18n.date(template.updatedAt, { dateStyle: 'medium' })}

@@ -340,9 +340,29 @@ await brevo.transactionalEmails.sendTransacEmail({
 
 The captured message has the rendered subject and bodies (`Reset for Jane`), its links
 (`https://app.acme.test/reset?t=1`, ready for `openLink`) and `source: 'brevo'`.
-`messageVersions` store one message per version. Templates can also be managed after
-provisioning with `mailsinkWorkspace.admin.admin.templates` (see 03-contracts, « Brevo
-templates »). Brevo errors keep Brevo's shape (`{ code, message }`, 400 for an invalid
+`messageVersions` store one message per version, each with its own `templateId` when the
+request has a global one. Templates can also be managed after provisioning with
+`mailsinkWorkspace.admin.admin.templates`, or by the application itself through the Brevo
+routes (`createSmtpTemplate`, `updateSmtpTemplate`…, created inactive as at Brevo: an
+inactive template refuses sends); see 03-contracts, « Brevo templates » and « Brevo
+template routes ».
+
+Templates use the full Brevo Template Language (`{% if %}`, `{% for %}`, filters such as
+`floatformat`, `date`, `default`). `{{ contact.FIRSTNAME }}` reads the attributes of a test
+contact, seeded with the workspace or managed with `mailsinkWorkspace.admin.admin.testContacts`:
+
+```ts
+test.use({
+  mailsinkOptions: {
+    connections: [{ kind: 'brevo', name: 'app' }],
+    templates,
+    testContacts: [{ email: 'jane@example.com', attributes: { FIRSTNAME: 'Jane' } }],
+  },
+})
+```
+
+The same contacts are the test list of `sendTestTemplate` and the contacts of
+`postPreviewSmtpEmailTemplates`. Brevo errors keep Brevo's shape (`{ code, message }`, 400 for an invalid
 body), and overrides apply to the dialect like to the native API (rate limit with
 `x-sib-ratelimit-*` headers, chaos). `tests/e2e/recipe/brevo.spec.ts` runs this flow with
 the official SDK.

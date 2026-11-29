@@ -40,7 +40,14 @@
     {
       "idx": 5,
       "version": "7",
-      "when": 1795967201151,
+      "when": 1795967864260,
+      "tag": "0005_brevo_templates_and_test_contacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795967864261,
       "tag": "0006_brevo_engagement_and_timezone",
       "breakpoints": true
     }

@@ -1,15 +1,31 @@
+import { Scope } from './language/evaluate'
+import { RenderLimitError, renderNodes } from './language/execute'
+import { hasFilter } from './language/filters'
+import { type Node, parseTemplate } from './language/parser'
+import { timeValue, type Zone } from './language/values'
+import { isKnownZone } from './language/zones'
+
 /**
- * Safe renderer for the Brevo placeholders `{{ params.x }}` and `{{ contact.X }}` (#29).
- * No code is ever evaluated: a placeholder is a dotted path into `params` or `contact`,
- * optionally followed by filters (`default: "x"`, `upper`, `lower`, `safe`). Only own
- * properties of plain objects and numeric indexes of arrays are read, so `constructor`
- * or `__proto__` resolve to nothing. An unknown variable renders as an empty string, as
- * Brevo does. Any other tag (`{{ unsubscribe }}`, `{% if %}` blocks, expressions) is left
- * verbatim. In html mode values are HTML-escaped unless the `safe` filter is applied.
+ * Safe renderer of the Brevo Template Language (#29, #171, D126 amended by D286): Pongo2
+ * (Django) syntax with `{{ … }}` outputs, `{% if %}`, `{% for %}`, `{% set %}`, `{% with %}`,
+ * `{% autoescape %}`, `{% verbatim %}` and the other documented tags, and every documented
+ * filter but `aes_*`. Nothing is ever evaluated as code: variables are dotted paths into
+ * `params`, `contact`, `time_now` and loop variables, reading only own properties of plain
+ * objects and array indexes, so `constructor` or `__proto__` resolve to nothing. An unknown
+ * variable renders empty, as Brevo does; `{{ mirror }}`, `{{ unsubscribe }}`,
+ * `{{ update_profile }}` and `{{ doubleoptin }}` stay verbatim (no such page here). A tag
+ * that does not parse (unknown tag or filter, block without its end) or a filter that
+ * cannot apply is left verbatim. Html bodies escape inserted values unless `safe` (or
+ * `{% autoescape off %}`) says otherwise. A render past the step or size bounds returns
+ * the source unchanged.
  */
 export interface RenderContext {
   params: Record<string, unknown>
   contact: Record<string, unknown>
+  /** `time_now`: the send time, default now. */
+  now?: Date
+  /** Zone of `time_now` (the workspace timezone, D23); UTC when absent or unknown. */
+  timeZone?: string
 }
 
 export interface RenderOptions {
@@ -17,62 +33,16 @@ export interface RenderOptions {
   html?: boolean
 }
 
-const TAG_RE = /\{\{\s*((?:params|contact)(?:\.[\w-]+)+)\s*((?:\|[^|{}]*)*)\}\}/g
-const FILTER_RE = /^\s*(\w+)\s*(?::\s*(?:"([^"]*)"|'([^']*)'|(\S+)))?\s*$/
+const CACHE_SIZE = 100
+const cache = new Map<string, Node[]>()
 
-function lookup(root: Record<string, unknown>, path: string[]): unknown {
-  let current: unknown = root
-  for (const key of path) {
-    if (Array.isArray(current)) {
-      current = /^\d+$/.test(key) ? current[Number(key)] : undefined
-    } else if (isPlainObject(current) && Object.hasOwn(current, key)) {
-      current = current[key]
-    } else {
-      return undefined
-    }
-  }
-  return current
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== 'object') return false
-  const proto = Object.getPrototypeOf(value)
-  return proto === Object.prototype || proto === null
-}
-
-function format(value: unknown): string {
-  if (value === undefined || value === null) return ''
-  if (typeof value === 'string') return value
-  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') {
-    return String(value)
-  }
-  return JSON.stringify(value) ?? ''
-}
-
-const ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-}
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ESCAPES[c] ?? c)
-
-/** Applies the filters; null when one of them is unknown (the tag is then left verbatim). */
-function applyFilters(value: unknown, filters: string): { text: string; safe: boolean } | null {
-  let text = format(value)
-  let safe = false
-  for (const raw of filters.split('|').slice(1)) {
-    const match = FILTER_RE.exec(raw)
-    if (!match) return null
-    const [, name, dq, sq, bare] = match
-    if (name === 'default') text = text === '' ? (dq ?? sq ?? bare ?? '') : text
-    else if (name === 'upper') text = text.toUpperCase()
-    else if (name === 'lower') text = text.toLowerCase()
-    else if (name === 'safe') safe = true
-    else return null
-  }
-  return { text, safe }
+function parsed(source: string): Node[] {
+  const hit = cache.get(source)
+  if (hit) return hit
+  const nodes = parseTemplate(source, hasFilter)
+  if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value as string)
+  cache.set(source, nodes)
+  return nodes
 }
 
 export function renderTemplate(
@@ -80,11 +50,24 @@ export function renderTemplate(
   context: RenderContext,
   options: RenderOptions = {},
 ): string {
-  return source.replace(TAG_RE, (tag, expression: string, filters: string) => {
-    const [root, ...path] = expression.split('.')
-    const value = lookup(root === 'params' ? context.params : context.contact, path)
-    const rendered = applyFilters(value, filters)
-    if (!rendered) return tag
-    return options.html && !rendered.safe ? escapeHtml(rendered.text) : rendered.text
-  })
+  if (!source.includes('{')) return source
+  const zone: Zone = {
+    iana: context.timeZone && isKnownZone(context.timeZone) ? context.timeZone : 'UTC',
+  }
+  const now = timeValue((context.now ?? new Date()).getTime(), zone)
+  const scope = new Scope()
+  scope.set('params', context.params)
+  scope.set('contact', context.contact)
+  scope.set('time_now', now)
+  try {
+    return renderNodes(parsed(source), new Scope(scope), {
+      env: { now, zone, random: Math.random },
+      autoescape: options.html === true,
+      steps: 0,
+      cycles: new Map(),
+    })
+  } catch (error) {
+    if (error instanceof RenderLimitError) return source
+    throw error
+  }
 }

@@ -14,10 +14,11 @@ import {
   insertTemplates,
   listTemplates,
   maxTemplateExternalId,
+  type TemplateChanges,
   updateTemplate,
 } from '@mailsink/db'
 import { DomainError } from '../errors'
-import { isTemplateIdConflict, planTemplates, templateIdTaken, toTemplateView } from './views'
+import { planTemplates, templateConflict, templateIdTaken, toTemplateView } from './views'
 
 // Admin API of the Brevo templates (#30): `/admin/workspaces/:id/templates[/:templateId]`,
 // `:id` an id or a slug, `:templateId` the numeric `externalId` (Brevo `templateId`).
@@ -45,8 +46,7 @@ export async function insertTemplateInputs(
   try {
     return (await insertTemplates(tx, rows)).map(toTemplateView)
   } catch (error) {
-    if (isTemplateIdConflict(error)) throw templateIdTaken()
-    throw error
+    throw templateConflict(error)
   }
 }
 
@@ -124,16 +124,30 @@ export async function patchTemplate(
         },
       })
     }
-    const row = await updateTemplate(tx, workspaceId, externalId, {
-      ...(patch.name !== undefined ? { name: patch.name } : {}),
-      ...(patch.subject !== undefined ? { subject: patch.subject } : {}),
-      ...(patch.html !== undefined ? { html: patch.html } : {}),
-      ...(patch.text !== undefined ? { text: patch.text } : {}),
-      ...(patch.sender !== undefined ? { sender: patch.sender } : {}),
-    })
+    const row = await updateTemplate(tx, workspaceId, externalId, templateChanges(patch)).catch(
+      (error: unknown) => {
+        throw templateConflict(error)
+      },
+    )
     if (!row) throw templateNotFound(externalId)
     return toTemplateView(row)
   })
+}
+
+/** The columns a patch changes; absent fields are kept. */
+function templateChanges(patch: TemplatePatch): TemplateChanges {
+  const changes: TemplateChanges = {}
+  if (patch.name !== undefined) changes.name = patch.name
+  if (patch.subject !== undefined) changes.subject = patch.subject
+  if (patch.html !== undefined) changes.html = patch.html
+  if (patch.text !== undefined) changes.text = patch.text
+  if (patch.sender !== undefined) changes.sender = patch.sender
+  if (patch.isActive !== undefined) changes.isActive = patch.isActive
+  if (patch.customTemplateId !== undefined) changes.customId = patch.customTemplateId
+  if (patch.replyTo !== undefined) changes.replyTo = patch.replyTo
+  if (patch.tag !== undefined) changes.tag = patch.tag
+  if (patch.toField !== undefined) changes.toField = patch.toField
+  return changes
 }
 
 export async function removeTemplate(

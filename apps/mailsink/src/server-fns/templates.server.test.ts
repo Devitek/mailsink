@@ -1,4 +1,9 @@
-import { CreateWorkspaceRequest, TemplateInput, TemplatePatch } from '@mailsink/contracts'
+import {
+  CreateWorkspaceRequest,
+  TemplateInput,
+  TemplatePatch,
+  TestContactInput,
+} from '@mailsink/contracts'
 import { describeDb } from '@mailsink/db/testing'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { installTestRuntime } from '../http/test-fixtures'
@@ -11,6 +16,7 @@ import {
   listTemplates,
   previewTemplate,
 } from './templates.server'
+import { addTestContact, deleteTestContact, listTestContacts } from './test-contacts.server'
 import { createWorkspaceFromUi } from './workspaces-manage.server'
 
 describeDb('UI Brevo templates', (ctx) => {
@@ -90,5 +96,33 @@ describeDb('UI Brevo templates', (ctx) => {
       html: '<p>&lt;Jo&gt; · jo@x.test</p>',
       text: 'Hi there',
     })
+  })
+
+  it('manages test contacts and previews with their attributes (#171)', async () => {
+    const saved = await addTestContact(
+      runtime,
+      'tpl-ui',
+      TestContactInput.parse({ email: 'Ana@Acme.test', attributes: { FIRSTNAME: 'Ana' } }),
+    )
+    expect(saved.ok && saved.contact.email).toBe('ana@acme.test')
+    const again = await addTestContact(
+      runtime,
+      'tpl-ui',
+      TestContactInput.parse({ email: 'ana@acme.test' }),
+    )
+    expect(again).toMatchObject({ ok: false, issues: [{ path: 'email', code: 'conflict' }] })
+    const preview = await previewTemplate(runtime, 'tpl-ui', {
+      subject: 'Hi {{ contact.FIRSTNAME }}',
+      html: '{% if contact.FIRSTNAME %}<p>{{ contact.EMAIL }}</p>{% endif %}',
+      text: '',
+      params: {},
+      contactEmail: 'ANA@acme.test',
+    })
+    expect(preview).toEqual({ subject: 'Hi Ana', html: '<p>ana@acme.test</p>', text: '' })
+    expect((await listTestContacts(runtime, 'tpl-ui')).data.map((c) => c.email)).toEqual([
+      'ana@acme.test',
+    ])
+    await deleteTestContact(runtime, 'tpl-ui', 'ana@acme.test')
+    expect((await listTestContacts(runtime, 'tpl-ui')).data).toEqual([])
   })
 })

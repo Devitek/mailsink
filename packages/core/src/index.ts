@@ -57,7 +57,20 @@ export {
   listBrevoEmails,
   unblockBrevoContact,
 } from './dialects/brevo/read'
-export { sendBrevoEmail } from './dialects/brevo/send'
+export { type BrevoSendOptions, sendBrevoEmail } from './dialects/brevo/send'
+export {
+  BREVO_TEST_LIST_MAX,
+  previewBrevoTemplate,
+  sendBrevoTemplateTest,
+} from './dialects/brevo/template-actions'
+export {
+  createBrevoTemplate,
+  deleteBrevoTemplate,
+  getBrevoTemplate,
+  listBrevoTemplates,
+  toBrevoTemplate,
+  updateBrevoTemplate,
+} from './dialects/brevo/templates'
 export { fromNativeRequest } from './dialects/native'
 export {
   fromResendRequest,
@@ -211,6 +224,16 @@ export {
   resolveWorkspaceId,
 } from './templates/service'
 export { planTemplates, toTemplateView } from './templates/views'
+export {
+  contactsFor,
+  createTestContact,
+  getTestContactView,
+  insertTestContactInputs,
+  listTestContactViews,
+  patchTestContact,
+  removeTestContact,
+  toTestContactView,
+} from './test-contacts/service'
 export * from './webhooks'
 export {
   ACTIVITY_THROTTLE_MS,

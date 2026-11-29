@@ -19,6 +19,8 @@ export type TemplateValues = {
   text: string
   /** `Name <email>` or a bare address; blank = the request must give a sender. */
   sender: string
+  /** Brevo refuses to send an inactive template (D285). */
+  isActive: boolean
 }
 
 export const templateDefaults = (): TemplateValues => ({
@@ -28,6 +30,7 @@ export const templateDefaults = (): TemplateValues => ({
   html: '',
   text: '',
   sender: '',
+  isActive: true,
 })
 
 export const senderText = (sender: AddressOut | null): string =>
@@ -40,6 +43,7 @@ export const templateValues = (view: TemplateView): TemplateValues => ({
   html: view.html ?? '',
   text: view.text ?? '',
   sender: senderText(view.sender),
+  isActive: view.isActive,
 })
 
 export type TemplateMessages = { required: string; body: string; id: string; sender: string }
@@ -58,6 +62,7 @@ export const templateSchema = (m: TemplateMessages) =>
       html: z.string(),
       text: z.string(),
       sender: z.string().refine((v) => v.trim() === '' || Address.safeParse(v).success, m.sender),
+      isActive: z.boolean(),
     })
     .superRefine((v, ctx) => {
       if (v.html.trim() === '' && v.text.trim() === '') {
@@ -76,6 +81,7 @@ export function toTemplateInput(values: TemplateValues): TemplateInputRaw {
     html: orNull(values.html),
     text: orNull(values.text),
     ...(values.sender.trim() ? { sender: values.sender.trim() } : {}),
+    isActive: values.isActive,
   }
 }
 
@@ -86,6 +92,7 @@ export function toTemplatePatch(values: TemplateValues): z.input<typeof Template
     html: orNull(values.html),
     text: orNull(values.text),
     sender: orNull(values.sender.trim()),
+    isActive: values.isActive,
   }
 }
 
