@@ -94,6 +94,8 @@ export const BrevoMessageVersion = z.object({
   htmlContent: z.string().optional(),
   textContent: z.string().optional(),
   params: Params.optional(),
+  /** Only with a global `templateId` (send-transac-email, #162). */
+  templateId: TemplateExternalId.optional(),
 })
 
 const recipientCount = (r: { to?: unknown[]; cc?: unknown[]; bcc?: unknown[] }) =>
@@ -157,6 +159,25 @@ export const BrevoSendRequest = z
   )
   .refine(
     (b) =>
+      b.templateId !== undefined || !b.messageVersions?.some((v) => v.templateId !== undefined),
+    issue(
+      'version_template_requires_global',
+      'messageVersions[].templateId needs a global templateId',
+      ['messageVersions'],
+    ),
+  )
+  .refine(
+    (b) =>
+      Boolean(b.htmlContent || b.textContent) ||
+      !b.messageVersions?.some((v) => v.htmlContent !== undefined || v.textContent !== undefined),
+    issue(
+      'version_content_requires_global',
+      'messageVersions[].htmlContent and textContent need a global htmlContent or textContent',
+      ['messageVersions'],
+    ),
+  )
+  .refine(
+    (b) =>
       (b.messageVersions
         ? b.messageVersions.reduce((sum, v) => sum + recipientCount(v), 0)
         : recipientCount(b)) <= BREVO_MAX_TOTAL_RECIPIENTS,
@@ -197,13 +218,19 @@ export const BrevoErrorCode = z.enum([
   'unauthorized',
   'permission_denied',
   'document_not_found',
+  'method_not_allowed', // deleting an active template (delete-smtp-template, #170)
   'duplicate_parameter', // also a reused idempotency key with another body (D279)
   'too_many_requests', // not in Brevo's list, which only documents the 429 status
   'chaos_injected', // Mailsink chaos (D93), whatever the drawn status
   'internal_error',
 ])
 
-export const BrevoError = z.object({ code: BrevoErrorCode, message: z.string() })
+export const BrevoError = z.object({
+  code: BrevoErrorCode,
+  message: z.string(),
+  /** sendTest only: the addresses that are not test contacts (send-test-template, D288). */
+  unexistingEmails: z.array(z.string()).optional(),
+})
 
 export type BrevoAddress = z.output<typeof BrevoAddress>
 export type BrevoAttachment = z.output<typeof BrevoAttachment>

@@ -23,6 +23,8 @@ export interface MailsinkWorkspaceOptions {
   idleTtlSeconds?: number
   /** Brevo templates seeded with the workspace (`templateId` sends). */
   templates?: CreateWorkspaceInput['templates']
+  /** Test contacts seeded with the workspace: the `contact.*` attributes of Brevo templates. */
+  testContacts?: CreateWorkspaceInput['testContacts']
   /** Free metadata shown by the web UI; `createdBy` defaults to the worker. */
   metadata?: Record<string, string>
   /** Any other field of `POST /admin/workspaces` (`simulation`, `rateLimit`, `retention`...). */
@@ -66,6 +68,7 @@ export function resolveWorkspaceOptions(
       metadata: { createdBy: `playwright · ${worker}`, ...options.metadata },
       connections: options.connections ?? DEFAULT_CONNECTIONS,
       ...(options.templates ? { templates: options.templates } : {}),
+      ...(options.testContacts ? { testContacts: options.testContacts } : {}),
     },
   }
 }

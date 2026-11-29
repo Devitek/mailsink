@@ -32,6 +32,11 @@ export type TemplatePatch = In<typeof C.TemplatePatch>
 export type Template = Out<typeof C.TemplateView>
 export type ListTemplatesParams = Query<typeof C.ListTemplatesQuery>
 export type TemplatePage = Out<typeof C.ListTemplatesResponse>
+export type TestContactInput = In<typeof C.TestContactInput>
+export type TestContactPatch = In<typeof C.TestContactPatch>
+export type TestContact = Out<typeof C.TestContactView>
+export type ListTestContactsParams = Query<typeof C.ListTestContactsQuery>
+export type TestContactPage = Out<typeof C.ListTestContactsResponse>
 
 // Capture
 export type ListMessagesParams = Omit<Query<typeof C.ListMessagesQuery>, 'wait' | 'timeout'>

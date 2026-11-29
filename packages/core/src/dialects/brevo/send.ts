@@ -1,5 +1,5 @@
 import type { BrevoSendRequest, BrevoSendResponse } from '@mailsink/contracts'
-import { findTemplateByExternalId } from '@mailsink/db'
+import { findTemplateByExternalId, type Template } from '@mailsink/db'
 import { publishAll, type StreamFrame } from '../../events/bus'
 import { messageIdHeader } from '../../ingestion/compose-eml'
 import { hashRequest, runIdempotent } from '../../ingestion/idempotency'
@@ -8,35 +8,72 @@ import type { IngestTarget } from '../../ingestion/normalize'
 import { persistEmails } from '../../ingestion/pipeline'
 import { type PreparedEmail, prepareEmail } from '../../ingestion/prepare'
 import { DEFAULT_REMOTE_ATTACHMENTS } from '../../ingestion/remote-fetch'
+import { contactsFor } from '../../test-contacts/service'
 import { resolveBrevoAttachments } from './attachments'
 import { brevoIdempotencyPolicy, brevoStoredKey } from './idempotency'
 import { brevoFieldError, fromBrevoRequest } from './normalize'
 
 const SCOPE = 'POST /v3/smtp/email'
 
+export interface BrevoSendOptions {
+  /** Zone of `time_now` (the workspace timezone). */
+  timeZone?: string
+  /** `sendTest` sends inactive templates too (D288). */
+  allowInactive?: boolean
+}
+
+/**
+ * The templates of the global and per-version `templateId`s: an unknown one is a 400
+ * `invalid_parameter`, an inactive one too unless `allowInactive` (D285, à vérifier).
+ */
+async function loadTemplates(
+  deps: IngestDeps,
+  workspaceId: string,
+  request: BrevoSendRequest,
+  allowInactive: boolean,
+): Promise<Map<number, Template>> {
+  const ids = new Set<number>()
+  if (request.templateId !== undefined) ids.add(request.templateId)
+  for (const v of request.messageVersions ?? [])
+    if (v.templateId !== undefined) ids.add(v.templateId)
+  const templates = new Map<number, Template>()
+  for (const id of ids) {
+    const template = await findTemplateByExternalId(deps.db, workspaceId, id)
+    if (!template) {
+      throw brevoFieldError('templateId', 'template_not_found', `Template ID ${id} does not exist`)
+    }
+    if (!template.isActive && !allowInactive) {
+      throw brevoFieldError('templateId', 'template_inactive', `Template ID ${id} is not active`)
+    }
+    templates.set(id, template)
+  }
+  return templates
+}
+
 async function prepareAll(
   deps: IngestDeps,
   target: IngestTarget,
   request: BrevoSendRequest,
+  options: BrevoSendOptions,
 ): Promise<PreparedEmail[]> {
-  let template = null
-  if (request.templateId !== undefined) {
-    template = await findTemplateByExternalId(deps.db, target.workspaceId, request.templateId)
-    if (!template) {
-      throw brevoFieldError(
-        'templateId',
-        'template_not_found',
-        `Template ID ${request.templateId} does not exist`,
-      )
-    }
-  }
+  const templates = await loadTemplates(
+    deps,
+    target.workspaceId,
+    request,
+    options.allowInactive ?? false,
+  )
+  const firsts = (request.messageVersions ?? [{ to: request.to ?? [] }]).flatMap((v) =>
+    v.to[0] ? [v.to[0].email] : [],
+  )
+  const contacts = await contactsFor(deps.db, target.workspaceId, firsts)
+  const context = { templates, contacts, now: new Date(), timeZone: options.timeZone }
   const files = await resolveBrevoAttachments(
     request,
     deps.maxMessageBytes,
     deps.remoteAttachments ?? DEFAULT_REMOTE_ATTACHMENTS,
   )
   const prepared: PreparedEmail[] = []
-  for (const email of fromBrevoRequest(request, template, files)) {
+  for (const email of fromBrevoRequest(request, context, files)) {
     const item = await prepareEmail(email, { maxMessageBytes: deps.maxMessageBytes })
     // Brevo answers the Message-ID header of the sent message (D58 shape).
     item.email.providerMessageId = messageIdHeader(item.id)
@@ -57,6 +94,7 @@ export async function sendBrevoEmail(
   target: IngestTarget,
   request: BrevoSendRequest,
   idempotencyKey?: string,
+  options: BrevoSendOptions = {},
 ): Promise<IngestOutcome> {
   const frames: StreamFrame[] = []
   const outcome = await runIdempotent(
@@ -69,7 +107,7 @@ export async function sendBrevoEmail(
         }
       : undefined,
     {
-      prepare: () => prepareAll(deps, target, request),
+      prepare: () => prepareAll(deps, target, request, options),
       persist: async (tx, prepared) => {
         frames.length = 0 // a retried transaction starts over
         const stored = await persistEmails(tx, target, prepared, { idempotencyKey, frames })

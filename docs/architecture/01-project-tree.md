@@ -66,7 +66,8 @@ mailsink/
 │   │   │   │   ├── admin/                # workspaces.ts (Admin API; DELETE publishes
 │   │   │   │   │                         # workspace.deleted, D97), public-endpoints.ts (URLs
 │   │   │   │   │                         # and SMTP host/port written in credentials),
-│   │   │   │   │                         # templates.ts (Brevo templates, #30), logs.ts
+│   │   │   │   │                         # templates.ts (Brevo templates, #30),
+│   │   │   │   │                         # test-contacts.ts (#171, D287), logs.ts
 │   │   │   │   │                         # (GET /admin/logs/api[/:id], rows without
 │   │   │   │   │                         # workspace, D151)
 │   │   │   │   ├── native/               # emails.ts: POST /v1/emails, /v1/emails/batch (passes
@@ -130,6 +131,10 @@ mailsink/
 │   │   │   │   ├── admin.workspaces.$id.connections.$connectionId.rotate.ts  # POST (D172)
 │   │   │   │   ├── admin.workspaces.$id.templates.ts # Brevo templates: GET, POST (#30)
 │   │   │   │   ├── admin.workspaces.$id.templates.$templateId.ts # GET, PATCH, DELETE
+│   │   │   │   ├── admin.workspaces.$id.test-contacts.ts # GET, POST (#171, D287)
+│   │   │   │   ├── admin.workspaces.$id.test-contacts.$email.ts # GET, PATCH, DELETE
+│   │   │   │   ├── v3.smtp.templates[.$templateId[.sendTest]].ts # Brevo templates (#170)
+│   │   │   │   ├── v3.smtp.template.preview.ts       # Brevo preview (D288)
 │   │   │   │   ├── admin.logs.api.ts                 # GET API logs without workspace (D151)
 │   │   │   │   ├── admin.logs.api.$id.ts             # GET one of them
 │   │   │   │   ├── v1.emails.ts                      # native single send
@@ -199,6 +204,7 @@ mailsink/
 │   │   │   │   │                          # settings-catalog.ts: workspace defaults (D201)
 │   │   │   │   ├── webhooks-fns.ts  webhooks.server.ts  webhooks-types.ts  # endpoints
 │   │   │   │   ├── templates-fns.ts  templates.server.ts  # Brevo templates, pages of 200
+│   │   │   │   ├── test-contacts-fns.ts  test-contacts.server.ts  # test contacts (#171)
 │   │   │   │   └── workspace-types.ts     # UI views of a workspace
 │   │   │   ├── http/start-server.ts       # request helpers of TanStack Start (cookies,
 │   │   │   │                              # request), never imported statically (#99, #106)
@@ -234,7 +240,9 @@ mailsink/
 │   │   │   │   ├── settings/              # settings page: section nav, connections,
 │   │   │   │   │                          # retention & suppression, simulation (D200, D201)
 │   │   │   │   ├── templates/             # Brevo templates: list (« Load more »), editor,
-│   │   │   │   │                          # server-rendered preview (D203)
+│   │   │   │   │                          # server-rendered preview (D203), active switch
+│   │   │   │   ├── test-contacts/         # « Test contacts » block of the templates section:
+│   │   │   │   │                          # list, JSON attributes editor (D287)
 │   │   │   │   ├── mcp-config/            # MCP endpoint and client snippets (D204)
 │   │   │   │   └── realtime/              # useWorkspaceStream(): EventSource -> Query cache
 │   │   │   │                              # (apply-stream-event.ts, D178), live indicator
@@ -321,6 +329,8 @@ mailsink/
 │   │       ├── capture.ts  override.ts  stream.ts (SSE events, D80)  suppression.ts
 │   │       ├── logs.ts                  # API logs and SMTP sessions: queries, views (#35)
 │   │       ├── templates.ts             # Brevo templates (#30)
+│   │       ├── brevo-templates.ts       # Brevo /v3/smtp/templates routes (#170)
+│   │       ├── test-contacts.ts         # contact.* attributes, test list (#171)
 │   │       ├── webhook.ts               # endpoints, canonical events, preview, test (#32)
 │   │       ├── webhook-delivery.ts      # deliveries, attempts, replay (#33)
 │   │       ├── webhook-payloads.ts      # unified, Resend and Brevo payload shapes (D21)
@@ -339,7 +349,7 @@ mailsink/
 │   │   └── src/
 │   │       ├── schema/  enums.ts workspaces.ts connections.ts keys.ts overrides.ts
 │   │       │            messages.ts attachments.ts blobs.ts events.ts suppressions.ts
-│   │       │            webhooks.ts webhook-deliveries.ts logs.ts templates.ts
+│   │       │            webhooks.ts webhook-deliveries.ts logs.ts templates.ts test-contacts.ts
 │   │       │            idempotency.ts jobs.ts columns.ts index.ts
 │   │       │            json-types.ts            # TranscriptLine only; JSON columns use contracts types
 │   │       ├── url.ts                   # DATABASE_URL parsing
@@ -389,7 +399,11 @@ mailsink/
 │   │       │                 resend-attachments.ts brevo/attachments.ts (remote files, #161)
 │   │       │                 brevo/{normalize,send,read,days}.ts (read: #149; days:
 │   │       │                 calendar days of the workspace timezone, D284)
-│   │       ├── templates/    render.ts service.ts views.ts         # Brevo {{ params.x }}, #30
+│   │       │                 brevo/{templates,template-actions}.ts (#170, D285, D288)
+│   │       ├── templates/    render.ts service.ts views.ts         # Brevo templates, #30
+│   │       │   └── language/ lexer, parser, expression, evaluate, execute, filters-*,
+│   │       │                 go-time(-parse), zones: Brevo Template Language (D286)
+│   │       ├── test-contacts/ service.ts            # test contacts, contactsFor (D287)
 │   │       ├── events-api/   manual.ts (POST …/events, #34) engagement.ts (opened / clicked)
 │   │       │                 publish-trigger.ts (triggerAndPublishEvent, D180)
 │   │       ├── rate-limit/   token-bucket.ts request-guard.ts (guardRequest, smtpGuardReply)

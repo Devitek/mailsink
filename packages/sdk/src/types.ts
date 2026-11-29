@@ -248,8 +248,27 @@ export type CreateWorkspaceInput = {
             }
           | null
           | undefined
+        /** Brevo `customTemplateId`, unique in the workspace. */
+        customTemplateId?: string | null | undefined
+        /** Default Reply-To of the emails sent with this template, unless the request sets one. */
+        replyTo?: string | null | undefined
+        /** Brevo template tag, added to the tags of the emails sent with this template. */
+        tag?: string | null | undefined
+        /** Brevo `toField`, stored and returned (not applied, D285). */
+        toField?: string | null | undefined
         /** Brevo `templateId`; the next free id of the workspace when absent. */
         externalId?: unknown
+        isActive?: boolean | undefined
+      }[]
+    | undefined
+  testContacts?:
+    | {
+        email: string
+        attributes?:
+          | {
+              [x: string]: unknown
+            }
+          | undefined
       }[]
     | undefined
 }
@@ -972,8 +991,17 @@ export type TemplateInput = {
       }
     | null
     | undefined
+  /** Brevo `customTemplateId`, unique in the workspace. */
+  customTemplateId?: string | null | undefined
+  /** Default Reply-To of the emails sent with this template, unless the request sets one. */
+  replyTo?: string | null | undefined
+  /** Brevo template tag, added to the tags of the emails sent with this template. */
+  tag?: string | null | undefined
+  /** Brevo `toField`, stored and returned (not applied, D285). */
+  toField?: string | null | undefined
   /** Brevo `templateId`; the next free id of the workspace when absent. */
   externalId?: unknown
+  isActive?: boolean | undefined
 }
 export type TemplatePatch = {
   name?: string | undefined
@@ -988,6 +1016,11 @@ export type TemplatePatch = {
       }
     | null
     | undefined
+  customTemplateId?: string | null | undefined
+  replyTo?: string | null | undefined
+  tag?: string | null | undefined
+  toField?: string | null | undefined
+  isActive?: boolean | undefined
 }
 export type Template = {
   id: string
@@ -1000,6 +1033,13 @@ export type Template = {
     email: string
     name: string | null
   } | null
+  isActive: boolean
+  customTemplateId: string | null
+  replyTo: string | null
+  tag: string | null
+  toField: string | null
+  /** True once Brevo `sendTest` sent this template. */
+  testSent: boolean
   createdAt: string
   updatedAt: string
 }
@@ -1019,6 +1059,51 @@ export type TemplatePage = {
       email: string
       name: string | null
     } | null
+    isActive: boolean
+    customTemplateId: string | null
+    replyTo: string | null
+    tag: string | null
+    toField: string | null
+    /** True once Brevo `sendTest` sent this template. */
+    testSent: boolean
+    createdAt: string
+    updatedAt: string
+  }[]
+  nextCursor: string | null
+}
+export type TestContactInput = {
+  email: string
+  attributes?:
+    | {
+        [x: string]: unknown
+      }
+    | undefined
+}
+export type TestContactPatch = {
+  attributes: {
+    [x: string]: unknown
+  }
+}
+export type TestContact = {
+  id: string
+  email: string
+  attributes: {
+    [x: string]: unknown
+  }
+  createdAt: string
+  updatedAt: string
+}
+export type ListTestContactsParams = {
+  cursor?: string | undefined
+  limit?: number | undefined
+}
+export type TestContactPage = {
+  data: {
+    id: string
+    email: string
+    attributes: {
+      [x: string]: unknown
+    }
     createdAt: string
     updatedAt: string
   }[]

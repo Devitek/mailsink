@@ -26,6 +26,7 @@ describe('template form', () => {
       html: '<p>Hi</p>',
       text: null,
       sender: { email: 'shop@x.test', name: 'Shop' },
+      isActive: true,
     })
     expect(toTemplateInput({ ...values, externalId: '42' }).externalId).toBe(42)
   })
@@ -39,16 +40,28 @@ describe('template form', () => {
       html: null,
       text: 'Reset',
       sender: { email: 'a@x.test', name: null },
+      isActive: false,
+      customTemplateId: null,
+      replyTo: null,
+      tag: null,
+      toField: null,
+      testSent: false,
       createdAt: '',
       updatedAt: '',
     })
-    expect(values).toMatchObject({ externalId: '7', html: '', sender: 'a@x.test' })
+    expect(values).toMatchObject({
+      externalId: '7',
+      html: '',
+      sender: 'a@x.test',
+      isActive: false,
+    })
     expect(TemplatePatch.parse(toTemplatePatch({ ...values, sender: '' }))).toEqual({
       name: 'Reset',
       subject: 'Reset',
       html: null,
       text: 'Reset',
       sender: null,
+      isActive: false,
     })
   })
 

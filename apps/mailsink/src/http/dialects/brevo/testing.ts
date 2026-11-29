@@ -3,6 +3,15 @@ import { postWorkspace } from '../../admin/workspaces'
 import { ADMIN_KEY, request } from '../../test-fixtures'
 import { deleteBrevoBlockedContact, getBrevoBlockedContacts, getBrevoEmails } from './read'
 import { postBrevoEmail } from './send'
+import {
+  deleteBrevoTemplateById,
+  getBrevoTemplateById,
+  getBrevoTemplates,
+  postBrevoTemplate,
+  postBrevoTemplatePreview,
+  postBrevoTemplateTest,
+  putBrevoTemplate,
+} from './templates'
 
 /**
  * Provisions, through the Admin API, a workspace with a `brevo` and a `resend` connection
@@ -46,6 +55,19 @@ export const brevoFetch: typeof fetch = async (input, init) => {
   if (route === 'POST /v3/smtp/email') return postBrevoEmail({ request: req })
   if (route === 'GET /v3/smtp/emails') return getBrevoEmails({ request: req })
   if (route === 'GET /v3/smtp/blockedContacts') return getBrevoBlockedContacts({ request: req })
+  if (route === 'GET /v3/smtp/templates') return getBrevoTemplates({ request: req })
+  if (route === 'POST /v3/smtp/templates') return postBrevoTemplate({ request: req })
+  if (route === 'POST /v3/smtp/template/preview') return postBrevoTemplatePreview({ request: req })
+  const test = /^POST \/v3\/smtp\/templates\/([^/]+)\/sendTest$/.exec(route)
+  if (test) return postBrevoTemplateTest({ request: req, params: { templateId: test[1] ?? '' } })
+  const one = /^(GET|PUT|DELETE) \/v3\/smtp\/templates\/([^/]+)$/.exec(route)
+  if (one) {
+    const handler = { GET: getBrevoTemplateById, PUT: putBrevoTemplate }[one[1] ?? '']
+    return (handler ?? deleteBrevoTemplateById)({
+      request: req,
+      params: { templateId: one[2] ?? '' },
+    })
+  }
   const blocked = /^DELETE \/v3\/smtp\/blockedContacts\/([^/]+)$/.exec(route)
   if (blocked)
     return deleteBrevoBlockedContact({ request: req, params: { email: blocked[1] ?? '' } })

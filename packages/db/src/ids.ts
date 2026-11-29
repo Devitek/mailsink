@@ -7,6 +7,7 @@ export type IdPrefix =
   | 'key'
   | 'ovr'
   | 'tpl'
+  | 'ctc'
   | 'blob'
   | 'msg'
   | 'rcp'

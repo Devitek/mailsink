@@ -55,6 +55,7 @@ answers received so far (see « Waiting for a message »).
 | `admin.workspaces` | `create`, `list`, `get`, `update`, `delete`, `rotateKey` | `/admin/workspaces[/:ref[/key/rotate]]` |
 | `admin.connections` | `create(ref, input)`, `update(ref, id, patch)`, `delete`, `rotate` | `/admin/workspaces/:ref/connections[/:id[/rotate]]` |
 | `admin.templates` | `list(ref)`, `create`, `get(ref, templateId)`, `update`, `delete` | `/admin/workspaces/:ref/templates[/:templateId]` |
+| `admin.testContacts` | `list(ref)`, `create`, `get(ref, email)`, `update` (attributes replaced), `delete` | `/admin/workspaces/:ref/test-contacts[/:email]` |
 | `admin.logs` | `list`, `get` | `/admin/logs/api[/:id]` |
 | `messages` | `list`, `get`, `waitFor`, `raw`, `attachment`, `purge`, `triggerEvent`, `seedDemo` | `/capture/messages…`, `/capture/demo` |
 | `overrides` | `get`, `activate(config, { connectionId?, ttl? })`, `reset({ connectionId? })`, `with(config, fn, options?)` | `/capture/override[/reset]` |

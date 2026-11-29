@@ -15,6 +15,7 @@ import {
 } from '../connections/plan'
 import { buildCredentials, envSnippet, type PublicEndpoints } from '../connections/snippets'
 import { insertTemplateInputs } from '../templates/service'
+import { insertTestContactInputs } from '../test-contacts/service'
 import { generateSlug } from './slug'
 import { toConnectionView, toWorkspaceView } from './views'
 
@@ -80,6 +81,7 @@ export async function createWorkspace(
         },
       ])
       await insertTemplateInputs(tx, workspaceId, input.templates ?? [], now) // #30
+      await insertTestContactInputs(tx, workspaceId, input.testContacts ?? [], now) // #171
       return { workspace, connections }
     })
     .catch(rethrowConflict)

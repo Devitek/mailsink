@@ -2,7 +2,7 @@ import type { ErrorCode } from '@mailsink/contracts'
 import type { z } from 'zod'
 import type { ZodObjectInput } from 'zod-openapi'
 
-export type HttpMethod = 'get' | 'post' | 'patch' | 'delete'
+export type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete'
 
 /** Who may call the route (D41), rendered as OpenAPI security requirements. */
 export type RouteAuth = 'none' | 'admin' | 'workspace' | 'connection' | 'brevo'
@@ -55,6 +55,8 @@ export interface RouteSpec {
   success: SuccessResponse[]
   /** Error codes the route may answer besides those implied by auth and inputs. */
   errors?: ErrorCode[]
+  /** Route-specific statuses of a code (Brevo deletes an active template with a 405). */
+  errorStatuses?: Partial<Record<ErrorCode, number[]>>
   /** Ingestion routes: rate limit headers, `429 rate_limited`, chaos statuses (D90). */
   ingestion?: boolean
 }

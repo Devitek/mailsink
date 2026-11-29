@@ -42,8 +42,13 @@ describe('renderTemplate', () => {
     expect(renderTemplate('[{{ params.name.length }}]', ctx)).toBe('[]')
   })
 
-  it('leaves other tags and blocks untouched', () => {
-    const source = '{{ unsubscribe }} {% if params.name %}x{% endif %} {{ 1 + 1 }}'
+  it('keeps the link variables and tags that do not parse verbatim', () => {
+    const source = '{{ unsubscribe }} {{ mirror }} {% bogus %} {{ params.name|nofilter }} {{ 1 + }}'
     expect(renderTemplate(source, ctx)).toBe(source)
+  })
+
+  it('renders blocks and expressions', () => {
+    const source = '{% if params.name %}x{% endif %} {{ 1 + 1 }}'
+    expect(renderTemplate(source, ctx)).toBe('x 2')
   })
 })
