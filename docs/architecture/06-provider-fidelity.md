@@ -13,9 +13,10 @@
   brevo-read,webhook,webhook-payloads}.ts`, `packages/core/src/dialects/**`,
   `packages/core/src/webhooks/formatters/{resend,brevo,events-map}.ts`,
   `packages/core/src/ingestion/idempotency.ts`, `apps/mailsink/src/routes/{emails*,v3.smtp.*}.ts`.
-- In progress elsewhere (counted as « in progress »): issue #153, owner decision of 24/11 that
-  refuses D277: a canonical « invalid address » event (`email.invalid`) emitted as Brevo
-  `invalid_email`, and the simulated `failed` status emitted as Brevo `error`.
+- In progress at the first analysis (counted as « in progress » then, delivered since by
+  PR #158): issue #153, owner decision of 24/11 that refuses D277: a canonical « invalid
+  address » event (`email.invalid`) emitted as Brevo `invalid_email`, and the simulated
+  `failed` status emitted as Brevo `error`.
 - Provider sources (official only, fetched on 24/11/2026, Markdown variants):
   - Resend API reference: https://resend.com/docs/api-reference/introduction,
     `/errors`, `/rate-limit`, `/pagination`, `/emails/send-email`, `/emails/send-batch-emails`,
@@ -202,8 +203,8 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 | # | Feature | Provider behaviour (source) | Mailsink today | Status | Prio | Notes |
 |---|---|---|---|---|---|---|
 | B34 | `request`, `delivered`, `soft_bounce`, `hard_bounce`, `spam`, `opened`, `click`, `deferred`, `blocked` | (docs/transactional-webhooks) | Emitted (`formatters/brevo.ts`), subscription names and payload names both mapped | covered | P1 | |
-| B35 | `invalid_email` | Invalid address (transactional-webhooks) | Mapped from the simulated `failed` (D277, refused by the owner) | in progress | P1 | #153: canonical `email.invalid` |
-| B36 | `error` | Send error (transactional-webhooks) | Not emitted | in progress | P2 | #153: `failed` emitted as `error` |
+| B35 | `invalid_email` | Invalid address (transactional-webhooks) | Canonical `email.invalid` (simulated status `invalid`, recipient rules, forced status) emitted as `invalid_email`, subscription `invalid` (D277, owner, #158) | covered | P1 | |
+| B36 | `error` | Send error (transactional-webhooks) | Simulated `failed` emitted as `error`, subscription `error` (Mailsink name, D280, #158) | covered | P2 | The official SDK does not type `error` |
 | B37 | `unique_opened` (subscription `uniqueOpened`) | First opening (transactional-webhooks, create-webhook) | Emitted on the first open of a recipient, `opened` on every open, the simulation opens 1 to 3 times (D293) | covered | P2 | |
 | B38 | `unsubscribed` | Unsubscription with `user_agent`, `device_used`, `sending_ip` (transactional-webhooks) | Forced only (events API `unsubscribed`, MCP, viewer « Simulate »), with the engagement fields (D291, D292) | covered | P3 | No status change, no suppression entry |
 | B39 | `proxy_open`, `unique_proxy_open` | Opens through a privacy proxy (transactional-webhooks) | Forced only (events API `proxy_opened`), unique on the first; subscriptions `proxyOpen`, `uniqueProxyOpen` are a Mailsink extension (D291, D293) | covered | P3 | To verify live: subscription names |
@@ -227,24 +228,25 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 
 ### 2.3 Counts per status
 
+Recounted on 24/11/2026 after waves 1 and 2 of epic #159 (PR #158, #187 to #189, #192 to
+#194); the counts of the first analysis are in brackets.
+
 | Status | Resend | Brevo |
 |---|---|---|
-| covered | 16 | 15 |
-| partial | 7 | 11 |
-| missing | 16 | 16 |
-| divergent | 11 | 6 |
-| in progress | 0 | 2 |
-| out of scope | 5 | 1 |
+| covered | 26 (16) | 44 (15) |
+| partial | 6 (7) | 3 (11) |
+| missing | 12 (16) | 2 (16) |
+| divergent | 6 (11) | 1 (6) |
+| in progress | 0 (0) | 0 (2) |
+| out of scope | 5 (5) | 1 (1) |
 | **total rows** | 55 | 51 |
 
 (Rows are features as listed above; « out of scope » rows group several provider products.)
 
 P1 gaps (not covered, P1):
 
-- Resend R6: hosted templates (`template { id, variables }`) refused.
-- Resend R10: attachment `path` URLs refused.
-- Resend R20: `GET /emails/:id` partial (no generated `text`), a consequence of R2.
-- Brevo B35: `invalid_email` semantics, in progress in #153.
+- Resend R6: hosted templates (`template { id, variables }`) refused (#160).
+- Resend R20: `GET /emails/:id` partial (no generated `text`), a consequence of R2 (#167).
 
 ## 3. Prioritised gaps grouped into work items
 
