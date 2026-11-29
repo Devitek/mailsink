@@ -60,6 +60,7 @@ answers received so far (see « Waiting for a message »).
 | `messages` | `list`, `get`, `waitFor`, `raw`, `attachment`, `purge`, `triggerEvent`, `sendNow`, `cancelScheduled`, `seedDemo` | `/capture/messages…`, `/capture/demo` |
 | `overrides` | `get`, `activate(config, { connectionId?, ttl? })`, `reset({ connectionId? })`, `with(config, fn, options?)` | `/capture/override[/reset]` |
 | `suppressions` | `list`, `delete(email)`, `clear()` | `/capture/suppressions` |
+| `blockedDomains` | `list()`, `add(domain)`, `delete(domain)`, `clear()` | `/capture/blocked-domains` |
 | `webhooks` | `list`, `create`, `get`, `update`, `delete`, `preview`, `test`; `deliveries.list`, `deliveries.get`, `deliveries.replay` | `/capture/webhooks…` |
 | `logs` | `api.list`, `api.get`, `smtp.list`, `smtp.get` | `/capture/logs/{api,smtp}[/:id]` |
 | `stream` | `subscribe(handler, options?)` | `/capture/stream` |

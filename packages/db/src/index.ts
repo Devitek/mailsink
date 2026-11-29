@@ -29,6 +29,7 @@ export {
 export {
   addBlockedDomain,
   type BlockedDomain,
+  deleteAllBlockedDomains,
   deleteBlockedDomain,
   findBlockedDomainEmails,
   listBlockedDomains,

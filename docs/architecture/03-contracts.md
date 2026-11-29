@@ -39,6 +39,7 @@ contracts and are tested against the official SDKs (`resend`, `@getbrevo/brevo`,
 | `GET /capture/override` · `POST /capture/override` | workspace scope | capture | Read / activate |
 | `POST /capture/override/reset` | workspace scope | capture | Back to defaults |
 | `GET /capture/suppressions` · `DELETE /capture/suppressions[?email=]` | workspace scope | capture | List / reset |
+| `GET|POST /capture/blocked-domains` · `DELETE /capture/blocked-domains[?domain=]` | workspace scope | capture | Blocked domains: list / add / remove (#195, D319) |
 | `GET /capture/logs/api` · `GET /capture/logs/api/:id` | workspace scope | capture | API request log (#35) |
 | `GET /capture/logs/smtp` · `GET /capture/logs/smtp/:id` | workspace scope | capture | SMTP sessions with transcript (#35) |
 | `GET|POST /capture/webhooks` · `GET|PATCH|DELETE /capture/webhooks/:id` | workspace scope | capture | Endpoint CRUD |
@@ -1289,6 +1290,25 @@ Suppression list (#23, proposition D75):
   filter) and each row the `connectionId` of the message that put it there (null without
   message or connection), D214.
 
+Blocked domains (#195, D319): the workspace list Brevo `/v3/smtp/blockedDomains` manages
+(D307), on the Capture API like the suppression list (`blocked-domains.ts`).
+
+```ts
+export const BlockedDomainView = z.object({ domain: z.string(), createdAt: IsoDateTime })
+export const ListBlockedDomainsResponse = z.object({ data: z.array(BlockedDomainView) })
+export const AddBlockedDomainRequest = z.object({ domain: BrevoDomain })  // lowercased
+export const DeleteBlockedDomainsQuery = z.object({ domain: BrevoDomain.optional() })
+export const DeleteBlockedDomainsResponse = z.object({ count: z.number().int().min(0) })
+```
+
+- `GET /capture/blocked-domains`: every domain, oldest first (no paging: a short list).
+- `POST /capture/blocked-domains`: 201 with the view when added, 200 with the stored view
+  when already listed; an invalid host name is 422.
+- `DELETE /capture/blocked-domains?domain=` removes one domain, without `domain` the whole
+  list; both answer `{ count }`. SDK `blockedDomains.list`, `add`, `delete`, `clear`; MCP
+  `list_blocked_domains` (read only, like `list_suppressions`); no CLI command (the CLI
+  does not manage the suppression list either).
+
 Demo messages (#62, propositions D210 to D212): `POST /capture/demo` (`SeedDemoRequest`,
 201 `SeedDemoResponse`) stores eight transactional messages of a fictional product in the
 workspace, in English or French, through the ingestion pipeline (`persistEmails`: raw EML,
@@ -1440,6 +1460,7 @@ export const ManageScheduledEmailInput = z.object({ id: MessageId, // manage_sch
 export const SetOverrideInput = ActivateOverrideRequest           // set_override_config
 // reset_override_config: ResetOverrideRequest · get_override_config: {}
 // purge_emails: PurgeQuery · list_suppressions: ListSuppressionsQuery
+// list_blocked_domains: {} (#195, D319)
 export const GetDeliveryLogsInput = z.object({                    // get_delivery_logs
   source: z.enum(['api', 'smtp']).default('api'), id: z.string().optional(),
   apiFilters: ListApiLogsQuery.optional(), smtpFilters: ListSmtpSessionsQuery.optional() })
@@ -1463,6 +1484,7 @@ export const GetWebhookDeliveriesInput = ListWebhookDeliveriesQuery.extend({
 | `get_delivery_logs` | `listApiLogViews` / `getApiLogView`, `listSmtpSessionViews` / `getSmtpSessionView` | read only |
 | `get_webhook_deliveries` | `listWebhookDeliveryViews` / `getWebhookDeliveryDetail` | read only |
 | `list_suppressions` | `listSuppressionViews` | read only |
+| `list_blocked_domains` | `listBlockedDomainViews` (`GET /capture/blocked-domains`) | read only |
 
 Behaviour:
 - **Transport** (D165): `POST /mcp` only, stateless (no `Mcp-Session-Id`); `GET` and `DELETE`

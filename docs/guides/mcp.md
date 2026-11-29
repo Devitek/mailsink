@@ -161,6 +161,7 @@ is the HTTP error body, for example `{"error":{"code":"wait_timeout","message":"
 | `get_delivery_logs` | API request log (`source: "api"`) or SMTP sessions (`source: "smtp"`), one entry with `id` | `GET /capture/logs/…` |
 | `get_webhook_deliveries` | Webhook delivery log, one delivery with its attempts with `id` | `GET /capture/webhooks/deliveries…` |
 | `list_suppressions` | Suppressed recipients (hard bounces, complaints, manual) | `GET /capture/suppressions` |
+| `list_blocked_domains` | Blocked domains of the workspace (Brevo blocked domains), oldest first | `GET /capture/blocked-domains` |
 
 A typical agent session: trigger the email in the application, `wait_for_email` with
 `{ "to": "jane@example.com", "subject": "Reset" }`, then `get_email` to read the link, and

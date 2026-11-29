@@ -1770,6 +1770,19 @@ export type SuppressionPage = {
 export type DeleteSuppressionsResult = {
   count: number
 }
+export type BlockedDomain = {
+  domain: string
+  createdAt: string
+}
+export type BlockedDomainList = {
+  data: {
+    domain: string
+    createdAt: string
+  }[]
+}
+export type DeleteBlockedDomainsResult = {
+  count: number
+}
 export type WebhookEndpointInput = {
   connectionId: string | null
   url: string

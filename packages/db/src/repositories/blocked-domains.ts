@@ -46,6 +46,15 @@ export async function deleteBlockedDomain(
   return rows.length > 0
 }
 
+/** Empties the list of the workspace (Capture API, D319); the number of domains removed. */
+export async function deleteAllBlockedDomains(db: Executor, workspaceId: string): Promise<number> {
+  const rows = await db
+    .delete(blockedDomains)
+    .where(eq(blockedDomains.workspaceId, workspaceId))
+    .returning({ id: blockedDomains.id })
+  return rows.length
+}
+
 /** The lowercased addresses among `emails` whose domain is blocked in the workspace. */
 export async function findBlockedDomainEmails(
   db: Executor,

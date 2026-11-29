@@ -2,6 +2,7 @@ import { MAILSINK_VERSION } from '@mailsink/contracts'
 import { McpServer } from '@modelcontextprotocol/server'
 import type { McpContext } from './context'
 import { registerActionTools } from './tools/actions'
+import { registerBlockedDomainTools } from './tools/blocked-domains'
 import { registerContentTools } from './tools/content'
 import { registerLogTools } from './tools/logs'
 import { registerMessageTools } from './tools/messages'
@@ -32,5 +33,6 @@ export function createMailsinkMcpServer(ctx: McpContext): McpServer {
   registerActionTools(server, ctx)
   registerOverrideTools(server, ctx)
   registerLogTools(server, ctx)
+  registerBlockedDomainTools(server, ctx)
   return server
 }

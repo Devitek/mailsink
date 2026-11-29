@@ -1,6 +1,7 @@
 // Public entry point of @mailsink/contracts (docs/architecture/03-contracts.md).
 export * from './address'
 export * from './admin'
+export * from './blocked-domains'
 export * from './brevo'
 export * from './brevo-manage'
 export * from './brevo-read'
