@@ -153,6 +153,7 @@ is the HTTP error body, for example `{"error":{"code":"wait_timeout","message":"
 | `get_email_attachment` | One attachment (`attachmentId` from `get_email`): text types as text, others base64 | `GET /capture/messages/:id/attachments/:attId` |
 | `wait_for_email` | Wait (default and max 30 s) until an email matches, then the first page | `GET /capture/messages?wait=true` |
 | `trigger_email_event` | Opened, clicked, proxy opened, unsubscribed or a forced status, origin `mcp` | `POST /capture/messages/:id/events` |
+| `manage_scheduled_email` | Send a scheduled email now (`send_now`) or cancel it (`cancel`), origin `mcp` | `POST /capture/messages/:id/send-now`, `/cancel` |
 | `set_override_config` | Force status rates, rules, latency, chaos or rate limit, optional TTL | `POST /capture/override` |
 | `reset_override_config` | Back to the configured settings (idempotent) | `POST /capture/override/reset` |
 | `get_override_config` | Active overrides and effective settings per connection | `GET /capture/override` |

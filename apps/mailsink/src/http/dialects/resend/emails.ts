@@ -1,5 +1,6 @@
 import { ResendBatchValidation } from '@mailsink/contracts'
 import {
+  cancelResendEmail,
   getResendEmail,
   type IngestOutcome,
   type IngestTarget,
@@ -7,6 +8,7 @@ import {
   resendError,
   sendResendBatch,
   sendResendEmail,
+  updateResendEmail,
 } from '@mailsink/core'
 import { z } from 'zod'
 import type { Runtime } from '../../../runtime/container'
@@ -92,4 +94,23 @@ export const getResendEmailRoute = defineApi({
   params: z.object({ id: z.string() }),
   handler: ({ runtime, auth, params }) =>
     getResendEmail(runtime.db.db, auth.workspace.id, params.id),
+})
+
+const live = (runtime: Runtime) => ({ db: runtime.db.db, bus: runtime.bus })
+
+/** `PATCH /emails/:id`: reschedules a scheduled email (#163, D302). */
+export const patchResendEmailRoute = defineApi({
+  ...common,
+  params: z.object({ id: z.string() }),
+  body: z.unknown(),
+  handler: ({ runtime, auth, params, body }) =>
+    updateResendEmail(live(runtime), auth.workspace.id, params.id, body),
+})
+
+/** `POST /emails/:id/cancel`: cancels a scheduled email for good (#163, D302). */
+export const cancelResendEmailRoute = defineApi({
+  ...common,
+  params: z.object({ id: z.string() }),
+  handler: ({ runtime, auth, params }) =>
+    cancelResendEmail(live(runtime), auth.workspace.id, params.id),
 })

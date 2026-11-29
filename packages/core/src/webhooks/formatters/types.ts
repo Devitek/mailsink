@@ -31,6 +31,8 @@ export interface WebhookEventDetail {
   userAgent?: string
   /** First open (or proxy open) of the recipient (D291). */
   unique?: boolean
+  /** Due time of `email.scheduled` (#163), ISO 8601. */
+  scheduledAt?: string
 }
 
 export interface WebhookContext {

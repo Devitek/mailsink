@@ -73,7 +73,7 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 | R5 | `topic_id` | Opt-in/opt-out per contact topic; opted-out recipient « marked as failed » (send-email) | Accepted, ignored | partial | P3 | Needs contacts/topics, out of scope otherwise |
 | R6 | `template { id, variables }` | Published template by id or alias; `html`/`text`/`react` forbidden with it; `from`/`subject`/`reply_to` override template defaults; a missing variable without fallback is a validation error; keys max 50 chars, reserved `FIRST_NAME`, `LAST_NAME`, `EMAIL`, `UNSUBSCRIBE_URL`; string values max 2000 chars (send-email) | Refused `400 validation_error` (D123) | divergent | P1 | An app using hosted templates cannot send at all |
 | R7 | `react` | Node SDK renders it to `html` before the call (SDK `Emails.create`) | Transparent (SDK side) | covered | P2 | |
-| R8 | `scheduled_at` | ISO 8601 or natural language (`in 1 min`), up to 30 days ahead (dashboard/emails/schedule-email) | Accepted as any string, not honoured, `scheduled_at: null` on read (D123) | divergent | P2 | See R22 to R24 |
+| R8 | `scheduled_at` | ISO 8601 or natural language (`in 1 min`), up to 30 days ahead (dashboard/emails/schedule-email) | ISO 8601 or a documented natural language subset, 30 days at most (`400 validation_error`), held until due (#163, D302); phrases outside the subset refused | covered | P2 | Past dates send at once (à vérifier) |
 | R9 | Attachments `content` (base64), `filename`, `content_type` | `content_type` derived from `filename` when absent (send-email) | Stored (`ResendAttachment`) | covered | P1 | |
 | R10 | Attachments `path` (remote URL) | Resend fetches the URL (dashboard/emails/attachments) | Downloaded at ingestion behind the webhook URL guard, timeout and size cap; failure `422 invalid_attachment`; `MAILSINK_FETCH_ATTACHMENTS=false` stores a placeholder (#161, D295, D296) | covered | P1 | Error wording to verify live (#107) |
 | R11 | Inline images `content_id` | `cid:` reference, content id « less than 128 characters » (dashboard/emails/embed-inline-images) | Stored as inline part, `content` or `path`; `content_id` under 128 characters (#161, #174) | covered | P2 | |
@@ -86,7 +86,7 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 |---|---|---|---|---|---|---|
 | R14 | `POST /emails/batch` | Up to 100 emails, `data` in request order, no `attachments` (send-batch-emails) | 1 to 100, no attachments, order kept (D121) | covered | P1 | |
 | R15 | `x-batch-validation` | SDK sends `strict` by default (SDK `batch.send`) | `strict` / `permissive` with `errors[]` (D121) | covered | P1 | |
-| R16 | `template` and `scheduled_at` per batch email | Both documented on the batch body (send-batch-emails, schedule-email « Schedule emails on the POST /emails/batch endpoint ») | Template refused, schedule ignored | divergent | P2 | Follows R6 and R8 |
+| R16 | `template` and `scheduled_at` per batch email | Both documented on the batch body (send-batch-emails, schedule-email « Schedule emails on the POST /emails/batch endpoint ») | Template refused; `scheduled_at` per email honoured (D302) | partial | P2 | Template follows R6 |
 | R17 | `Idempotency-Key` | 24 h, 1 to 256 chars, `400 invalid_idempotency_key`, `409 invalid_idempotent_request` (dashboard/emails/idempotency-keys) | Same (D53, D122), workspace scope | covered | P1 | |
 | R18 | Concurrent requests with the same key | `409 concurrent_idempotent_requests` (idempotency-keys) | The loser of the race replays the winner (`ingestion/idempotency.ts`) | divergent | P3 | Name already in `ResendErrorName` |
 | R19 | `Resend-Idempotency-Key` SMTP header | Idempotency over SMTP (idempotency-keys) | Not read by the SMTP dialect | missing | P3 | area:smtp |
@@ -95,11 +95,11 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 
 | # | Feature | Provider behaviour (source) | Mailsink today | Status | Prio | Notes |
 |---|---|---|---|---|---|---|
-| R20 | `GET /emails/:id` | `object`, `id`, `message_id`, `to`, `from`, `created_at`, `subject`, `html`, `text`, `bcc`, `cc`, `reply_to`, `last_event`, `scheduled_at`, `tags` (retrieve-email) | All fields (`core/dialects/resend-read.ts`); `scheduled_at` always null, `text` never generated, `last_event` never `scheduled` / `canceled` | partial | P1 | Core fields right; gaps come from R2 and R8 |
+| R20 | `GET /emails/:id` | `object`, `id`, `message_id`, `to`, `from`, `created_at`, `subject`, `html`, `text`, `bcc`, `cc`, `reply_to`, `last_event`, `scheduled_at`, `tags` (retrieve-email) | All fields (`core/dialects/resend-read.ts`); `scheduled_at` and `last_event` `scheduled` / `canceled` since D302; `text` never generated | partial | P1 | Remaining gap comes from R2 |
 | R21 | `GET /emails` (list) | Cursor `limit` (1..100, default 20), `after` / `before`, `{ object: 'list', has_more, data }` (list-emails, pagination) | No route | missing | P2 | SDK `emails.list()` |
-| R22 | `PATCH /emails/:id` (reschedule) | Body `{ scheduled_at }`, answers `{ object: 'email', id }` (update-email) | No route | missing | P2 | SDK `emails.update()` |
-| R23 | `POST /emails/:id/cancel` | Answers `{ object: 'email', id }`; a canceled email cannot be rescheduled (cancel-email, schedule-email) | No route | missing | P2 | SDK `emails.cancel()` |
-| R24 | Scheduled delivery | Email held until `scheduled_at`, `email.scheduled` webhook (schedule-email, webhooks/emails/scheduled) | Delivered at once | divergent | P2 | D123 |
+| R22 | `PATCH /emails/:id` (reschedule) | Body `{ scheduled_at }`, answers `{ object: 'email', id }` (update-email) | Route and SDK contract test (D302); refusal wording for a non scheduled email à vérifier | covered | P2 | SDK `emails.update()` |
+| R23 | `POST /emails/:id/cancel` | Answers `{ object: 'email', id }`; a canceled email cannot be rescheduled (cancel-email, schedule-email) | Route, final cancellation (D302) | covered | P2 | SDK `emails.cancel()` |
+| R24 | Scheduled delivery | Email held until `scheduled_at`, `email.scheduled` webhook (schedule-email, webhooks/emails/scheduled) | Held: the simulation job runs at the due time (D301) | covered | P2 | |
 | R25 | `GET /emails/:email_id/attachments[/:id]` | List and get with signed `download_url`, `expires_at`, `content_disposition`, `content_id` (list-email-attachments, retrieve-email-attachment) | No route (capture API has its own) | missing | P3 | |
 | R26 | `POST /emails/:id/share` | Shareable dashboard link, max 48 h (share-email) | None | out of scope | P3 | Points to the hosted dashboard |
 | R27 | `GET /emails/metrics` | Totals and dimensions (`period`, `domain`, `email`), metrics `sent`, `delivered`, `bounced_*`, rates… (get-metrics) | None | missing | P3 | |
@@ -124,7 +124,7 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 |---|---|---|---|---|---|---|
 | R32 | `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`, `email.opened`, `email.clicked`, `email.failed` | Payload `{ type, created_at, data }` (webhooks/event-types and event pages) | Emitted (`formatters/resend.ts`, events-map) | covered | P1 | |
 | R33 | `email.suppressed` | Documented event with `data.suppressed { message, type: 'OnAccountSuppressionList' }` (webhooks/emails/suppressed) | Not emitted (D22, D153 say Resend has no such event) | divergent | P2 | The decision rests on an outdated fact |
-| R34 | `email.scheduled` | Fires when an email is scheduled (webhooks/emails/scheduled) | Not emitted; unknown subscription name (422) | missing | P2 | Depends on R24 |
+| R34 | `email.scheduled` | Fires when an email is scheduled (webhooks/emails/scheduled) | Emitted at acceptance, no `message_id`; subscription name accepted (D302) | covered | P2 | |
 | R35 | `email.received` | Inbound email (webhooks/emails/received) | None | out of scope | P3 | Receiving |
 | R36 | `suppression.added`, `suppression.removed` | List changes with `origin`, `source_id` (webhooks/suppressions/added) | None | missing | P3 | |
 | R37 | `domain.*`, `contact.*`, `topic.*`, `inbox.*` | (event-types) | None | out of scope | P3 | |
@@ -170,7 +170,7 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 | B10 | Attachments `content` + `name` | `name` required with `content`; extension whitelist (send-transac-email) | Stored; extension allowlist on `name` (else the `url` last segment) (#174, D298) | covered | P3 | |
 | B11 | Attachments `url` | Absolute URL fetched by Brevo (send-transac-email) | Downloaded at ingestion, once for every version, behind the webhook URL guard; failure `400 invalid_parameter`; placeholder when `MAILSINK_FETCH_ATTACHMENTS=false` (#161, D295, D296) | covered | P2 | Brevo size limit undocumented: `MAILSINK_MAX_MESSAGE_BYTES` applies (#107) |
 | B12 | `tags` | Array of strings (send-transac-email) | Free strings, no Mailsink bound (#174, D298) | covered | P3 | |
-| B13 | `scheduledAt` | UTC date-time, may be delayed up to 5 min; answer **202** « scheduled successfully » (send-transac-email) | Stored in metadata, delivered at once, answers 201 (D125) | divergent | P2 | |
+| B13 | `scheduledAt` | UTC date-time, may be delayed up to 5 min; answer **202** « scheduled successfully » (send-transac-email) | Held until due (no 5 min delay), 202 with `batchId`, 72 hours at most (D303) | covered | P2 | 202 body and limits à vérifier |
 | B14 | `batchId` | UUIDv4, generated when omitted (send-transac-email) | Stored when given, never generated | partial | P2 | Needed by B21/B22 |
 | B15 | `contactPixelTrackingConsent`, `removeTrackingPixel` | Booleans per recipient, other values rejected (send-transac-email) | Must be booleans on `to`, `cc`, `bcc` (`400 invalid_parameter`), then dropped (#174, D298) | covered | P3 | No tracking pixel in Mailsink |
 | B16 | Response | 201 `{ messageId }` or `{ messageIds }` (send-transac-email, batch-send) | Same, ids `<msg_…@mailsink>` | covered | P1 | |
@@ -184,8 +184,8 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 |---|---|---|---|---|---|---|
 | B20 | `GET /v3/smtp/emails` | Filters `email` / `templateId` / `messageId` (one required), dates max one month, 30 days default, `limit` default 500, `{ count, transactionalEmails }` (get-transac-emails-list) | Implemented (D275), calling connection only | covered | P1 | UTC days instead of the account timezone tracked in #153 |
 | B21 | `GET /v3/smtp/emails/{uuid}` | `{ date, email, events[{ name, time }], subject, attachmentCount, body, templateId }` (get-transac-email-content) | None (the `uuid` returned by B20 leads nowhere) | missing | P2 | SDK `getTransacEmailContent` |
-| B22 | `GET /v3/smtp/emailStatus/{identifier}` | Scheduled batch by `batchId` or message by `<messageId>`, `status` `processed`/`inProgress`/`queued` (get-scheduled-email-by-id) | None | missing | P2 | Depends on B13 |
-| B23 | `DELETE /v3/smtp/email/{identifier}` | Delete a scheduled batch or message, 204 (delete-scheduled-email-by-id) | None | missing | P2 | Depends on B13 |
+| B22 | `GET /v3/smtp/emailStatus/{identifier}` | Scheduled batch by `batchId` or message by `<messageId>`, `status` `processed`/`inProgress`/`queued` (get-scheduled-email-by-id) | Route and SDK contract test (D303) | covered | P2 | |
+| B23 | `DELETE /v3/smtp/email/{identifier}` | Delete a scheduled batch or message, 204 (delete-scheduled-email-by-id) | Route: cancels, the message stays in the inbox (D303) | covered | P2 | |
 | B24 | `DELETE /v3/smtp/log/{identifier}` | Delete logs by message id or email, optional `from_date`/`to_date`, 204 (delete-an-smtp-transactional-log) | None | missing | P3 | |
 | B25 | `GET /v3/smtp/blockedContacts` | Offset list, reasons `hardBounce`, `contactFlaggedAsSpam`, `adminBlocked`, `unsubscribedVia*` (get-transac-blocked-contacts) | Implemented on the workspace list (D276); unsubscription codes never produced | covered | P2 | |
 | B26 | `DELETE /v3/smtp/blockedContacts/{email}` | 204, 404 when not listed (unblock-or-resubscribe) | Implemented (D276) | covered | P2 | |
@@ -243,8 +243,7 @@ P1 gaps (not covered, P1):
 
 - Resend R6: hosted templates (`template { id, variables }`) refused.
 - Resend R10: attachment `path` URLs refused.
-- Resend R20: `GET /emails/:id` partial (no `scheduled_at`, generated `text`, `scheduled` /
-  `canceled` states), a consequence of R2, R8, R24.
+- Resend R20: `GET /emails/:id` partial (no generated `text`), a consequence of R2.
 - Brevo B35: `invalid_email` semantics, in progress in #153.
 
 ## 3. Prioritised gaps grouped into work items
@@ -389,12 +388,12 @@ Proposed parent: an epic « Fidélité des connecteurs Resend et Brevo » (`epic
 | D122 | `403 restricted_api_key` for a key of another connection kind | Keep: Mailsink concept; Resend uses the same name for an unusable key |
 | D123 | Hosted templates refused | **Revise** ([W1](https://github.com/Devitek/mailsink/issues/160)) |
 | D123 | Attachment `path` refused | Revised by D295, D296 ([W2](https://github.com/Devitek/mailsink/issues/161)): fetched behind the webhook URL guard |
-| D123 | `scheduled_at` not honoured | **Revise** ([W4](https://github.com/Devitek/mailsink/issues/163)) |
+| D123 | `scheduled_at` not honoured | Revised by D301, D302 ([W4](https://github.com/Devitek/mailsink/issues/163)) |
 | D123 | No plain text from `html` | **Revise** ([W8](https://github.com/Devitek/mailsink/issues/167)) |
 | D123 | `topic_id` ignored | Keep until contacts and topics exist (out of scope) |
 | D125 | `sender.id` refused | Keep, with Brevo's 400 and a clear message (D297, [W15](https://github.com/Devitek/mailsink/issues/174)): no sender registry to resolve against |
 | D125 | `url` attachments never fetched | Revised by D295, D296 ([W2](https://github.com/Devitek/mailsink/issues/161)) |
-| D125 | `scheduledAt` not delayed, 201 | **Revise** ([W4](https://github.com/Devitek/mailsink/issues/163)): Brevo answers 202 |
+| D125 | `scheduledAt` not delayed, 201 | Revised by D301, D303 ([W4](https://github.com/Devitek/mailsink/issues/163)): 202 with `batchId` |
 | D125 | Tags capped at 50 × 256 | Revised by D298 ([W15](https://github.com/Devitek/mailsink/issues/174)): no bound |
 | D126 | Template renderer subset | **Revise** ([W12](https://github.com/Devitek/mailsink/issues/171)), keeping the safe-rendering principle |
 | D128 | Templates only through the Admin API | Keep the Admin API, add the Brevo route ([W11](https://github.com/Devitek/mailsink/issues/170)) |

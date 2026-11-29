@@ -26,9 +26,11 @@ const LAST_EVENT: Partial<Record<EventType, ResendLastEvent>> = {
   suppressed: 'suppressed',
   opened: 'opened',
   clicked: 'clicked',
+  scheduled: 'scheduled',
+  canceled: 'canceled',
 }
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const formatAddress = (a: { email: string; name?: string | null }) =>
   a.name ? `${a.name} <${a.email}>` : a.email
@@ -84,7 +86,7 @@ export async function getResendEmail(
     cc: of('cc'),
     reply_to: (message.replyTo ?? []).map(formatAddress),
     last_event: (last && LAST_EVENT[last.type]) ?? 'queued',
-    scheduled_at: null,
+    scheduled_at: message.scheduledAt ? resendTimestamp(message.scheduledAt) : null,
     tags: message.tags,
   }
 }

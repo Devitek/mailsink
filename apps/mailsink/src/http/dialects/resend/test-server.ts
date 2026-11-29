@@ -1,7 +1,13 @@
 // Test-only: the Resend routes behind a real HTTP listener, for the official SDK.
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { getResendEmailRoute, postResendBatch, postResendEmail } from './emails'
+import {
+  cancelResendEmailRoute,
+  getResendEmailRoute,
+  patchResendEmailRoute,
+  postResendBatch,
+  postResendEmail,
+} from './emails'
 
 async function toRequest(req: IncomingMessage, base: string): Promise<Request> {
   const chunks: Buffer[] = []
@@ -21,6 +27,11 @@ function dispatch(request: Request): Promise<Response> {
   if (request.method === 'POST' && pathname === '/emails/batch') return postResendBatch({ request })
   const id = /^\/emails\/([^/]+)$/.exec(pathname)?.[1]
   if (request.method === 'GET' && id) return getResendEmailRoute({ request, params: { id } })
+  if (request.method === 'PATCH' && id) return patchResendEmailRoute({ request, params: { id } })
+  const cancel = /^\/emails\/([^/]+)\/cancel$/.exec(pathname)?.[1]
+  if (request.method === 'POST' && cancel) {
+    return cancelResendEmailRoute({ request, params: { id: cancel } })
+  }
   return Promise.resolve(new Response('not found', { status: 404 }))
 }
 

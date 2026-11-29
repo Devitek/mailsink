@@ -3,7 +3,9 @@ import type { InboxRow } from '@mailsink/core'
 import { cn, StatusBadge, statusColorVar } from '@mailsink/ui'
 import { Link } from '@tanstack/react-router'
 import type { ConnectionInfo } from './connection-label'
+import { formatDue } from './format-relative'
 import { RelativeTime } from './relative-time'
+import { badgeStatusOf } from './schedule-state'
 
 /** Row height of the prototype list (padding, four lines, badges); measured at render. */
 export const ROW_HEIGHT = 117
@@ -25,8 +27,11 @@ export function MessageRow({
   connection: ConnectionInfo
   now: number
 }>) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const subject = row.subject || t`(no subject)`
+  const badge = badgeStatusOf(row, now)
+  const due =
+    badge === 'scheduled' && row.scheduledAt ? formatDue(row.scheduledAt, i18n.locale) : null
   return (
     <Link
       to="/w/$workspaceSlug"
@@ -42,7 +47,7 @@ export function MessageRow({
       <span
         aria-hidden
         className="mt-[5px] size-2 shrink-0 rounded-full"
-        style={{ background: statusColorVar(row.status) }}
+        style={{ background: statusColorVar(badge) }}
       />
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className="flex items-baseline gap-2.5">
@@ -56,7 +61,17 @@ export function MessageRow({
         <span className="truncate font-medium">{subject}</span>
         <span className="min-h-[18px] truncate text-xs text-ms-text-faint">{row.preview}</span>
         <span className="mt-[3px] flex min-w-0 items-center gap-1.5">
-          <StatusBadge status={row.status} />
+          <StatusBadge status={badge} />
+          {due && row.scheduledAt && (
+            <time
+              dateTime={row.scheduledAt}
+              title={t`Scheduled for ${due}`}
+              className="shrink-0 font-mono text-label text-ms-status-scheduled"
+              suppressHydrationWarning
+            >
+              {due}
+            </time>
+          )}
           <span
             title={connection.name ?? undefined}
             className={cn(

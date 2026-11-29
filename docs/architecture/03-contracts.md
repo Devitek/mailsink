@@ -21,7 +21,9 @@ contracts and are tested against the official SDKs (`resend`, `@getbrevo/brevo`,
 | `POST /admin/workspaces/:id/connections/:connectionId/rotate` | Admin key | admin | New connection secret, previous one revoked (#38) |
 | `POST /v1/emails` · `POST /v1/emails/batch` | `Bearer msk_` (any kind) | native | Native ingestion |
 | `POST /emails` · `POST /emails/batch` · `GET /emails/:id` | `Bearer msk_` (resend) | resend | Resend drop-in |
+| `PATCH /emails/:id` · `POST /emails/:id/cancel` | `Bearer msk_` (resend) | resend | Reschedule, cancel a scheduled email (#163, D302) |
 | `POST /v3/smtp/email` | `api-key: msk_` (brevo) | brevo | Brevo drop-in |
+| `GET /v3/smtp/emailStatus/:identifier` · `DELETE /v3/smtp/email/:identifier` | `api-key: msk_` (brevo) | brevo | Scheduled sends by `batchId` or `messageId` (#163, D303) |
 | `GET|POST /admin/workspaces/:id/templates` · `GET|PATCH|DELETE …/:templateId` | Admin key | admin | Brevo templates (numeric `templateId`) |
 | `GET /admin/logs/api` · `GET /admin/logs/api/:id` | Admin key | admin | API log rows without workspace (D151, D156) |
 | SMTP `:1025` | `AUTH PLAIN/LOGIN` (smtp) | smtp | Nodemailer / any client |
@@ -30,6 +32,7 @@ contracts and are tested against the official SDKs (`resend`, `@getbrevo/brevo`,
 | `GET /capture/messages/:id/raw` | workspace scope | capture | `message/rfc822` |
 | `GET /capture/messages/:id/attachments/:attId` | workspace scope | capture | Binary |
 | `POST /capture/messages/:id/events` | workspace scope | capture | Force opened/clicked or a simulated status |
+| `POST /capture/messages/:id/send-now` · `POST …/cancel` | workspace scope | capture | Send a scheduled message now, cancel it (#163, D304) |
 | `DELETE /capture/messages` | workspace scope | capture | Purge messages and logs |
 | `GET /capture/override` · `POST /capture/override` | workspace scope | capture | Read / activate |
 | `POST /capture/override/reset` | workspace scope | capture | Back to defaults |
@@ -509,7 +512,7 @@ export const ResendSendRequest = z.object({
   headers: z.record(z.string(), z.string()).optional(),
   attachments: z.array(ResendAttachment).optional(),
   tags: z.array(ResendTag).max(75).optional(),      // « up to 75 tags per email »
-  scheduled_at: z.string().optional(),              // accepted, not honoured (D123)
+  scheduled_at: z.string().optional(),              // ISO 8601 or natural language (D302)
   topic_id: z.string().nullable().optional(),       // accepted, ignored
   template: z.unknown().optional(),                 // refused: hosted templates (D123)
 }) // + refinements: to 1..50, html or text present
@@ -524,6 +527,8 @@ export const ResendEmail = z.object({               // GET /emails/:id
   bcc: z.array(z.string()), cc: z.array(z.string()), reply_to: z.array(z.string()),
   last_event: ResendLastEvent, scheduled_at: z.string().nullable(),
   tags: z.array(z.object({ name: z.string(), value: z.string() })) })
+export const ResendUpdateEmailRequest = z.object({ scheduled_at: z.string() }) // PATCH
+export const ResendEmailRef = z.object({ object: z.literal('email'), id: z.uuid() }) // PATCH, cancel
 export const ResendErrorBody = z.object({           // every error
   statusCode: z.number().int(), name: ResendErrorName, message: z.string() })
 ```
@@ -554,8 +559,29 @@ Behaviour (`core/dialects/resend*.ts`, `http/dialects/resend/`):
   A malformed id: `422 invalid_parameter` `` The `id` must be a valid UUID. ``; unknown:
   `404 not_found` `Email not found`. `created_at` as Resend (`2026-04-03 22:13:42.674+00`),
   `last_event` from the latest message event: `accepted` `queued`, `deferred` and
-  `soft_bounce` `delivery_delayed` (D22), `hard_bounce` `bounced`, the others by name.
-  `scheduled_at` is always `null`.
+  `soft_bounce` `delivery_delayed` (D22), `hard_bounce` `bounced`, `scheduled` and
+  `canceled` by name (D302), the others by name. `scheduled_at` is the due time of a
+  scheduled email in the `created_at` format, kept once sent, else `null`.
+- Scheduled sends (#163, D301, D302, resend.com/docs/dashboard/emails/schedule-email):
+  `scheduled_at` on `POST /emails` and on each batch email is ISO 8601 (`Z`, `+02:00`,
+  `+0200` or no offset, read as UTC; a space may replace `T`) or natural language from a
+  documented subset: `in <n|a|an> <unit>` (s/sec/second, m/min/minute, h/hr/hour, d/day,
+  w/week, plural too), `now`, and `[today|tomorrow|<weekday>|next <weekday>] [at] <time>
+  [<zone>]` (time `9am`, `9:30 pm`, `15:00`, `noon`, `midnight`; a day alone is noon; a time
+  alone is its next occurrence; zones UTC, GMT, ET/EST/EDT, CT, MT, PT, CET/CEST, BST,
+  else UTC). A date that does not parse or is more than 30 days ahead: `400
+  validation_error` (`` Invalid `scheduled_at` field. … ``); a date not ahead sends at
+  once with `scheduled_at: null` (à vérifier en réel, #107). The email is captured at once
+  with `last_event` `scheduled` and `email.scheduled` fires to the subscribed endpoints;
+  the simulation (and every other webhook) waits for the due time.
+- `PATCH /emails/:id` (update-email): body `{ scheduled_at }` (missing: `422
+  missing_required_field`), same parsing and bound; a date not ahead sends now. `POST
+  /emails/:id/cancel` (cancel-email): final. Both answer `200 { object: 'email', id }`.
+  An email that is not scheduled (sent, immediate, due) answers `400 validation_error`
+  `This email is not scheduled.`; a canceled one `This email has been canceled and cannot
+  be rescheduled.` (update) or `This email has already been canceled.` (cancel); Resend
+  documents no wording (à vérifier en réel). Malformed id `422 invalid_parameter`, unknown
+  `404 not_found`. A reschedule records a `scheduled` event, without webhook.
 - `Idempotency-Key` (the SDK option `idempotencyKey`): the native rules (24 h, scoped to the
   workspace, stored with the messages), scopes `POST /emails` and
   `POST /emails/batch <mode>`. Over 256 characters: `400 invalid_idempotency_key`; another
@@ -596,8 +622,7 @@ Behaviour (`core/dialects/resend*.ts`, `http/dialects/resend/`):
   `rate_limit_exceeded`, `503` `service_unavailable`, else `application_error`),
   `internal_error` `application_error` (`An unexpected error occurred.`), the rest
   `validation_error`. The body never carries `details`.
-- Not emulated (D123): hosted templates (`template`, `400 validation_error`), the delay of
-  `scheduled_at`, the plain text
+- Not emulated (D123): hosted templates (`template`, `400 validation_error`), the plain text
   Resend generates from `html` when `text` is absent, `topic_id`.
 
 Resend batch is all-or-nothing by default (provider parity); the native batch is partial.
@@ -636,8 +661,8 @@ export const BrevoSendRequest = z.object({
     name: z.string().min(1).max(255).optional() })).max(100).optional(), // content or url,
     // extension in BREVO_ATTACHMENT_EXTENSIONS
   tags: z.array(z.string()).optional(),             // no Mailsink bound (D298)
-  scheduledAt: IsoDateTime.optional(),              // stored in metadata, not delayed
-  batchId: z.uuid().optional(),                     // stored in metadata
+  scheduledAt: IsoDateTime.optional(),              // due time, at most 72 h ahead (D303)
+  batchId: z.uuid().optional(),                     // generated for a scheduled send
   messageVersions: z.array(BrevoMessageVersion).min(1).max(1000).optional(),
 }) // refinements (stable codes): to_required (without messageVersions), content_required,
    // sender_required, subject_required (each unless templateId), too_many_recipients (2000),
@@ -648,6 +673,9 @@ export const BrevoSendResponse = z.union([
   z.object({ messageId: z.string() }),              // "<msg_…@mailsink>" = Message-ID header
   z.object({ messageIds: z.array(z.string()) }),    // with messageVersions, in version order
 ])                                                  // 201
+export const BrevoScheduledResponse = z.object({    // 202, a scheduled send (D303)
+  messageId: z.string().optional(), messageIds: z.array(z.string()).optional(),
+  batchId: z.uuid() })
 export const BrevoError = z.object({ code: BrevoErrorCode, message: z.string(),
   unexistingEmails: z.array(z.string()).optional() })  // sendTest only (D288)
 ```
@@ -678,6 +706,13 @@ Behaviour (#29, D125 to D127):
   Template Language (« Brevo Template Language » below, D126, D286), with `params` (global
   merged with the version ones), `contact` (the test contact of the first `to` address,
   D287, else `{ EMAIL }` only) and `time_now` (the send time in the workspace timezone).
+- Scheduled sends (#163, D301, D303, send-transac-email, docs/schedule-batch-sendings):
+  a `scheduledAt` ahead (at most 72 hours, else `400 invalid_parameter`
+  `scheduledAt: scheduledAt cannot be more than 72 hours in the future`) answers **202**
+  with the 201 body plus `batchId`, the request one or a UUIDv4 generated when absent
+  (one per request, every version shares it). The messages are captured at once, held
+  until the due time (no simulation, no webhook before; Brevo's « up to 5 minutes » delay
+  is not simulated). A `scheduledAt` not ahead sends at once (201, à vérifier en réel).
 - Mapping: each tag string becomes the tag `{ name: 'tag', value }`; base64 attachments are
   stored; `scheduledAt` and `batchId` go to `metadata.brevo`; header values are
   stringified and kept, their names converted to Title-Case (« Headers not in this format
@@ -748,6 +783,43 @@ The official SDK only types `400` (`Brevo.BadRequestError`, and `404 Brevo.NotFo
 `sdk-read.contract.test.ts` (read routes), `sdk-templates.contract.test.ts` (template routes,
 per-version `templateId`, template language). A domain error may carry `details.brevo`
 (`code`, extra fields such as `unexistingEmails`): the Brevo body takes them as they are.
+
+### Brevo scheduled sends (`brevo-schedule.ts`, #163, D303)
+
+Checked against developers.brevo.com (get-scheduled-email-by-id,
+delete-scheduled-email-by-id, docs/schedule-batch-sendings) and `@getbrevo/brevo` 6.2
+(`getScheduledEmailById`, `deleteScheduledEmailById`) on 29/11/2026. Same auth, kind
+check, rate limit, chaos and headers as the send route; the scope is the calling
+connection (a Brevo account). `{identifier}` is a `batchId` (UUIDv4) or a `messageId`
+(`<…@…>`, URL-encoded), else `400 invalid_parameter`.
+
+```ts
+export const BrevoEmailStatusQuery = z.object({ startDate: Day.optional(),
+  endDate: Day.optional(), sort: z.enum(['asc', 'desc']).default('desc'),
+  status: z.enum(['processed', 'inProgress', 'queued']).optional(),
+  limit: z.coerce.number().int().min(0).max(500).default(100),
+  offset: z.coerce.number().int().min(0).default(0) })  // both dates or none, one month
+export const BrevoScheduledEntry = z.object({ createdAt: z.string(), scheduledAt: z.string(),
+  status: BrevoScheduleStatus })                    // dates "2022-02-26T11:36:43.576000000Z"
+export const BrevoEmailStatusResponse = z.union([
+  z.object({ batches: z.array(BrevoScheduledEntry), count: z.number().int() }), // batchId
+  BrevoScheduledEntry ])                                                         // messageId
+```
+
+- `GET /v3/smtp/emailStatus/{identifier}`: a `batchId` lists its sends, one entry per
+  request (the messages of one request share their creation time), filtered by
+  `status`, `startDate`/`endDate` (creation days of the workspace timezone, not more
+  than 30 days old, else `400 invalid_parameter`), sorted and paged; `count` counts every
+  entry of the filters. A `messageId` answers its entry and ignores the query. Status:
+  `queued` while the due time is ahead, `inProgress` while a recipient is still `queued`,
+  `sent` or `deferred`, else `processed` (the SDK's `error` is never produced). A canceled
+  send is gone, as Brevo deletes it: nothing left is `404 document_not_found` `Record(s)
+  for identifier not found`.
+- `DELETE /v3/smtp/email/{identifier}`: cancels every send of the identifier still
+  scheduled, `204`; the messages stay in the inbox with `canceledAt` and a `canceled`
+  event. Nothing found (or every send canceled already): `404 document_not_found`; every
+  send already processed: `400 invalid_parameter` (wording to verify live, #107).
+- Contract test: `sdk-schedule.contract.test.ts`.
 
 ### Brevo Template Language (`core/templates/render.ts`, `core/templates/language/`, D286)
 
@@ -1036,14 +1108,18 @@ export const ListMessagesQuery = z.object({
 export const MessageSummary = z.object({ id: MessageId,
   connectionId: ConnectionId.nullable(), source: MessageSource, from: AddressOut,
   to: z.array(AddressOut), subject: z.string(), status: DeliveryStatus,
-  tags: z.array(Tag), hasAttachments: z.boolean(), createdAt: IsoDateTime })
+  tags: z.array(Tag), hasAttachments: z.boolean(), createdAt: IsoDateTime,
+  scheduledAt: IsoDateTime.nullable(),   // due time of a scheduled send (#163, D301)
+  canceledAt: IsoDateTime.nullable() })  // set by a cancellation, final
 export const ListMessagesResponse = Page(MessageSummary)
 
 export const MessageEventView = z.object({ id: EventId, type: EventType, origin: EventOrigin,
   recipient: z.string().nullable(), data: z.object({ url: z.string().optional(),
     userAgent: z.string().optional(), reason: z.string().optional(),
     smtpCode: z.number().int().optional(),
-    unique: z.boolean().optional() }), occurredAt: IsoDateTime }) // first open (D293)
+    unique: z.boolean().optional(),                  // first open (D293)
+    scheduledAt: IsoDateTime.optional() }),          // due time of a `scheduled` event (D301)
+  occurredAt: IsoDateTime })
 
 export const MessageDetail = MessageSummary.extend({
   cc: z.array(AddressOut), bcc: z.array(AddressOut), replyTo: z.array(AddressOut),
@@ -1088,6 +1164,10 @@ export const TriggerEventRequest = z.discriminatedUnion('type', [
 // opening recipient opens 1 to 3 times, the extra opens 3 and 4 ms after `delivered`
 // (D293). A recipient's first `opened` (and first `proxy_opened`) of a message is stored
 // with `data.unique: true` (Brevo `unique_opened`, `unique_proxy_open`).
+
+// POST /capture/messages/:id/send-now and /cancel (#163, D304): the schedule after it.
+export const MessageScheduleResponse = z.object({ id: MessageId,
+  scheduledAt: IsoDateTime.nullable(), canceledAt: IsoDateTime.nullable() })
 
 export const PurgeQuery = z.object({ connectionId: ConnectionId.optional(),
   before: IsoDateTime.optional(), includeLogs: QueryBool.default(true) })
@@ -1144,6 +1224,19 @@ comes with the log line that would have created it (D228): an `api_logs` row in 
 of its connection (or `native`), or an accepted `smtp_sessions` row for an SMTP connection,
 at the time of the message, so the viewer links it to the logs explorer. The web UI
 calls the same service through `loadDemoMessagesFn` (session) with the UI locale.
+
+Scheduled sends (#163, D301, D304): a Resend `scheduled_at` or Brevo `scheduledAt` ahead
+stores the message at once with `scheduledAt` (status `queued`, `accepted` then `scheduled`
+events) and its `simulate_delivery` job due at that time; nothing is simulated, no webhook
+but `email.scheduled` fires before it. A message is « scheduled » while `canceledAt` is null,
+its status `queued` and `scheduledAt` ahead (`core/scheduling/state.ts`); it keeps status
+`queued` once canceled. `POST /capture/messages/:id/send-now` moves the due time to now (a
+`scheduled` event with `data.scheduledAt`, the job due at once, run at the next worker tick:
+the accelerated path of e2e suites, SDK `messages.sendNow`); `POST …/cancel` sets
+`canceledAt` for good (a `canceled` event, the pending job deleted, SDK
+`messages.cancelScheduled`). Both answer `200 MessageScheduleResponse`, `409 conflict` when
+the message is not scheduled, `404` when unknown. `POST …/events` on a scheduled or
+canceled message answers `409 conflict` (nothing happens before the due time).
 
 Capture behaviour (#15, owner decisions D59 to D61 of 23/11):
 - Isolation: every query is scoped to the authenticated workspace (D12, D41). A message or
@@ -1260,6 +1353,8 @@ export const GetEmailAttachmentInput = z.object({ id: MessageId,  // get_email_a
   attachmentId: AttachmentId })
 export const TriggerEmailEventInput = z.object({ id: MessageId,   // trigger_email_event
   event: TriggerEventRequest })
+export const ManageScheduledEmailInput = z.object({ id: MessageId, // manage_scheduled_email
+  action: z.enum(['send_now', 'cancel']) })                       // #163, D304
 export const SetOverrideInput = ActivateOverrideRequest           // set_override_config
 // reset_override_config: ResetOverrideRequest · get_override_config: {}
 // purge_emails: PurgeQuery · list_suppressions: ListSuppressionsQuery
@@ -1278,6 +1373,7 @@ export const GetWebhookDeliveriesInput = ListWebhookDeliveriesQuery.extend({
 | `get_email_attachment` | `readAttachment` (`GET /capture/messages/:id/attachments/:attId`) | read only |
 | `wait_for_email` | `waitForMessages` (`wait=true`), aborted with the call | read only |
 | `trigger_email_event` | `triggerAndPublishEvent`, origin `mcp` | open world (webhooks) |
+| `manage_scheduled_email` | `sendScheduledNow` / `cancelScheduled` (`POST /capture/messages/:id/send-now`, `/cancel`), origin `mcp` | open world (webhooks) |
 | `set_override_config` | `activateAndPublishOverride`, via `mcp` | |
 | `reset_override_config` | `resetAndPublishOverride` | idempotent |
 | `get_override_config` | `getOverrideState` | read only |
@@ -1571,6 +1667,7 @@ emitted name or `null` (not emitted).
 | `email.proxy_opened` | `email.proxy_opened` | not emitted | `proxyOpen` (alias `proxy_open`) / `proxy_open` |
 | `email.unique_proxy_opened` | `email.unique_proxy_opened` | not emitted | `uniqueProxyOpen` (alias `unique_proxy_open`) / `unique_proxy_open` |
 | `email.unsubscribed` | `email.unsubscribed` | not emitted | `unsubscribed` / `unsubscribed` |
+| `email.scheduled` | `email.scheduled` (`detail.scheduledAt`) | `email.scheduled` (no `message_id`) | not emitted (no subscription name) |
 
 Facts behind the non-obvious lines (checked against provider docs on 22/11/2026):
 Resend `email.bounced` means a *permanent* rejection and `email.delivery_delayed` a
@@ -1606,6 +1703,14 @@ by the rates (owner 24/11, #159). Brevo's create-webhook lists `uniqueOpened` an
 `unsubscribed` but no subscription name for the proxy events: Mailsink accepts
 `proxyOpen` and `uniqueProxyOpen`. Resend has none of these events: they are never sent
 in that format.
+
+Scheduled sends (#163, D302; resend.com/docs/webhooks/emails/scheduled, checked
+29/11/2026): `email.scheduled` comes from the `scheduled` message event written at
+acceptance (recipient null), once: a reschedule or « send now » records a new `scheduled`
+event without fan-out. Resend documents no `message_id` on it (not sent yet); the other
+Resend fields stay the common ones (#164 owns the rest of the payload gaps). Brevo
+documents no scheduling webhook. The `canceled` event has no canonical event (Resend has
+no `email.canceled` webhook).
 
 Reverse mapping is many-to-one on purpose: subscribing to Resend
 `email.delivery_delayed` stores `email.deferred` + `email.soft_bounced`, and Resend

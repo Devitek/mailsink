@@ -73,13 +73,16 @@ mailsink/
 │   │   │   │   ├── native/               # emails.ts: POST /v1/emails, /v1/emails/batch (passes
 │   │   │   │   │                         # the event bus to ingestion, #26)
 │   │   │   │   ├── dialects/
-│   │   │   │   │   ├── resend/           # emails.ts (POST /emails, /emails/batch, GET
-│   │   │   │   │   │                     # /emails/:id), errors.ts (Resend error body, D122,
+│   │   │   │   │   ├── resend/           # emails.ts (POST /emails, /emails/batch, GET and
+│   │   │   │   │   │                     # PATCH /emails/:id, POST /emails/:id/cancel,
+│   │   │   │   │   │                     # #163), errors.ts (Resend error body, D122,
 │   │   │   │   │   │                     # D158), extensions.ts (rate limit headers),
 │   │   │   │   │   │                     # test-server.ts and test-seed.ts (SDK contract tests)
 │   │   │   │   │   └── brevo/            # send.ts (POST /v3/smtp/email), errors.ts (D127),
 │   │   │   │   │                         # read.ts (GET /v3/smtp/emails, blockedContacts,
-│   │   │   │   │                         # #149), route.ts (kind check, headers, 400s),
+│   │   │   │   │                         # #149), scheduled.ts (emailStatus, DELETE
+│   │   │   │   │                         # /v3/smtp/email/{identifier}, #163),
+│   │   │   │   │                         # route.ts (kind check, headers, 400s),
 │   │   │   │   │                         # testing.ts (SDK contract tests)
 │   │   │   │   │   └── ingest-deps.ts    # dialect ingestion services: remote attachment
 │   │   │   │   │                         # settings and the webhook URL guard (#161)
@@ -88,6 +91,7 @@ mailsink/
 │   │   │   │                             # core purgeAndPublish), download.ts (raw EML,
 │   │   │   │                             # attachments, D60), override.ts (GET, activate, reset
 │   │   │   │                             # through core, override.changed, D96), suppressions.ts (D75),
+│   │   │   │                             # schedule.ts (send-now, cancel, #163),
 │   │   │   │                             # stream.ts (GET /capture/stream), stream-sse.ts
 │   │   │   │                             # (ReadableStream SSE: heartbeat, Last-Event-ID
 │   │   │   │                             # replay, filters), logs.ts (GET /capture/logs/api,
@@ -326,6 +330,7 @@ mailsink/
 │   │       ├── common.ts   address.ts   status.ts   ids.ts   errors.ts (ErrorCode, ApiErrorBody)
 │   │       ├── admin.ts    native.ts    resend.ts   brevo.ts   brevo-read.ts (#149)
 │   │       ├── brevo-rules.ts           # Brevo send rules: extensions, headers, params (#174)
+│   │       ├── brevo-schedule.ts        # Brevo scheduled sends: 202, emailStatus (#163)
 │   │       ├── capture.ts  override.ts  stream.ts (SSE events, D80)  suppression.ts
 │   │       ├── logs.ts                  # API logs and SMTP sessions: queries, views (#35)
 │   │       ├── templates.ts             # Brevo templates (#30)
@@ -396,6 +401,8 @@ mailsink/
 │   │       │                 demo set through persistEmails, per-message rules (D210, D211)
 │   │       ├── dialects/     native.ts smtp.ts resend.ts (to NormalizedEmail)
 │   │       │                 resend-ingest.ts resend-read.ts (POST /emails, GET /emails/:id)
+│   │       │                 resend-schedule.ts (PATCH /emails/:id, cancel, #163)
+│   │       │                 brevo/{schedule,scheduled}.ts (scheduledAt, emailStatus, #163)
 │   │       │                 resend-attachments.ts brevo/attachments.ts (remote files, #161)
 │   │       │                 brevo/{normalize,send,read,days}.ts (read: #149; days:
 │   │       │                 calendar days of the workspace timezone, D284)
@@ -404,6 +411,8 @@ mailsink/
 │   │       │   └── language/ lexer, parser, expression, evaluate, execute, filters-*,
 │   │       │                 go-time(-parse), zones: Brevo Template Language (D286)
 │   │       ├── test-contacts/ service.ts            # test contacts, contactsFor (D287)
+│   │       ├── scheduling/   natural-date.ts zoned.ts resend-date.ts (Resend scheduled_at)
+│   │       │                 state.ts service.ts capture.ts (reschedule, cancel, D301, D304)
 │   │       ├── events-api/   manual.ts (POST …/events, #34) engagement.ts (opened / clicked)
 │   │       │                 publish-trigger.ts (triggerAndPublishEvent, D180)
 │   │       │                 unique.ts (first open flagged unique, D293)

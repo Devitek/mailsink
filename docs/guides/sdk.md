@@ -57,7 +57,7 @@ answers received so far (see « Waiting for a message »).
 | `admin.templates` | `list(ref)`, `create`, `get(ref, templateId)`, `update`, `delete` | `/admin/workspaces/:ref/templates[/:templateId]` |
 | `admin.testContacts` | `list(ref)`, `create`, `get(ref, email)`, `update` (attributes replaced), `delete` | `/admin/workspaces/:ref/test-contacts[/:email]` |
 | `admin.logs` | `list`, `get` | `/admin/logs/api[/:id]` |
-| `messages` | `list`, `get`, `waitFor`, `raw`, `attachment`, `purge`, `triggerEvent`, `seedDemo` | `/capture/messages…`, `/capture/demo` |
+| `messages` | `list`, `get`, `waitFor`, `raw`, `attachment`, `purge`, `triggerEvent`, `sendNow`, `cancelScheduled`, `seedDemo` | `/capture/messages…`, `/capture/demo` |
 | `overrides` | `get`, `activate(config, { connectionId?, ttl? })`, `reset({ connectionId? })`, `with(config, fn, options?)` | `/capture/override[/reset]` |
 | `suppressions` | `list`, `delete(email)`, `clear()` | `/capture/suppressions` |
 | `webhooks` | `list`, `create`, `get`, `update`, `delete`, `preview`, `test`; `deliveries.list`, `deliveries.get`, `deliveries.replay` | `/capture/webhooks…` |

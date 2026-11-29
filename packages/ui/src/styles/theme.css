@@ -73,6 +73,8 @@
   --color-ms-status-failed: var(--ms-status-failed);
   --color-ms-status-invalid: var(--ms-status-invalid);
   --color-ms-status-suppressed: var(--ms-status-suppressed);
+  --color-ms-status-scheduled: var(--ms-status-scheduled);
+  --color-ms-status-canceled: var(--ms-status-canceled);
   --color-ms-conn-resend: var(--ms-conn-resend);
   --color-ms-conn-brevo: var(--ms-conn-brevo);
   --color-ms-conn-smtp: var(--ms-conn-smtp);

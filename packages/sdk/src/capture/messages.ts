@@ -5,6 +5,7 @@ import type {
   ListMessagesParams,
   MessageDetail,
   MessagePage,
+  MessageSchedule,
   PurgeParams,
   PurgeResult,
   SeedDemoInput,
@@ -82,6 +83,25 @@ export function messagesApi(t: Transport) {
         auth: 'workspace',
         body: input,
         schema: C.TriggerEventResponse,
+      }),
+    /**
+     * A scheduled message (Resend `scheduled_at`, Brevo `scheduledAt`) is due now: its
+     * simulation and webhooks run at the next worker tick, so a test does not wait (#163).
+     */
+    sendNow: (id: string) =>
+      t.json<MessageSchedule>({
+        method: 'POST',
+        path: path(id, '/send-now'),
+        auth: 'workspace',
+        schema: C.MessageScheduleResponse,
+      }),
+    /** Cancels a scheduled message for good (`409 conflict` when it is not scheduled). */
+    cancelScheduled: (id: string) =>
+      t.json<MessageSchedule>({
+        method: 'POST',
+        path: path(id, '/cancel'),
+        auth: 'workspace',
+        schema: C.MessageScheduleResponse,
       }),
     /** Stores the demo data set (eight messages) through the ingestion pipeline. */
     seedDemo: (input: SeedDemoInput = {}) =>

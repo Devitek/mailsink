@@ -30,6 +30,9 @@ export interface MessageFixture {
   headers?: Record<string, string>
   status?: Status
   createdAt?: Date
+  /** Scheduled send (#163): due time and cancellation. */
+  scheduledAt?: Date
+  canceledAt?: Date
   /** Raw EML; absent = no raw blob. */
   raw?: string
   attachments?: AttachmentFixture[]
@@ -59,6 +62,8 @@ export async function insertCapturedMessage(
     sizeBytes: f.raw?.length ?? 42,
     status: f.status ?? 'delivered',
     ...(f.createdAt ? { createdAt: f.createdAt } : {}),
+    ...(f.scheduledAt ? { scheduledAt: f.scheduledAt } : {}),
+    ...(f.canceledAt ? { canceledAt: f.canceledAt } : {}),
   })
   const status = f.status ?? 'delivered'
   await createTestRecipients(db, { id, workspaceId }, [

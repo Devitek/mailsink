@@ -10,13 +10,14 @@ type MessageEvent = ViewerMessage['events'][number]
 type Delivery = NonNullable<ViewerMessage['webhookDeliveries']>[number]
 
 const colorOf = (type: string) =>
-  DeliveryStatus.safeParse(type).success
-    ? statusColorVar(type as DeliveryStatus)
+  DeliveryStatus.safeParse(type).success || type === 'scheduled' || type === 'canceled'
+    ? statusColorVar(type as DeliveryStatus | 'scheduled' | 'canceled')
     : 'var(--ms-accent-text)'
 
-function detailOf(event: MessageEvent): string {
-  const { url, reason, smtpCode, userAgent } = event.data
-  return [event.recipient, url, smtpCode, reason, userAgent].filter(Boolean).join(' · ')
+function detailOf(event: MessageEvent, time: (iso: string) => string): string {
+  const { url, reason, smtpCode, userAgent, scheduledAt } = event.data
+  const due = scheduledAt ? `→ ${time(scheduledAt)}` : undefined
+  return [event.recipient, url, smtpCode, reason, userAgent, due].filter(Boolean).join(' · ')
 }
 
 const deliveryColor = (d: Delivery) =>
@@ -69,7 +70,9 @@ export function HistoryTab({ slug, message }: Readonly<{ slug: string; message: 
                     {event.origin}
                   </span>
                 </div>
-                <div className="mt-0.5 text-sm break-all text-ms-text-muted">{detailOf(event)}</div>
+                <div className="mt-0.5 text-sm break-all text-ms-text-muted">
+                  {detailOf(event, time)}
+                </div>
               </div>
             </li>
           ))}

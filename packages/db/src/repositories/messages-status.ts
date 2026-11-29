@@ -13,6 +13,9 @@ export interface SimulatedMessage {
   status: DeliveryStatusValue
   /** Decision snapshot of earlier simulation runs (`messages.simulation`). */
   simulation: Record<string, unknown> | null
+  /** Due time of a scheduled send and its final cancellation (#163, D301). */
+  scheduledAt?: Date | null
+  canceledAt?: Date | null
 }
 
 export interface SimulatedRecipient {
@@ -37,6 +40,8 @@ export async function lockMessage(
       connectionId: messages.connectionId,
       status: messages.status,
       simulation: messages.simulation,
+      scheduledAt: messages.scheduledAt,
+      canceledAt: messages.canceledAt,
     })
     .from(messages)
     .where(eq(messages.id, messageId))

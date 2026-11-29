@@ -13,6 +13,7 @@ import type { IngestTarget } from '../ingestion/normalize'
 import { persistEmails } from '../ingestion/pipeline'
 import { type PreparedEmail, prepareEmail } from '../ingestion/prepare'
 import { DEFAULT_REMOTE_ATTACHMENTS } from '../ingestion/remote-fetch'
+import { resolveResendSchedule } from '../scheduling/resend-date'
 import { fromResendRequest, parseResendEmail, type ResendIssue, resendError } from './resend'
 import { resolveResendAttachments } from './resend-attachments'
 
@@ -38,6 +39,13 @@ type Slot = { prepared: PreparedEmail } | { issue: ResendIssue }
 async function prepareResend(item: unknown, deps: IngestDeps, batch: boolean): Promise<Slot> {
   const parsed = parseResendEmail(item, { batch })
   if (!parsed.ok) return { issue: parsed.issue }
+  const schedule =
+    parsed.data.scheduled_at === undefined
+      ? null
+      : resolveResendSchedule(parsed.data.scheduled_at, Date.now())
+  if (schedule && !schedule.ok) {
+    return { issue: { name: 'validation_error', status: 400, message: schedule.message } }
+  }
   try {
     // Resend caps an email at 40 MB after base64; the instance cap may be lower (D296).
     const maxMessageBytes = Math.min(deps.maxMessageBytes, RESEND_MAX_EMAIL_BYTES)
@@ -49,7 +57,11 @@ async function prepareResend(item: unknown, deps: IngestDeps, batch: boolean): P
     const prepared = await prepareEmail(fromResendRequest(parsed.data, resolved), {
       maxMessageBytes,
     })
-    const email = { ...prepared.email, providerMessageId: resendIdOf(prepared.id) }
+    const email = {
+      ...prepared.email,
+      providerMessageId: resendIdOf(prepared.id),
+      ...(schedule?.at ? { scheduledAt: schedule.at } : {}),
+    }
     return { prepared: { ...prepared, email } }
   } catch (error) {
     if (!isDomainError(error) || error.code !== 'payload_too_large') throw error

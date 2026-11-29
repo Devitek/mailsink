@@ -80,7 +80,12 @@ export {
   SheetTitle,
   SheetTrigger,
 } from './components/sheet'
-export { StatusBadge, type StatusBadgeProps, statusColorVar } from './components/status-badge'
+export {
+  type BadgeStatus,
+  StatusBadge,
+  type StatusBadgeProps,
+  statusColorVar,
+} from './components/status-badge'
 export { Switch } from './components/switch'
 export { Tabs, TabsContent, TabsList, TabsTrigger } from './components/tabs'
 export { Textarea } from './components/textarea'

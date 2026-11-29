@@ -37,6 +37,8 @@ export function toSummary(
     tags: m.tags,
     hasAttachments: m.hasAttachments,
     createdAt: m.createdAt.toISOString(),
+    scheduledAt: m.scheduledAt?.toISOString() ?? null,
+    canceledAt: m.canceledAt?.toISOString() ?? null,
   }
 }
 

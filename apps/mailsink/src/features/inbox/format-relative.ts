@@ -24,6 +24,13 @@ export function formatReceived(iso: string, locale: string): string {
   }).format(new Date(iso))
 }
 
+/** « 25/11/2026, 14:30 »: the due time of a scheduled message, in the browser time zone. */
+export function formatDue(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(
+    new Date(iso),
+  )
+}
+
 /** « 2.4 KB » (decimal units, as mail clients show attachment sizes). */
 export function formatBytes(bytes: number, locale: string): string {
   const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const

@@ -35,6 +35,7 @@ import { Route as CaptureOverrideResetRouteImport } from './routes/capture.overr
 import { Route as CaptureWebhooksIdRouteImport } from './routes/capture.webhooks.$id'
 import { Route as CaptureWebhooksDeliveriesRouteImport } from './routes/capture.webhooks.deliveries'
 import { Route as CaptureWebhooksPreviewRouteImport } from './routes/capture.webhooks.preview'
+import { Route as EmailsIdCancelRouteImport } from './routes/emails.$id.cancel'
 import { Route as V1EmailsBatchRouteImport } from './routes/v1.emails.batch'
 import { Route as V3SmtpBlockedContactsRouteImport } from './routes/v3.smtp.blockedContacts'
 import { Route as V3SmtpEmailRouteImport } from './routes/v3.smtp.email'
@@ -51,11 +52,15 @@ import { Route as AdminWorkspacesIdTemplatesRouteImport } from './routes/admin.w
 import { Route as AdminWorkspacesIdTestContactsRouteImport } from './routes/admin.workspaces.$id.test-contacts'
 import { Route as CaptureLogsApiIdRouteImport } from './routes/capture.logs.api.$id'
 import { Route as CaptureLogsSmtpIdRouteImport } from './routes/capture.logs.smtp.$id'
+import { Route as CaptureMessagesIdCancelRouteImport } from './routes/capture.messages.$id.cancel'
 import { Route as CaptureMessagesIdEventsRouteImport } from './routes/capture.messages.$id.events'
 import { Route as CaptureMessagesIdRawRouteImport } from './routes/capture.messages.$id.raw'
+import { Route as CaptureMessagesIdSendNowRouteImport } from './routes/capture.messages.$id.send-now'
 import { Route as CaptureWebhooksIdChar91testChar93RouteImport } from './routes/capture.webhooks.$id.[test]'
 import { Route as CaptureWebhooksDeliveriesIdRouteImport } from './routes/capture.webhooks.deliveries.$id'
 import { Route as V3SmtpBlockedContactsEmailRouteImport } from './routes/v3.smtp.blockedContacts.$email'
+import { Route as V3SmtpEmailIdentifierRouteImport } from './routes/v3.smtp.email.$identifier'
+import { Route as V3SmtpEmailStatusIdentifierRouteImport } from './routes/v3.smtp.emailStatus.$identifier'
 import { Route as V3SmtpTemplatePreviewRouteImport } from './routes/v3.smtp.template.preview'
 import { Route as V3SmtpTemplatesTemplateIdRouteImport } from './routes/v3.smtp.templates.$templateId'
 import { Route as WWorkspaceSlugMStreamRouteImport } from './routes/w.$workspaceSlug.m.stream'
@@ -202,6 +207,11 @@ const CaptureWebhooksPreviewRoute = CaptureWebhooksPreviewRouteImport.update({
   path: '/preview',
   getParentRoute: () => CaptureWebhooksRoute,
 } as any)
+const EmailsIdCancelRoute = EmailsIdCancelRouteImport.update({
+  id: '/cancel',
+  path: '/cancel',
+  getParentRoute: () => EmailsIdRoute,
+} as any)
 const V1EmailsBatchRoute = V1EmailsBatchRouteImport.update({
   id: '/batch',
   path: '/batch',
@@ -287,6 +297,11 @@ const CaptureLogsSmtpIdRoute = CaptureLogsSmtpIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => CaptureLogsSmtpRoute,
 } as any)
+const CaptureMessagesIdCancelRoute = CaptureMessagesIdCancelRouteImport.update({
+  id: '/cancel',
+  path: '/cancel',
+  getParentRoute: () => CaptureMessagesIdRoute,
+} as any)
 const CaptureMessagesIdEventsRoute = CaptureMessagesIdEventsRouteImport.update({
   id: '/events',
   path: '/events',
@@ -297,6 +312,12 @@ const CaptureMessagesIdRawRoute = CaptureMessagesIdRawRouteImport.update({
   path: '/raw',
   getParentRoute: () => CaptureMessagesIdRoute,
 } as any)
+const CaptureMessagesIdSendNowRoute =
+  CaptureMessagesIdSendNowRouteImport.update({
+    id: '/send-now',
+    path: '/send-now',
+    getParentRoute: () => CaptureMessagesIdRoute,
+  } as any)
 const CaptureWebhooksIdChar91testChar93Route =
   CaptureWebhooksIdChar91testChar93RouteImport.update({
     id: '/test',
@@ -314,6 +335,17 @@ const V3SmtpBlockedContactsEmailRoute =
     id: '/$email',
     path: '/$email',
     getParentRoute: () => V3SmtpBlockedContactsRoute,
+  } as any)
+const V3SmtpEmailIdentifierRoute = V3SmtpEmailIdentifierRouteImport.update({
+  id: '/$identifier',
+  path: '/$identifier',
+  getParentRoute: () => V3SmtpEmailRoute,
+} as any)
+const V3SmtpEmailStatusIdentifierRoute =
+  V3SmtpEmailStatusIdentifierRouteImport.update({
+    id: '/v3/smtp/emailStatus/$identifier',
+    path: '/v3/smtp/emailStatus/$identifier',
+    getParentRoute: () => rootRouteImport,
   } as any)
 const V3SmtpTemplatePreviewRoute = V3SmtpTemplatePreviewRouteImport.update({
   id: '/v3/smtp/template/preview',
@@ -412,7 +444,7 @@ export interface FileRoutesByFullPath {
   '/capture/stream': typeof CaptureStreamRoute
   '/capture/suppressions': typeof CaptureSuppressionsRoute
   '/capture/webhooks': typeof CaptureWebhooksRouteWithChildren
-  '/emails/$id': typeof EmailsIdRoute
+  '/emails/$id': typeof EmailsIdRouteWithChildren
   '/emails/batch': typeof EmailsBatchRoute
   '/v1/emails': typeof V1EmailsRouteWithChildren
   '/w/$workspaceSlug': typeof WWorkspaceSlugRouteWithChildren
@@ -425,9 +457,10 @@ export interface FileRoutesByFullPath {
   '/capture/webhooks/$id': typeof CaptureWebhooksIdRouteWithChildren
   '/capture/webhooks/deliveries': typeof CaptureWebhooksDeliveriesRouteWithChildren
   '/capture/webhooks/preview': typeof CaptureWebhooksPreviewRoute
+  '/emails/$id/cancel': typeof EmailsIdCancelRoute
   '/v1/emails/batch': typeof V1EmailsBatchRoute
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
-  '/v3/smtp/email': typeof V3SmtpEmailRoute
+  '/v3/smtp/email': typeof V3SmtpEmailRouteWithChildren
   '/v3/smtp/emails': typeof V3SmtpEmailsRoute
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
@@ -441,11 +474,15 @@ export interface FileRoutesByFullPath {
   '/admin/workspaces/$id/test-contacts': typeof AdminWorkspacesIdTestContactsRouteWithChildren
   '/capture/logs/api/$id': typeof CaptureLogsApiIdRoute
   '/capture/logs/smtp/$id': typeof CaptureLogsSmtpIdRoute
+  '/capture/messages/$id/cancel': typeof CaptureMessagesIdCancelRoute
   '/capture/messages/$id/events': typeof CaptureMessagesIdEventsRoute
   '/capture/messages/$id/raw': typeof CaptureMessagesIdRawRoute
+  '/capture/messages/$id/send-now': typeof CaptureMessagesIdSendNowRoute
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/email/$identifier': typeof V3SmtpEmailIdentifierRoute
+  '/v3/smtp/emailStatus/$identifier': typeof V3SmtpEmailStatusIdentifierRoute
   '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
   '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
@@ -475,7 +512,7 @@ export interface FileRoutesByTo {
   '/capture/stream': typeof CaptureStreamRoute
   '/capture/suppressions': typeof CaptureSuppressionsRoute
   '/capture/webhooks': typeof CaptureWebhooksRouteWithChildren
-  '/emails/$id': typeof EmailsIdRoute
+  '/emails/$id': typeof EmailsIdRouteWithChildren
   '/emails/batch': typeof EmailsBatchRoute
   '/v1/emails': typeof V1EmailsRouteWithChildren
   '/admin/logs/api': typeof AdminLogsApiRouteWithChildren
@@ -487,9 +524,10 @@ export interface FileRoutesByTo {
   '/capture/webhooks/$id': typeof CaptureWebhooksIdRouteWithChildren
   '/capture/webhooks/deliveries': typeof CaptureWebhooksDeliveriesRouteWithChildren
   '/capture/webhooks/preview': typeof CaptureWebhooksPreviewRoute
+  '/emails/$id/cancel': typeof EmailsIdCancelRoute
   '/v1/emails/batch': typeof V1EmailsBatchRoute
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
-  '/v3/smtp/email': typeof V3SmtpEmailRoute
+  '/v3/smtp/email': typeof V3SmtpEmailRouteWithChildren
   '/v3/smtp/emails': typeof V3SmtpEmailsRoute
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
@@ -503,11 +541,15 @@ export interface FileRoutesByTo {
   '/admin/workspaces/$id/test-contacts': typeof AdminWorkspacesIdTestContactsRouteWithChildren
   '/capture/logs/api/$id': typeof CaptureLogsApiIdRoute
   '/capture/logs/smtp/$id': typeof CaptureLogsSmtpIdRoute
+  '/capture/messages/$id/cancel': typeof CaptureMessagesIdCancelRoute
   '/capture/messages/$id/events': typeof CaptureMessagesIdEventsRoute
   '/capture/messages/$id/raw': typeof CaptureMessagesIdRawRoute
+  '/capture/messages/$id/send-now': typeof CaptureMessagesIdSendNowRoute
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/email/$identifier': typeof V3SmtpEmailIdentifierRoute
+  '/v3/smtp/emailStatus/$identifier': typeof V3SmtpEmailStatusIdentifierRoute
   '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
   '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
@@ -538,7 +580,7 @@ export interface FileRoutesById {
   '/capture/stream': typeof CaptureStreamRoute
   '/capture/suppressions': typeof CaptureSuppressionsRoute
   '/capture/webhooks': typeof CaptureWebhooksRouteWithChildren
-  '/emails/$id': typeof EmailsIdRoute
+  '/emails/$id': typeof EmailsIdRouteWithChildren
   '/emails/batch': typeof EmailsBatchRoute
   '/v1/emails': typeof V1EmailsRouteWithChildren
   '/w/$workspaceSlug': typeof WWorkspaceSlugRouteWithChildren
@@ -551,9 +593,10 @@ export interface FileRoutesById {
   '/capture/webhooks/$id': typeof CaptureWebhooksIdRouteWithChildren
   '/capture/webhooks/deliveries': typeof CaptureWebhooksDeliveriesRouteWithChildren
   '/capture/webhooks/preview': typeof CaptureWebhooksPreviewRoute
+  '/emails/$id/cancel': typeof EmailsIdCancelRoute
   '/v1/emails/batch': typeof V1EmailsBatchRoute
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
-  '/v3/smtp/email': typeof V3SmtpEmailRoute
+  '/v3/smtp/email': typeof V3SmtpEmailRouteWithChildren
   '/v3/smtp/emails': typeof V3SmtpEmailsRoute
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
@@ -567,11 +610,15 @@ export interface FileRoutesById {
   '/admin/workspaces/$id/test-contacts': typeof AdminWorkspacesIdTestContactsRouteWithChildren
   '/capture/logs/api/$id': typeof CaptureLogsApiIdRoute
   '/capture/logs/smtp/$id': typeof CaptureLogsSmtpIdRoute
+  '/capture/messages/$id/cancel': typeof CaptureMessagesIdCancelRoute
   '/capture/messages/$id/events': typeof CaptureMessagesIdEventsRoute
   '/capture/messages/$id/raw': typeof CaptureMessagesIdRawRoute
+  '/capture/messages/$id/send-now': typeof CaptureMessagesIdSendNowRoute
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/email/$identifier': typeof V3SmtpEmailIdentifierRoute
+  '/v3/smtp/emailStatus/$identifier': typeof V3SmtpEmailStatusIdentifierRoute
   '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
   '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
@@ -616,6 +663,7 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id'
     | '/capture/webhooks/deliveries'
     | '/capture/webhooks/preview'
+    | '/emails/$id/cancel'
     | '/v1/emails/batch'
     | '/v3/smtp/blockedContacts'
     | '/v3/smtp/email'
@@ -632,11 +680,15 @@ export interface FileRouteTypes {
     | '/admin/workspaces/$id/test-contacts'
     | '/capture/logs/api/$id'
     | '/capture/logs/smtp/$id'
+    | '/capture/messages/$id/cancel'
     | '/capture/messages/$id/events'
     | '/capture/messages/$id/raw'
+    | '/capture/messages/$id/send-now'
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/email/$identifier'
+    | '/v3/smtp/emailStatus/$identifier'
     | '/v3/smtp/template/preview'
     | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
@@ -678,6 +730,7 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id'
     | '/capture/webhooks/deliveries'
     | '/capture/webhooks/preview'
+    | '/emails/$id/cancel'
     | '/v1/emails/batch'
     | '/v3/smtp/blockedContacts'
     | '/v3/smtp/email'
@@ -694,11 +747,15 @@ export interface FileRouteTypes {
     | '/admin/workspaces/$id/test-contacts'
     | '/capture/logs/api/$id'
     | '/capture/logs/smtp/$id'
+    | '/capture/messages/$id/cancel'
     | '/capture/messages/$id/events'
     | '/capture/messages/$id/raw'
+    | '/capture/messages/$id/send-now'
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/email/$identifier'
+    | '/v3/smtp/emailStatus/$identifier'
     | '/v3/smtp/template/preview'
     | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
@@ -741,6 +798,7 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id'
     | '/capture/webhooks/deliveries'
     | '/capture/webhooks/preview'
+    | '/emails/$id/cancel'
     | '/v1/emails/batch'
     | '/v3/smtp/blockedContacts'
     | '/v3/smtp/email'
@@ -757,11 +815,15 @@ export interface FileRouteTypes {
     | '/admin/workspaces/$id/test-contacts'
     | '/capture/logs/api/$id'
     | '/capture/logs/smtp/$id'
+    | '/capture/messages/$id/cancel'
     | '/capture/messages/$id/events'
     | '/capture/messages/$id/raw'
+    | '/capture/messages/$id/send-now'
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/email/$identifier'
+    | '/v3/smtp/emailStatus/$identifier'
     | '/v3/smtp/template/preview'
     | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
@@ -798,9 +860,10 @@ export interface RootRouteChildren {
   CaptureLogsApiRoute: typeof CaptureLogsApiRouteWithChildren
   CaptureLogsSmtpRoute: typeof CaptureLogsSmtpRouteWithChildren
   V3SmtpBlockedContactsRoute: typeof V3SmtpBlockedContactsRouteWithChildren
-  V3SmtpEmailRoute: typeof V3SmtpEmailRoute
+  V3SmtpEmailRoute: typeof V3SmtpEmailRouteWithChildren
   V3SmtpEmailsRoute: typeof V3SmtpEmailsRoute
   V3SmtpTemplatesRoute: typeof V3SmtpTemplatesRouteWithChildren
+  V3SmtpEmailStatusIdentifierRoute: typeof V3SmtpEmailStatusIdentifierRoute
   V3SmtpTemplatePreviewRoute: typeof V3SmtpTemplatePreviewRoute
 }
 
@@ -988,6 +1051,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaptureWebhooksPreviewRouteImport
       parentRoute: typeof CaptureWebhooksRoute
     }
+    '/emails/$id/cancel': {
+      id: '/emails/$id/cancel'
+      path: '/cancel'
+      fullPath: '/emails/$id/cancel'
+      preLoaderRoute: typeof EmailsIdCancelRouteImport
+      parentRoute: typeof EmailsIdRoute
+    }
     '/v1/emails/batch': {
       id: '/v1/emails/batch'
       path: '/batch'
@@ -1100,6 +1170,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CaptureLogsSmtpIdRouteImport
       parentRoute: typeof CaptureLogsSmtpRoute
     }
+    '/capture/messages/$id/cancel': {
+      id: '/capture/messages/$id/cancel'
+      path: '/cancel'
+      fullPath: '/capture/messages/$id/cancel'
+      preLoaderRoute: typeof CaptureMessagesIdCancelRouteImport
+      parentRoute: typeof CaptureMessagesIdRoute
+    }
     '/capture/messages/$id/events': {
       id: '/capture/messages/$id/events'
       path: '/events'
@@ -1112,6 +1189,13 @@ declare module '@tanstack/react-router' {
       path: '/raw'
       fullPath: '/capture/messages/$id/raw'
       preLoaderRoute: typeof CaptureMessagesIdRawRouteImport
+      parentRoute: typeof CaptureMessagesIdRoute
+    }
+    '/capture/messages/$id/send-now': {
+      id: '/capture/messages/$id/send-now'
+      path: '/send-now'
+      fullPath: '/capture/messages/$id/send-now'
+      preLoaderRoute: typeof CaptureMessagesIdSendNowRouteImport
       parentRoute: typeof CaptureMessagesIdRoute
     }
     '/capture/webhooks/$id/test': {
@@ -1134,6 +1218,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/v3/smtp/blockedContacts/$email'
       preLoaderRoute: typeof V3SmtpBlockedContactsEmailRouteImport
       parentRoute: typeof V3SmtpBlockedContactsRoute
+    }
+    '/v3/smtp/email/$identifier': {
+      id: '/v3/smtp/email/$identifier'
+      path: '/$identifier'
+      fullPath: '/v3/smtp/email/$identifier'
+      preLoaderRoute: typeof V3SmtpEmailIdentifierRouteImport
+      parentRoute: typeof V3SmtpEmailRoute
+    }
+    '/v3/smtp/emailStatus/$identifier': {
+      id: '/v3/smtp/emailStatus/$identifier'
+      path: '/v3/smtp/emailStatus/$identifier'
+      fullPath: '/v3/smtp/emailStatus/$identifier'
+      preLoaderRoute: typeof V3SmtpEmailStatusIdentifierRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/v3/smtp/template/preview': {
       id: '/v3/smtp/template/preview'
@@ -1236,13 +1334,25 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface EmailsIdRouteChildren {
+  EmailsIdCancelRoute: typeof EmailsIdCancelRoute
+}
+
+const EmailsIdRouteChildren: EmailsIdRouteChildren = {
+  EmailsIdCancelRoute: EmailsIdCancelRoute,
+}
+
+const EmailsIdRouteWithChildren = EmailsIdRoute._addFileChildren(
+  EmailsIdRouteChildren,
+)
+
 interface EmailsRouteChildren {
-  EmailsIdRoute: typeof EmailsIdRoute
+  EmailsIdRoute: typeof EmailsIdRouteWithChildren
   EmailsBatchRoute: typeof EmailsBatchRoute
 }
 
 const EmailsRouteChildren: EmailsRouteChildren = {
-  EmailsIdRoute: EmailsIdRoute,
+  EmailsIdRoute: EmailsIdRouteWithChildren,
   EmailsBatchRoute: EmailsBatchRoute,
 }
 
@@ -1341,14 +1451,18 @@ const AdminWorkspacesRouteWithChildren = AdminWorkspacesRoute._addFileChildren(
 )
 
 interface CaptureMessagesIdRouteChildren {
+  CaptureMessagesIdCancelRoute: typeof CaptureMessagesIdCancelRoute
   CaptureMessagesIdEventsRoute: typeof CaptureMessagesIdEventsRoute
   CaptureMessagesIdRawRoute: typeof CaptureMessagesIdRawRoute
+  CaptureMessagesIdSendNowRoute: typeof CaptureMessagesIdSendNowRoute
   CaptureMessagesIdAttachmentsAttIdRoute: typeof CaptureMessagesIdAttachmentsAttIdRoute
 }
 
 const CaptureMessagesIdRouteChildren: CaptureMessagesIdRouteChildren = {
+  CaptureMessagesIdCancelRoute: CaptureMessagesIdCancelRoute,
   CaptureMessagesIdEventsRoute: CaptureMessagesIdEventsRoute,
   CaptureMessagesIdRawRoute: CaptureMessagesIdRawRoute,
+  CaptureMessagesIdSendNowRoute: CaptureMessagesIdSendNowRoute,
   CaptureMessagesIdAttachmentsAttIdRoute:
     CaptureMessagesIdAttachmentsAttIdRoute,
 }
@@ -1528,6 +1642,18 @@ const V3SmtpBlockedContactsRouteWithChildren =
     V3SmtpBlockedContactsRouteChildren,
   )
 
+interface V3SmtpEmailRouteChildren {
+  V3SmtpEmailIdentifierRoute: typeof V3SmtpEmailIdentifierRoute
+}
+
+const V3SmtpEmailRouteChildren: V3SmtpEmailRouteChildren = {
+  V3SmtpEmailIdentifierRoute: V3SmtpEmailIdentifierRoute,
+}
+
+const V3SmtpEmailRouteWithChildren = V3SmtpEmailRoute._addFileChildren(
+  V3SmtpEmailRouteChildren,
+)
+
 interface V3SmtpTemplatesTemplateIdRouteChildren {
   V3SmtpTemplatesTemplateIdSendTestRoute: typeof V3SmtpTemplatesTemplateIdSendTestRoute
 }
@@ -1575,9 +1701,10 @@ const rootRouteChildren: RootRouteChildren = {
   CaptureLogsApiRoute: CaptureLogsApiRouteWithChildren,
   CaptureLogsSmtpRoute: CaptureLogsSmtpRouteWithChildren,
   V3SmtpBlockedContactsRoute: V3SmtpBlockedContactsRouteWithChildren,
-  V3SmtpEmailRoute: V3SmtpEmailRoute,
+  V3SmtpEmailRoute: V3SmtpEmailRouteWithChildren,
   V3SmtpEmailsRoute: V3SmtpEmailsRoute,
   V3SmtpTemplatesRoute: V3SmtpTemplatesRouteWithChildren,
+  V3SmtpEmailStatusIdentifierRoute: V3SmtpEmailStatusIdentifierRoute,
   V3SmtpTemplatePreviewRoute: V3SmtpTemplatePreviewRoute,
 }
 export const routeTree = rootRouteImport
