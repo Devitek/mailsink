@@ -11,6 +11,17 @@
 * **ingestion:** routes de lecture et de gestion Brevo, journal des événements et domaines bloqués ([#169](https://github.com/Devitek/mailsink/issues/169)) ([#193](https://github.com/Devitek/mailsink/issues/193)) ([76e8883](https://github.com/Devitek/mailsink/commit/76e8883f36376391bce2eae1927f0679e88a2eda))
 * **webhooks:** fidélité des webhooks Brevo et réessais par format ([#165](https://github.com/Devitek/mailsink/issues/165)) ([#188](https://github.com/Devitek/mailsink/issues/188)) ([240ae4e](https://github.com/Devitek/mailsink/commit/240ae4e4fbe9b36ddc86a3eab972214598c93cbf))
 
+### Changements de comportement et migrations
+
+* **Fuseau des webhooks Brevo** : le champ `date` des webhooks Brevo et les jours des routes de lecture Brevo suivent le fuseau du workspace, Europe/Paris par défaut comme chez Brevo. La migration 0006 fait passer les workspaces existants de UTC à Europe/Paris ; le fuseau se règle par workspace (Admin API `timezone`, CLI `--timezone`, Paramètres > Webhooks).
+* **Taille maximale** : `MAILSINK_MAX_MESSAGE_BYTES` vaut 40 Mio par défaut (25 Mio avant), comme chez Resend.
+* **Pièces jointes distantes** : `path` (Resend) et `url` (Brevo) sont désormais téléchargés à l'envoi, derrière la politique réseau privé des webhooks (`MAILSINK_WEBHOOK_BLOCK_PRIVATE`) ; un échec de téléchargement refuse l'envoi (`422 invalid_attachment` en Resend, `400 invalid_parameter` en Brevo). `MAILSINK_FETCH_ATTACHMENTS=false` coupe le téléchargement en environnement isolé. La métadonnée `metadata.brevo.attachmentUrls` est remplacée par `metadata.brevo.remoteAttachments`.
+* **Validations d'envoi plus strictes, comme chez les providers** : en Brevo, `sender.id` refusé, en-têtes standard refusés et noms d'en-têtes en Title-Case, liste d'extensions de pièces jointes (fichier sans extension refusé), `params` limités à 100 Ko par objet et 1000 Ko au total ; les tags Brevo ne sont plus bornés. En Resend, 75 tags au maximum, types de fichiers non pris en charge refusés, `content_id` de moins de 128 caractères.
+* **Templates Brevo** : un template créé par l'API Brevo (`POST /v3/smtp/templates`) est inactif tant qu'il n'est pas activé, et un template inactif refuse les envois (`400`). Les templates existants restent actifs (migration 0005).
+* **Envois planifiés** : `scheduled_at` (Resend) et `scheduledAt` (Brevo) sont désormais respectés : simulation et webhooks arrivent à l'échéance. Un envoi Brevo planifié répond `202` avec un `batchId` (`201` avant). Forcer un événement sur un message planifié ou annulé répond `409`.
+* **Réessais des webhooks** : les formats Resend et Brevo suivent le calendrier de leur provider ; en Brevo, un `4xx` autre que `429` ou un `5xx` arrête les réessais. Un endpoint Resend en échec depuis 5 jours est désactivé. `MAILSINK_WEBHOOK_RETRY_SCALE` accélère les calendriers pour les tests.
+* **Migrations automatiques 0005 à 0008** : templates Brevo et contacts de test, engagement Brevo et fuseau, envois planifiés, domaines bloqués.
+
 ## [0.3.0](https://github.com/Devitek/mailsink/compare/v0.2.0...v0.3.0) (2026-11-24)
 
 
