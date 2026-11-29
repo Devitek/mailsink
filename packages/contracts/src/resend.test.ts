@@ -39,14 +39,35 @@ describe('ResendSendRequest', () => {
     expect(codes({ ...base, to })).toContain('too_many_recipients')
   })
 
-  it('refuses templates and path attachments, which Mailsink cannot resolve', () => {
+  it('refuses templates, accepts path attachments (fetched at ingestion, #161)', () => {
     expect(codes({ ...base, template: { id: 'welcome' } })).toContain('template_unsupported')
-    expect(codes({ ...base, attachments: [{ path: 'https://x.io/a.pdf' }] })).toContain(
-      'attachment_path_unsupported',
+    expect(codes({ ...base, attachments: [{ path: 'https://files.example.com/a.pdf' }] })).toBe(
+      undefined,
     )
     expect(codes({ ...base, attachments: [{ filename: 'a.txt' }] })?.[0]).toBe(
       'attachment_content_required',
     )
+  })
+
+  it('refuses the file types Resend does not send, by filename or path (#174)', () => {
+    expect(codes({ ...base, attachments: [{ content: 'aGk=', filename: 'run.EXE' }] })).toContain(
+      'attachment_type_unsupported',
+    )
+    const path = 'https://files.example.com/setup.msi?v=1'
+    expect(codes({ ...base, attachments: [{ path }] })).toContain('attachment_type_unsupported')
+    expect(codes({ ...base, attachments: [{ content: 'aGk=', filename: 'a.pdf' }] })).toBe(
+      undefined,
+    )
+  })
+
+  it('caps content_id under 128 characters and tags at 75 (#174)', () => {
+    const attachment = { content: 'aGk=', filename: 'logo.png', content_id: 'x'.repeat(128) }
+    expect(ResendSendRequest.safeParse({ ...base, attachments: [attachment] }).success).toBe(false)
+    attachment.content_id = 'x'.repeat(127)
+    expect(ResendSendRequest.safeParse({ ...base, attachments: [attachment] }).success).toBe(true)
+    const tags = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `t${i}`, value: 'v' }))
+    expect(ResendSendRequest.safeParse({ ...base, tags: tags(75) }).success).toBe(true)
+    expect(ResendSendRequest.safeParse({ ...base, tags: tags(76) }).success).toBe(false)
   })
 
   it('checks tag characters', () => {

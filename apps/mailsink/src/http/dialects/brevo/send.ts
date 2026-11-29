@@ -3,6 +3,7 @@ import { readBrevoIdempotencyKey, sendBrevoEmail } from '@mailsink/core'
 import { limitBody } from '../../body-limit'
 import { defineApi } from '../../handler'
 import { parseInput, readJsonBody } from '../../validation'
+import { dialectIngestDeps } from '../ingest-deps'
 import { asBrevoStatus, brevoErrorBody } from './errors'
 import { BREVO_EXTENSIONS } from './route'
 
@@ -23,7 +24,7 @@ export const postBrevoEmail = defineApi({
       const raw = await readJsonBody(await limitBody(request, runtime.config.maxMessageBytes))
       const body = await parseInput(BrevoSendRequest, raw ?? {}, 'body')
       const { response } = await sendBrevoEmail(
-        { db: runtime.db.db, maxMessageBytes: runtime.config.maxMessageBytes, bus: runtime.bus },
+        dialectIngestDeps(runtime),
         { workspaceId: auth.workspace.id, connectionId: auth.connection.id, source: 'brevo' },
         body,
         readBrevoIdempotencyKey(body.headers),

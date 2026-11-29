@@ -250,9 +250,14 @@ What to know when asserting:
   missing_api_key` (no key), `403 restricted_api_key` (a key of another connection
   kind), `429 rate_limit_exceeded`. An override with a rate limit or chaos (section 6)
   applies here too, with `ratelimit-*` headers next to `X-RateLimit-*`.
-- Not emulated: hosted Resend templates (`template`) and attachment `path` URLs are
-  refused (Mailsink fetches nothing), `scheduled_at` is accepted but the delivery is not
-  delayed, `text` is not generated from `html`.
+- Attachment `path` URLs are downloaded at ingestion, as Resend does (Brevo `url`
+  attachments too). Local addresses work unless the server runs with
+  `MAILSINK_WEBHOOK_BLOCK_PRIVATE=true`; a download that fails is `422
+  invalid_attachment` (Brevo: `400 invalid_parameter`). On a server without network access,
+  start it with `MAILSINK_FETCH_ATTACHMENTS=false`: the send is accepted and the attachment
+  is stored as an empty placeholder with its name.
+- Not emulated: hosted Resend templates (`template`) are refused, `scheduled_at` is
+  accepted but the delivery is not delayed, `text` is not generated from `html`.
 
 ## 11. Sending over SMTP
 

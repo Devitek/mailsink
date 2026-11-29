@@ -63,6 +63,56 @@ describe('BrevoSendRequest', () => {
     )
     expect(codes({ ...base, attachment: [{ url: 'https://x.io/a.pdf' }] })).toEqual([])
   })
+
+  it('allows only the documented attachment extensions (#174)', () => {
+    const one = (a: object) => codes({ ...base, attachment: [a] })
+    expect(one({ content: 'aGk=', name: 'run.exe' })).toContain('attachment_extension_unsupported')
+    expect(one({ content: 'aGk=', name: 'README' })).toContain('attachment_extension_unsupported')
+    expect(one({ content: 'aGk=', name: 'Report.PDF' })).toEqual([])
+    expect(one({ url: 'https://files.example.com/a/b.ics?sig=1' })).toEqual([])
+    expect(one({ url: 'https://files.example.com/b.ics', name: 'b.js' })).toContain(
+      'attachment_extension_unsupported',
+    )
+  })
+
+  it('refuses sender.id, which needs a sender registry (#174, D297)', () => {
+    expect(codes({ ...base, sender: { id: 3 } })).toEqual(['sender_id_unsupported'])
+    expect(codes({ ...base, sender: { name: 'App' } })).toEqual(['sender_email_required'])
+  })
+
+  it('validates the tracking booleans of recipients, then drops them (#174)', () => {
+    const to = [{ email: 'jane@example.com', contactPixelTrackingConsent: true }]
+    expect(BrevoSendRequest.parse({ ...base, to }).to).toEqual([{ email: 'jane@example.com' }])
+    const bad = [{ email: 'jane@example.com', removeTrackingPixel: 'yes' }]
+    expect(codes({ ...base, cc: bad })).toEqual(['invalid_type'])
+  })
+
+  it('converts header names to Title-Case and refuses standard headers (#174)', () => {
+    const headers = { 'x-mailin-custom': 'a', 'sender.ip': '1.2.3.4', idempotencyKey: 'k' }
+    expect(BrevoSendRequest.parse({ ...base, headers }).headers).toEqual({
+      'X-Mailin-Custom': 'a',
+      'sender.ip': '1.2.3.4',
+      idempotencyKey: 'k',
+    })
+    expect(codes({ ...base, headers: { Subject: 'x', 'reply-to': 'y' } })).toEqual([
+      'standard_header_unsupported',
+      'standard_header_unsupported',
+    ])
+  })
+
+  it('bounds params at 100 KB per object and 1000 KB in total (#174)', () => {
+    const big = { blob: 'x'.repeat(100 * 1024) }
+    expect(codes({ ...base, params: big })).toEqual(['params_too_large'])
+    const params = { blob: 'x'.repeat(90 * 1024) }
+    const versions = Array.from({ length: 12 }, () => ({ to: base.to, params }))
+    expect(codes({ ...base, messageVersions: versions })).toEqual(['params_too_large'])
+    expect(codes({ ...base, messageVersions: versions.slice(0, 10) })).toEqual([])
+  })
+
+  it('takes tags without Mailsink bounds (D298)', () => {
+    const tags = Array.from({ length: 60 }, () => 'x'.repeat(300))
+    expect(codes({ ...base, tags })).toEqual([])
+  })
 })
 
 describe('BrevoSendRequest: messageVersions rules (#162)', () => {

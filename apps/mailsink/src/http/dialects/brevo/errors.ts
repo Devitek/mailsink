@@ -23,12 +23,15 @@ const BY_CODE: Record<ErrorCode, BrevoErrorCode> = {
 const issuesOf = (error: ApiError): ValidationIssue[] =>
   (error.details as Partial<ValidationDetails> | undefined)?.issues ?? []
 
+/** Stable codes of a bound, answered `out_of_range`. */
+const OUT_OF_RANGE = new Set(['too_many_recipients', 'date_range_too_long', 'params_too_large'])
+
 /** `missing_parameter` for an absent field, `out_of_range` for a bound, else `invalid_parameter`. */
 function validationCode(issue: ValidationIssue | undefined): BrevoErrorCode {
   if (!issue) return 'invalid_parameter'
   const stable = issue.params?.code
   if (stable?.endsWith('_required')) return 'missing_parameter'
-  if (stable === 'too_many_recipients' || stable === 'date_range_too_long') return 'out_of_range'
+  if (OUT_OF_RANGE.has(stable ?? '')) return 'out_of_range'
   if (issue.code === 'invalid_type' && /received undefined/.test(issue.message)) {
     return 'missing_parameter'
   }

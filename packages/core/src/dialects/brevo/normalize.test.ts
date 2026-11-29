@@ -117,12 +117,24 @@ describe('fromBrevoRequest', () => {
     expect(email?.tags).toEqual([{ name: 'tag', value: 'welcome' }])
     expect(email?.attachments).toHaveLength(1)
     expect(Buffer.from(email?.attachments[0]?.content ?? []).toString()).toBe('hi')
-    expect(email?.metadata).toEqual({
-      brevo: {
-        scheduledAt: '2026-11-23T10:00:00.000Z',
-        attachmentUrls: [{ url: 'https://x.io/b.pdf', name: null }],
-      },
-    })
+    expect(email?.metadata).toEqual({ brevo: { scheduledAt: '2026-11-23T10:00:00.000Z' } })
+  })
+
+  it('uses the resolved attachments and keeps the url trace (#161)', () => {
+    const remote = [
+      { url: 'https://files.example.com/b.pdf', filename: 'b.pdf', fetched: true, bytes: 2 },
+    ]
+    const files = {
+      attachments: [{ filename: 'b.pdf', content: new Uint8Array([1, 2]) }],
+      remote,
+    }
+    const [email] = fromBrevoRequest(
+      request({ attachment: [{ url: 'https://files.example.com/b.pdf' }] }),
+      none,
+      files,
+    )
+    expect(email?.attachments).toBe(files.attachments)
+    expect(email?.metadata).toEqual({ brevo: { remoteAttachments: remote } })
   })
 
   it('uses the template of each version and its Reply-To and tag (#162)', () => {

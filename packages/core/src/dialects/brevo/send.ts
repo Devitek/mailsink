@@ -7,7 +7,9 @@ import type { IngestDeps, IngestOutcome } from '../../ingestion/native'
 import type { IngestTarget } from '../../ingestion/normalize'
 import { persistEmails } from '../../ingestion/pipeline'
 import { type PreparedEmail, prepareEmail } from '../../ingestion/prepare'
+import { DEFAULT_REMOTE_ATTACHMENTS } from '../../ingestion/remote-fetch'
 import { contactsFor } from '../../test-contacts/service'
+import { resolveBrevoAttachments } from './attachments'
 import { brevoIdempotencyPolicy, brevoStoredKey } from './idempotency'
 import { brevoFieldError, fromBrevoRequest } from './normalize'
 
@@ -65,8 +67,13 @@ async function prepareAll(
   )
   const contacts = await contactsFor(deps.db, target.workspaceId, firsts)
   const context = { templates, contacts, now: new Date(), timeZone: options.timeZone }
+  const files = await resolveBrevoAttachments(
+    request,
+    deps.maxMessageBytes,
+    deps.remoteAttachments ?? DEFAULT_REMOTE_ATTACHMENTS,
+  )
   const prepared: PreparedEmail[] = []
-  for (const email of fromBrevoRequest(request, context)) {
+  for (const email of fromBrevoRequest(request, context, files)) {
     const item = await prepareEmail(email, { maxMessageBytes: deps.maxMessageBytes })
     // Brevo answers the Message-ID header of the sent message (D58 shape).
     item.email.providerMessageId = messageIdHeader(item.id)

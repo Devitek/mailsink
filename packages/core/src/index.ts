@@ -114,6 +114,12 @@ export type {
 } from './ingestion/normalize'
 export * from './ingestion/pipeline'
 export * from './ingestion/prepare'
+export type { RemoteAttachmentRecord } from './ingestion/remote-attachment'
+export {
+  DEFAULT_ATTACHMENT_FETCH_TIMEOUT_MS,
+  DEFAULT_REMOTE_ATTACHMENTS,
+  type RemoteAttachmentOptions,
+} from './ingestion/remote-fetch'
 export { type BackoffOptions, backoffSeconds } from './jobs/backoff'
 export {
   type DeliverWebhookOptions,

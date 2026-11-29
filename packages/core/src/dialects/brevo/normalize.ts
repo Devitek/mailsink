@@ -3,6 +3,7 @@ import type { Template } from '@mailsink/db'
 import { DomainError } from '../../errors'
 import type { NormalizedEmail } from '../../ingestion/normalize'
 import { renderTemplate } from '../../templates/render'
+import { type BrevoAttachments, decodeBrevoAttachment } from './attachments'
 
 /** Name of the Mailsink tag each Brevo tag string becomes (`{ name: 'tag', value }`). */
 export const BREVO_TAG_NAME = 'tag'
@@ -20,14 +21,14 @@ export function brevoFieldError(field: string, code: string, message: string): D
 
 type Version = Partial<BrevoMessageVersion> & Pick<BrevoMessageVersion, 'to'>
 
-function metadataOf(request: BrevoSendRequest): Record<string, unknown> | null {
-  const urls = (request.attachment ?? []).flatMap((a) =>
-    a.content === undefined && a.url ? [{ url: a.url, name: a.name ?? null }] : [],
-  )
+function metadataOf(
+  request: BrevoSendRequest,
+  remote: BrevoAttachments['remote'],
+): Record<string, unknown> | null {
   const brevo = {
     ...(request.scheduledAt ? { scheduledAt: request.scheduledAt } : {}),
     ...(request.batchId ? { batchId: request.batchId } : {}),
-    ...(urls.length > 0 ? { attachmentUrls: urls } : {}),
+    ...(remote.length > 0 ? { remoteAttachments: remote } : {}),
   }
   return Object.keys(brevo).length > 0 ? { brevo } : null
 }
@@ -57,18 +58,19 @@ function tagsOf(request: BrevoSendRequest, template: Template | null): string[] 
  * Version params override the global ones. Subject and bodies go through the Brevo
  * Template Language (D126, D286) with `params`, `contact` (the test contact of the first
  * `to` address, else `EMAIL` only) and `time_now`.
+ * `files` carries the attachments with `url` files fetched (resolveBrevoAttachments);
+ * without it only `content` attachments are kept.
  */
 export function fromBrevoRequest(
   request: BrevoSendRequest,
   context: BrevoSendContext,
+  files?: BrevoAttachments,
 ): NormalizedEmail[] {
   const versions: Version[] = request.messageVersions ?? [{ to: request.to ?? [] }]
-  const metadata = metadataOf(request)
-  const attachments = (request.attachment ?? []).flatMap((a) =>
-    a.content === undefined
-      ? []
-      : [{ filename: a.name ?? null, content: new Uint8Array(Buffer.from(a.content, 'base64')) }],
-  )
+  const metadata = metadataOf(request, files?.remote ?? [])
+  const attachments =
+    files?.attachments ??
+    (request.attachment ?? []).filter((a) => a.content !== undefined).map(decodeBrevoAttachment)
   return versions.map((version) => {
     const templateId = version.templateId ?? request.templateId
     const template = templateId === undefined ? null : (context.templates.get(templateId) ?? null)
