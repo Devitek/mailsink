@@ -13,6 +13,7 @@ import type { Runtime } from '../../../runtime/container'
 import type { ConnectionAuth } from '../../auth'
 import { defineApi } from '../../handler'
 import { REPLAYED_HEADER } from '../../native/emails'
+import { dialectIngestDeps } from '../ingest-deps'
 import { resendErrorBody } from './errors'
 import { RESEND_EXTENSIONS } from './extensions'
 
@@ -24,11 +25,7 @@ const targetOf = (auth: ConnectionAuth): IngestTarget => ({
   source: 'resend',
 })
 
-const depsOf = (runtime: Runtime) => ({
-  db: runtime.db.db,
-  maxMessageBytes: runtime.config.maxMessageBytes,
-  bus: runtime.bus,
-})
+const depsOf = (runtime: Runtime) => dialectIngestDeps(runtime)
 
 function toResponse({ response, replayed }: IngestOutcome): Response {
   return Response.json(response.body, {

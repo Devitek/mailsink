@@ -1,5 +1,10 @@
 import { Duration, IDLE_TTL_BOUNDS } from '@mailsink/contracts'
-import { DEFAULT_JOB_SETTINGS, DEFAULT_MAX_MESSAGE_BYTES, type JobSettings } from '@mailsink/core'
+import {
+  DEFAULT_ATTACHMENT_FETCH_TIMEOUT_MS,
+  DEFAULT_JOB_SETTINGS,
+  DEFAULT_MAX_MESSAGE_BYTES,
+  type JobSettings,
+} from '@mailsink/core'
 import { DEFAULT_DATABASE_URL, parseDatabaseUrl } from '@mailsink/db'
 import { z } from 'zod'
 
@@ -97,6 +102,10 @@ const Env = z
     MAILSINK_UI_LOGIN_LOCK_SECONDS: Int(1, 86_400, 'a number of seconds').default(60),
     MAILSINK_WEBHOOK_BLOCK_PRIVATE: z.stringbool({ error: 'must be true or false' }).default(false),
     MAILSINK_TRUST_PROXY: z.stringbool({ error: 'must be true or false' }).default(false),
+    MAILSINK_FETCH_ATTACHMENTS: z.stringbool({ error: 'must be true or false' }).default(true),
+    MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS: Int(100, 300_000, 'a number of milliseconds').default(
+      DEFAULT_ATTACHMENT_FETCH_TIMEOUT_MS,
+    ),
   })
   .refine(
     (e) => (e.MAILSINK_SMTP_TLS_CERT === undefined) === (e.MAILSINK_SMTP_TLS_KEY === undefined),
@@ -150,6 +159,13 @@ export type RuntimeConfig = {
    * sign-in limiter and of the request log. Off when unset.
    */
   trustProxy?: boolean
+  /**
+   * Remote attachments, Resend `path` and Brevo `url` (#161, D295): fetched unless
+   * `MAILSINK_FETCH_ATTACHMENTS=false` (an empty placeholder is stored), each download under
+   * `MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS`. Optional so hand-built test configs need not list
+   * it (fetching on, 10 s).
+   */
+  attachments?: { fetch: boolean; timeoutMs: number }
   /**
    * Web UI sign-in (#37, D13). Always set by readRuntimeConfig; optional so hand-built test
    * configs need not list it (UI_AUTH_DEFAULTS applies).
@@ -213,6 +229,10 @@ export function readRuntimeConfig(env: EnvSource = process.env): RuntimeConfig {
     },
     webhookBlockPrivate: e.MAILSINK_WEBHOOK_BLOCK_PRIVATE,
     trustProxy: e.MAILSINK_TRUST_PROXY,
+    attachments: {
+      fetch: e.MAILSINK_FETCH_ATTACHMENTS,
+      timeoutMs: e.MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS,
+    },
     jobs: {
       batchSize: e.MAILSINK_JOBS_BATCH_SIZE,
       lockSeconds: e.MAILSINK_JOBS_LOCK_SECONDS,
