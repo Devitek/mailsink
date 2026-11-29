@@ -4,8 +4,8 @@ import { composeEml } from './compose-eml'
 import { type ExtractedLink, extractLinks } from './links'
 import type { NormalizedEmail } from './normalize'
 
-/** Default of `MAILSINK_MAX_MESSAGE_BYTES` (25 MB). */
-export const DEFAULT_MAX_MESSAGE_BYTES = 25 * 1024 * 1024
+/** Default of `MAILSINK_MAX_MESSAGE_BYTES` (40 MiB, Resend's per-email limit, D300). */
+export const DEFAULT_MAX_MESSAGE_BYTES = 40 * 1024 * 1024
 
 /** An email ready to be stored: id, raw MIME and links computed outside any transaction. */
 export interface PreparedEmail {

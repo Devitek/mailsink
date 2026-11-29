@@ -10,7 +10,7 @@ describe('readRuntimeConfig', () => {
       smtpPort: 1025,
       workerIntervalMs: 1000,
       retentionIntervalMs: 60_000,
-      maxMessageBytes: 26_214_400,
+      maxMessageBytes: 41_943_040,
       publicUrl: 'http://localhost:3000',
       defaultIdleTtlSeconds: 3600,
       webhookBlockPrivate: false,

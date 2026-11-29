@@ -555,7 +555,7 @@ code 1 (D28) and the error names the variable, never its value. Empty values cou
 | `MAILSINK_SMTP_PUBLIC_PORT` | port the SMTP listener is bound to | SMTP port written in credentials, e.g. behind a Docker port mapping (D66) |
 | `MAILSINK_PUBLIC_URL` | `http://localhost:3000` | Base of links, snippets and MCP URLs (D35), trailing slash dropped |
 | `MAILSINK_DEFAULT_IDLE_TTL` | `3600` | Idle TTL of ephemeral workspaces created without one: seconds or a duration (`15m`), within the contract bounds |
-| `MAILSINK_MAX_MESSAGE_BYTES` | `26214400` | Ingestion cap (25 MB): request bodies, composed messages and downloaded attachments. Resend accepts 40 MB per email (attachments after base64): set `41943040` for Resend parity; the Resend dialect never accepts more than 40 MB whatever this value (D296) |
+| `MAILSINK_MAX_MESSAGE_BYTES` | `41943040` | Ingestion cap (40 MiB, Resend parity, D300): request bodies, composed messages and downloaded attachments. The Resend dialect never accepts more than 40 MB whatever this value (D296) |
 | `MAILSINK_FETCH_ATTACHMENTS` | `true` | Remote attachments (Resend `path`, Brevo `url`) are downloaded at ingestion behind the webhook URL guard; `false` (isolated environment): accepted and stored as empty placeholders (D295) |
 | `MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS` | `10000` | Budget of one remote attachment download, redirects included (100 to 300000) |
 | `MAILSINK_RETENTION_INTERVAL_SECONDS` | `60` | Period of the retention pass (1 to 86400, D49) |
