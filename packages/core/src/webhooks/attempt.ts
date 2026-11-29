@@ -11,10 +11,11 @@ import {
   type WebhookEndpoint,
 } from '@mailsink/db'
 import type { Random } from '../simulation/rng'
+import { disableFailingEndpoint } from './auto-disable'
 import { endpointSecrets } from './context'
 import { formatters } from './formatters'
 import { type DeliverWebhookPayload, deliverWebhookJob } from './jobs'
-import { WEBHOOK_MAX_ATTEMPTS, webhookRetryDelayMs } from './retry'
+import { RETRY_POLICIES, scaleDelay } from './retry'
 import { type FetchLike, isSuccess, type SendResult, sendWebhook } from './send'
 import type { UrlGuard } from './url-guard'
 
@@ -24,7 +25,10 @@ export interface AttemptOptions {
   /** Jitter source of the retry delay. */
   random?: Random
   timeoutMs?: number
+  /** Overrides the attempts of the format's schedule (tests). */
   maxAttempts?: number
+  /** Accelerated mode (D294): every retry delay is multiplied by it; default 1. */
+  retryScale?: number
   /** false: a failed attempt is final (test send). */
   retry?: boolean
   /** Refuses private destinations before sending; a refusal is final (D150, D155). */
@@ -43,7 +47,8 @@ export const signingId = (d: Pick<WebhookDelivery, 'id' | 'replayOf'>) => d.repl
 /**
  * One attempt (D24, step 3): signs the stored body with this attempt's timestamp (or, for
  * an `exact` replay, reuses the copied headers), POSTs it, stores the exact headers sent,
- * then marks the delivery succeeded, failed, or retrying with its next job. Returns null
+ * then marks the delivery succeeded, failed, or retrying with its next job, on the schedule
+ * of its format (D294). A Resend endpoint failing for 5 days is disabled. Returns null
  * when the attempt was already made (job replayed) or the delivery is gone.
  */
 export async function runAttempt(
@@ -87,12 +92,12 @@ export async function runAttempt(
     ? { status: null, body: null, durationMs: 0, error: failure }
     : await sendWebhook(endpoint.url, headers, delivery.body, options)
 
-  const maxAttempts = options.retry === false ? 1 : (options.maxAttempts ?? WEBHOOK_MAX_ATTEMPTS)
+  const policy = RETRY_POLICIES[delivery.payloadFormat]
+  const maxAttempts = options.retry === false ? 1 : (options.maxAttempts ?? policy.maxAttempts)
   const ok = isSuccess(sent.status)
-  const final = ok || refused !== null || payload.attemptNo >= maxAttempts
-  const nextAt = final
-    ? null
-    : new Date(now + webhookRetryDelayMs(payload.attemptNo, options.random))
+  const final = ok || refused !== null || payload.attemptNo >= maxAttempts || !policy.retries(sent)
+  const delay = policy.delayMs(payload.attemptNo, options.random)
+  const nextAt = final ? null : new Date(now + scaleDelay(delay, options.retryScale))
   return db.transaction(async (tx) => {
     const attempt = await insertWebhookAttempt(tx, {
       id: newId('wha'),
@@ -104,6 +109,7 @@ export async function runAttempt(
       responseBody: sent.body,
       durationMs: sent.durationMs,
       error: sent.error,
+      createdAt: new Date(now),
     })
     const updated = await updateWebhookDelivery(tx, delivery.id, {
       attemptCount: payload.attemptNo,
@@ -120,6 +126,15 @@ export async function runAttempt(
         }),
       ])
     }
-    return { delivery: updated ?? delivery, endpoint, attempt }
+    const disabled =
+      !ok &&
+      final &&
+      options.retry !== false &&
+      (await disableFailingEndpoint(tx, endpoint, now, options.retryScale))
+    return {
+      delivery: updated ?? delivery,
+      endpoint: disabled ? { ...endpoint, enabled: false } : endpoint,
+      attempt,
+    }
   })
 }

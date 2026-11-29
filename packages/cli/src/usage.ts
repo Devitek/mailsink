@@ -4,7 +4,8 @@ export const USAGE = `Usage: mailsink <command> [options]
 
 Piloting (HTTP API, for CI and shell scripts):
   mailsink workspace create [--ephemeral] [--ttl 1h] [--name <name>] [--slug <slug>]
-                            [--retention 7d] [--connection <kind>[:<name>]]...
+                            [--retention 7d] [--timezone Europe/Paris]
+                            [--connection <kind>[:<name>]]...
                                     Create a workspace, print its credentials as .env lines
   mailsink workspace list [--ephemeral]
                                     List the workspaces (--ephemeral: include ephemeral ones)

@@ -27,6 +27,8 @@ export const eventType = pgEnum('event_type', [
   'suppressed',
   'opened',
   'clicked',
+  'proxy_opened',
+  'unsubscribed',
 ])
 export const eventOrigin = pgEnum('event_origin', ['simulation', 'api', 'ui', 'mcp'])
 export const recipientKind = pgEnum('recipient_kind', ['to', 'cc', 'bcc'])
@@ -52,6 +54,10 @@ export const webhookEvent = pgEnum('webhook_event', [
   'email.suppressed',
   'email.failed',
   'email.invalid',
+  'email.unique_opened',
+  'email.proxy_opened',
+  'email.unique_proxy_opened',
+  'email.unsubscribed',
 ])
 export const brevoAuthType = pgEnum('brevo_auth_type', ['none', 'bearer', 'basic'])
 export const replayMode = pgEnum('replay_mode', ['exact', 'resign'])

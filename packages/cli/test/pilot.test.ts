@@ -49,11 +49,15 @@ describeDb('mailsink piloting commands', (ctx) => {
   })
 
   it('creates a workspace with --json, and rejects --ttl without --ephemeral', async () => {
-    const created = await cli(['workspace', 'create', '--name', 'Acme CI', '--json'], admin())
-    const body = json<{ workspace: { id: string; name: string }; workspaceKey: string }>(
-      created.out,
+    const created = await cli(
+      ['workspace', 'create', '--name', 'Acme CI', '--timezone', 'UTC', '--json'],
+      admin(),
     )
-    expect(body.workspace.name).toBe('Acme CI')
+    const body = json<{
+      workspace: { id: string; name: string; timezone: string }
+      workspaceKey: string
+    }>(created.out)
+    expect(body.workspace).toMatchObject({ name: 'Acme CI', timezone: 'UTC' })
     expect(body.workspaceKey).toMatch(/^mskw_/)
     await h.admin.admin.workspaces.delete(body.workspace.id)
     const bad = await cli(['workspace', 'create', '--ttl', '1h'], admin())

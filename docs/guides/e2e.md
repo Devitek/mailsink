@@ -381,7 +381,16 @@ For Brevo webhooks, point the endpoint at the application like in production: th
 `invalid`), a simulated `failed` status as `error` (subscription `error`; the official SDK does not type
 this event name, so a TypeScript client casts it, for instance `'error' as never`), and basic auth credentials
 written in the URL (`https://user:pass@host/hook`) are sent as an `Authorization: Basic`
-header (section 13).
+header (section 13). The `date` field is written in the workspace time zone, Europe/Paris
+by default like Brevo's CET/CEST (`timezone` of `POST /admin/workspaces` or
+`PATCH /admin/workspaces/:id`, Settings > Webhooks in the UI). A recipient's first open
+sends `unique_opened` (subscription `uniqueOpened`) on top of `opened`, and the simulation
+opens 1 to 3 times per opening recipient. Proxy opens (`proxy_open`, `unique_proxy_open`,
+subscriptions `proxyOpen`, `uniqueProxyOpen`) and unsubscriptions (`unsubscribed`) are never
+drawn: force them with `messages.triggerEvent(id, { type: 'proxy_opened' })` or
+`{ type: 'unsubscribed' }`. Opens, clicks and unsubscriptions carry `user_agent`,
+`device_used`, `sending_ip`, `contact_id` (0) and `mirror_link` (the message in the Mailsink
+UI).
 
 ## 13. Webhooks
 
@@ -406,8 +415,13 @@ const endpoint = await mailsink.webhooks.create({
   its attempt (status, response code, headers sent). Use it to check the handler and its
   signature verification before any email.
 - **Real events**: every event of the simulation (or of `messages.triggerEvent`, or a send
-  to a suppressed address) goes to the endpoints whose scope and subscription match. Each
-  delivery is retried 8 times with backoff when the receiver fails.
+  to a suppressed address) goes to the endpoints whose scope and subscription match. A
+  failed delivery is retried on the schedule of its format: `resend` like Resend (5 s,
+  5 min, 30 min, 2 h, 5 h, 10 h, 10 h), `brevo` like Brevo (10 min, 1 h, 2 h, 8 h; a `4xx`
+  other than `429` or any `5xx` ends it), `unified` 8 attempts from 5 s, doubled, capped at
+  1 h. A server started with `MAILSINK_WEBHOOK_RETRY_SCALE=0.001` runs these schedules a
+  thousand times faster (10 min become 600 ms), so a test can watch the retries. A `resend`
+  endpoint whose attempts all fail for 5 days (scaled too) is disabled, like Resend.
 - **Assert on the deliveries** with `mailsink.webhooks.deliveries.list({ endpointId })`
   (or `messageId`) in an `expect.poll` until the delivery is `succeeded`;
   `deliveries.get(id)` has the exact body and headers of every attempt, and

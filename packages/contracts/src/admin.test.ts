@@ -16,6 +16,13 @@ describe('CreateWorkspaceRequest', () => {
     })
   })
 
+  it('takes an optional IANA time zone (D290)', () => {
+    expect(CreateWorkspaceRequest.parse({ name: 'W', timezone: 'Asia/Tokyo' }).timezone).toBe(
+      'Asia/Tokyo',
+    )
+    expect(CreateWorkspaceRequest.safeParse({ name: 'W', timezone: 'Nowhere' }).success).toBe(false)
+  })
+
   it('converts the retention duration', () => {
     expect(CreateWorkspaceRequest.parse({ name: 'CI', retention: '1h' }).retention).toBe(3_600)
   })

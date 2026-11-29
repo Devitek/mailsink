@@ -40,7 +40,7 @@ export const GetEmailInput = z.object({ id: MessageId.describe('Message id (msg_
 export const TriggerEmailEventInput = z.object({
   id: MessageId.describe('Message id (msg_…)'),
   event: TriggerEventRequest.describe(
-    'opened, clicked (with url) or a forced status; one event per recipient unless recipient is set',
+    'opened, clicked (with url), proxy_opened, unsubscribed or a forced status; one event per recipient unless recipient is set',
   ),
 })
 

@@ -92,7 +92,7 @@ sequenceDiagram
   alt 2xx
     W->>DB: TX: attempt (exact headers sent) + delivery succeeded
   else error / non-2xx
-    W->>DB: TX: attempt + retrying + next deliver_webhook job (backoff, 8 attempts, D138)
+    W->>DB: TX: attempt + retrying + next deliver_webhook job (schedule of the format, D294)
   end
   W->>B: publish webhook.delivery
 ```

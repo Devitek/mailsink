@@ -256,6 +256,10 @@ msgstr "Un corps HTML ou texte est requis."
 msgid "An http(s) URL."
 msgstr "Une URL http(s)."
 
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "An IANA time zone, such as Europe/Paris or UTC."
+msgstr "Un fuseau horaire IANA, par exemple Europe/Paris ou UTC."
+
 #: apps/mailsink/src/features/connections/connection-kind-hint.tsx
 msgid "An msk_… key is generated on creation. Point the provider SDK at the Mailsink base URL: no application code change."
 msgstr "Une clé msk_… sera générée à la création. Pointez le SDK du provider vers l'URL de base Mailsink : aucun changement de code applicatif."
@@ -344,6 +348,10 @@ msgstr "Les appels Brevo qui envoient templateId {id} seront ensuite refusés."
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "Brevo templates"
 msgstr "Templates Brevo"
+
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "Brevo time zone"
+msgstr "Fuseau horaire Brevo"
 
 #: apps/mailsink/src/features/settings/simulation-section.tsx
 msgid "Burst"
@@ -2009,6 +2017,10 @@ msgstr "La signature copiée date de {stale} min : les vérificateurs Svix (SDK 
 #: apps/mailsink/src/features/connections/workspace-key-card.tsx
 msgid "The current mskw_ key stops working at once: every CI job, script or MCP client using it must get the new one."
 msgstr "La clé mskw_ actuelle cesse de fonctionner immédiatement : chaque job de CI, script ou client MCP qui l'utilise doit recevoir la nouvelle."
+
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "The date field of Brevo webhooks and the days of the Brevo read routes use it. Brevo dates its webhooks in CET/CEST."
+msgstr "Le champ date des webhooks Brevo et les jours des routes de lecture Brevo l'utilisent. Brevo date ses webhooks en CET/CEST."
 
 #: apps/mailsink/src/features/inbox/empty-inbox.tsx
 msgid "The demo messages could not be loaded. Try again."

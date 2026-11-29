@@ -24,6 +24,7 @@ export function toWorkspaceView(row: Workspace, publicUrl: string): WorkspaceVie
     rateLimit: row.rateLimit,
     simulation: row.simulation,
     metadata: row.metadata,
+    timezone: row.timezone,
     urls: workspaceUrls(publicUrl, row.slug),
     createdAt: iso(row.createdAt),
   }

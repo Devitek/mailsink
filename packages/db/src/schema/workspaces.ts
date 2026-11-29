@@ -35,7 +35,8 @@ export const workspaces = pgTable(
       .notNull()
       .default(DEFAULT_SIMULATION_SETTINGS),
     metadata: jsonb('metadata').$type<Record<string, string>>(), // e.g. CI run id
-    timezone: text('timezone').notNull().default('UTC'), // Brevo webhook `date` (D23)
+    // Brevo webhook `date` and Brevo read days (D23, D284), Europe/Paris by default (D290).
+    timezone: text('timezone').notNull().default('Europe/Paris'),
     createdVia: text('created_via', { enum: ['ui', 'admin_api'] }).notNull(),
     createdAt: createdAt(),
     updatedAt: createdAt('updated_at'),

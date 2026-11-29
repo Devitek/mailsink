@@ -52,6 +52,16 @@ describeDb('Admin API: workspace edit and key rotation', (ctx) => {
     })
   })
 
+  it('edits the time zone of the Brevo webhook dates, Europe/Paris by default (D290)', async () => {
+    const before = await call(patchWorkspace, 'PATCH', seeded.workspace.id, { name: 'Zoned' })
+    expect(before.body.timezone).toBe('Europe/Paris')
+    const res = await call(patchWorkspace, 'PATCH', seeded.workspace.id, { timezone: 'UTC' })
+    expect(res.status).toBe(200)
+    expect(WorkspaceView.parse(res.body).timezone).toBe('UTC')
+    const bad = await call(patchWorkspace, 'PATCH', seeded.workspace.id, { timezone: 'Nowhere' })
+    expect(bad.status).toBe(422)
+  })
+
   it('edits the message quota and the default simulation (#112)', async () => {
     const simulation = {
       rates: { delivered: 90, hard_bounce: 10 },

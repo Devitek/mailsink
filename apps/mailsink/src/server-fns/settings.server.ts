@@ -7,7 +7,7 @@ import { eventCatalog } from './settings-catalog'
 import type { SettingsPage } from './settings-types'
 
 // Workspace settings of the web UI (#43): read the page, save the defaults (retention,
-// message quota, rate limit, default simulation). Named by slug, activity touched (D163).
+// message quota, rate limit, default simulation, time zone). Named by slug, activity touched (D163).
 
 export async function readSettingsPage(
   runtime: Runtime,
@@ -28,6 +28,7 @@ export async function readSettingsPage(
       maxMessages: detail.maxMessages,
       rateLimit: detail.rateLimit,
       simulation: detail.simulation,
+      timezone: detail.timezone,
       messageCount: counts.get(found.id) ?? 0,
       publicUrl,
       mcpUrl: detail.urls.mcp,

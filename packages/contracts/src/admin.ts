@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { IsoDateTime, issue, Page, PageLimit, QueryBool, Slug } from './common'
+import { IsoDateTime, issue, Page, PageLimit, QueryBool, Slug, TimeZone } from './common'
 import { ConnectionId, ConnectionKey, WorkspaceId, WorkspaceKey } from './ids'
 import {
   DEFAULT_RETENTION_SECONDS,
@@ -53,6 +53,7 @@ export const CreateWorkspaceRequest = z
     rateLimit: RateLimitSettings.nullable().optional(),
     simulation: SimulationSettings.optional(),
     metadata: z.record(z.string(), z.string().max(256)).optional(),
+    timezone: TimeZone.optional(), // Brevo webhook `date` and read days; Europe/Paris (D290)
     connections: z.array(ConnectionInput).max(20).default([]),
     templates: TemplateSeed.optional(), // Brevo templates seeded with the workspace (#30)
     testContacts: TestContactSeed.optional(), // `contact.*` attributes (#171, D287)
@@ -91,6 +92,7 @@ export const WorkspaceView = z.object({
   rateLimit: RateLimitSettings.nullable(),
   simulation: SimulationSettings,
   metadata: z.record(z.string(), z.string()).nullable(),
+  timezone: z.string(), // IANA zone of the Brevo webhook `date` and read days (D290)
   urls: z.object({ ui: z.string(), capture: z.string(), mcp: z.string() }),
   createdAt: IsoDateTime,
 })

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ConnectionCredentials, ConnectionView } from './admin'
-import { issue } from './common'
+import { issue, TimeZone } from './common'
 import { WorkspaceKey } from './ids'
 import { RateLimitSettings, Retention, SimulationSettings } from './settings'
 
@@ -36,6 +36,7 @@ export const UpdateWorkspaceRequest = z
     rateLimit: RateLimitSettings.nullable().optional(), // null = unlimited
     maxMessages: z.number().int().positive().max(10_000_000).nullable().optional(), // null = unbounded
     simulation: SimulationSettings.optional(), // replaces the defaults whole (#43)
+    timezone: TimeZone.optional(), // IANA zone of the Brevo webhook `date` (D290)
   })
   .refine(
     (patch) => Object.values(patch).some((value) => value !== undefined),

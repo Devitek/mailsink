@@ -26,6 +26,15 @@ describe('UpdateWorkspaceRequest', () => {
     })
   })
 
+  it('takes an IANA time zone and refuses an unknown one (D290)', () => {
+    expect(UpdateWorkspaceRequest.parse({ timezone: ' Europe/Paris ' })).toEqual({
+      timezone: 'Europe/Paris',
+    })
+    expect(UpdateWorkspaceRequest.parse({ timezone: 'UTC' })).toEqual({ timezone: 'UTC' })
+    const bad = UpdateWorkspaceRequest.safeParse({ timezone: 'Mars/Olympus' })
+    expect(issueCode(bad.error?.issues[0])).toBe('invalid_timezone')
+  })
+
   it('refuses an empty patch and a blank name', () => {
     const empty = UpdateWorkspaceRequest.safeParse({})
     expect(issueCode(empty.error?.issues[0])).toBe('empty_patch')

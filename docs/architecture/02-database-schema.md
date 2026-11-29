@@ -82,6 +82,7 @@ export const deliveryStatus = pgEnum('delivery_status', [
 export const eventType = pgEnum('event_type', [
   'accepted', 'sent', 'delivered', 'deferred', 'soft_bounce', 'hard_bounce',
   'complained', 'failed', 'invalid', 'suppressed', 'opened', 'clicked',
+  'proxy_opened', 'unsubscribed',                                // forced only (D291)
 ])
 export const eventOrigin = pgEnum('event_origin', ['simulation', 'api', 'ui', 'mcp'])
 export const recipientKind = pgEnum('recipient_kind', ['to', 'cc', 'bcc'])
@@ -95,6 +96,8 @@ export const webhookEvent = pgEnum('webhook_event', [
   'email.sent', 'email.delivered', 'email.deferred', 'email.soft_bounced',
   'email.hard_bounced', 'email.complained', 'email.opened', 'email.clicked',
   'email.suppressed', 'email.failed', 'email.invalid',
+  'email.unique_opened', 'email.proxy_opened', 'email.unique_proxy_opened',
+  'email.unsubscribed',                                          // D291, D293
 ])
 export const brevoAuthType = pgEnum('brevo_auth_type', ['none', 'bearer', 'basic'])
 export const replayMode = pgEnum('replay_mode', ['exact', 'resign'])
@@ -131,7 +134,7 @@ export const workspaces = pgTable('workspaces', {
   simulation: jsonb('simulation').$type<SimulationSettings>().notNull()
     .default(DEFAULT_SIMULATION_SETTINGS),                       // complete, see below
   metadata: jsonb('metadata').$type<Record<string, string>>(),   // e.g. CI run id
-  timezone: text('timezone').notNull().default('UTC'),           // Brevo webhook `date` (D23)
+  timezone: text('timezone').notNull().default('Europe/Paris'),  // Brevo webhook `date` (D23, D290)
   createdVia: text('created_via', { enum: ['ui', 'admin_api'] }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -385,7 +388,7 @@ export const messageEvents = pgTable('message_events', {
   type: eventType('type').notNull(),
   origin: eventOrigin('origin').notNull(),
   data: jsonb('data').$type<{ url?: string; userAgent?: string; reason?: string;
-    smtpCode?: number }>(),
+    smtpCode?: number; unique?: boolean }>(),                    // unique: first open (D293)
   occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
   index('events_message_idx').on(t.messageId, t.occurredAt),
@@ -496,6 +499,13 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   percent-decoded, a part that does not decode kept as written (D281). Other rows with
   credentials in their URL (other formats, explicit bearer or basic) keep the send-time
   fallback of D278.
+- Migration 0006 (#165): adds the event types `proxy_opened`, `unsubscribed` and the
+  webhook events `email.unique_opened`, `email.proxy_opened`, `email.unique_proxy_opened`,
+  `email.unsubscribed` (plain `ADD VALUE`: the migration writes none of them); sets the
+  `workspaces.timezone` default to Europe/Paris and moves the rows still holding the old
+  `UTC` default, which no surface could change before (D290).
+- `webhook_attempts.created_at` is written with the attempt clock, so the Resend
+  auto-disable (D294) reads the failing period from the attempts of the endpoint.
 - A delivery row is inserted with its serialized `body` in the same transaction as its
   first `deliver_webhook` job (`payload = { deliveryId, attemptNo: 1 }`). Each attempt
   inserts one `webhook_attempts` row (id `wha_…`) and updates the delivery

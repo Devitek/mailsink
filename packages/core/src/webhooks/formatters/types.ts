@@ -18,16 +18,26 @@ export interface MessageForWebhook {
   createdAt: Date
 }
 
+/** Process-wide facts a formatter needs besides the delivery (D292). */
+export interface WebhookEnvironment {
+  /** Public URL of the Mailsink UI (Brevo `mirror_link`). */
+  publicUrl: string
+}
+
 export interface WebhookEventDetail {
   reason?: string
   smtpCode?: number
   url?: string
   userAgent?: string
+  /** First open (or proxy open) of the recipient (D291). */
+  unique?: boolean
 }
 
 export interface WebhookContext {
   delivery: { id: string; numericEndpointId: number }
   workspace: { id: string; slug: string; timezone: string }
+  /** Absent in unit tests: `mirror_link` then falls back to http://localhost:3000. */
+  environment?: WebhookEnvironment
   connection: { id: string; kind: ConnectionKind } | null
   message: MessageForWebhook
   event: {

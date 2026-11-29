@@ -9,8 +9,11 @@ import { DomainError } from '../errors'
 import { messageIdHeader } from '../ingestion/compose-eml'
 import { messageIdOfResend, resendIdOf } from './resend-ingest'
 
-/** Message event to Resend `last_event` (D22: soft bounces are `delivery_delayed`). */
-const LAST_EVENT: Record<EventType, ResendLastEvent> = {
+/**
+ * Message event to Resend `last_event` (D22: soft bounces are `delivery_delayed`). Brevo-only
+ * engagement (proxy opens, unsubscriptions, D291) has no Resend event and is skipped.
+ */
+const LAST_EVENT: Partial<Record<EventType, ResendLastEvent>> = {
   accepted: 'queued',
   sent: 'sent',
   delivered: 'delivered',
@@ -66,7 +69,7 @@ export async function getResendEmail(
   ])
   const of = (kind: 'to' | 'cc' | 'bcc') =>
     recipients.filter((r) => r.kind === kind).map(formatAddress)
-  const last = events.at(-1)
+  const last = events.findLast((e) => LAST_EVENT[e.type] !== undefined)
   return {
     object: 'email',
     id: resendIdOf(message.id),
@@ -80,7 +83,7 @@ export async function getResendEmail(
     bcc: of('bcc'),
     cc: of('cc'),
     reply_to: (message.replyTo ?? []).map(formatAddress),
-    last_event: last ? LAST_EVENT[last.type] : 'queued',
+    last_event: (last && LAST_EVENT[last.type]) ?? 'queued',
     scheduled_at: null,
     tags: message.tags,
   }

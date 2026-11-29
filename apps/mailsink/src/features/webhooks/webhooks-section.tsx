@@ -7,6 +7,7 @@ import { SectionHeader } from '../settings/section-header'
 import { EndpointCard } from './endpoint-card'
 import { EndpointDialog } from './endpoint-dialog'
 import { endpointsQuery } from './queries'
+import { TimezoneCard } from './timezone-card'
 
 // « Endpoints webhook » section (#43, prototype « Paramètres > Webhooks »): one card per
 // endpoint (every scope), « + Add an endpoint » opening the form. A secret issued by a
@@ -50,6 +51,7 @@ export function WebhooksSection({ page }: Readonly<{ page: SettingsPage }>) {
           </p>
         )}
       </div>
+      <TimezoneCard slug={slug} timezone={page.workspace.timezone} />
     </div>
   )
 }

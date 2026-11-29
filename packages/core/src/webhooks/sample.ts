@@ -1,4 +1,5 @@
 import type { CanonicalEvent, ConnectionKind } from '@mailsink/contracts'
+import { webhookEnvironment } from './environment'
 import type { MessageForWebhook, WebhookContext, WebhookEventDetail } from './formatters/types'
 
 // Sample event of the preview (`POST /capture/webhooks/preview`) and of the test send
@@ -31,6 +32,10 @@ const SAMPLE_DETAIL: Partial<Record<CanonicalEvent, WebhookEventDetail>> = {
   'email.suppressed': { reason: 'Address on the suppression list' },
   'email.opened': { userAgent: 'Mozilla/5.0 (Mailsink test)' },
   'email.clicked': { url: 'https://example.com/', userAgent: 'Mozilla/5.0 (Mailsink test)' },
+  'email.unique_opened': { userAgent: 'Mozilla/5.0 (Mailsink test)', unique: true },
+  'email.proxy_opened': { userAgent: 'Mozilla/5.0 (Mailsink test proxy)' },
+  'email.unique_proxy_opened': { userAgent: 'Mozilla/5.0 (Mailsink test proxy)', unique: true },
+  'email.unsubscribed': { userAgent: 'Mozilla/5.0 (Mailsink test)' },
 }
 
 export interface SampleContextInput {
@@ -47,6 +52,7 @@ export function sampleContext(input: SampleContextInput): WebhookContext {
   return {
     delivery: { id: input.deliveryId, numericEndpointId: input.numericEndpointId },
     workspace: input.workspace,
+    environment: webhookEnvironment(),
     connection: input.connection,
     message,
     event: {

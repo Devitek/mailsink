@@ -7,7 +7,13 @@ import type { Workspace } from './workspaces'
 export type WorkspacePatch = Partial<
   Pick<
     Workspace,
-    'name' | 'description' | 'retentionSeconds' | 'rateLimit' | 'maxMessages' | 'simulation'
+    | 'name'
+    | 'description'
+    | 'retentionSeconds'
+    | 'rateLimit'
+    | 'maxMessages'
+    | 'simulation'
+    | 'timezone'
   >
 >
 

@@ -1,5 +1,6 @@
 import {
   type ActivityTracker,
+  configureWebhookEnvironment,
   createActivityTracker,
   createEventBus,
   createJobRunner,
@@ -88,6 +89,8 @@ export async function createRuntime(
     const logs = createLogWriter({ db: db.db, bus, log })
     const rateLimiter = createRateLimiter()
     const webhookUrlGuard = config.webhookBlockPrivate ? privateAddressGuard() : undefined
+    // Brevo `mirror_link` points at the message in this UI (D292).
+    configureWebhookEnvironment({ publicUrl: config.publicUrl })
     // SMTP ingestion (#31): AUTH against smtp connections, the shared rate limiter and the
     // chaos source of the runtime (read at each draw, so tests can swap it), the ingestion
     // pipeline, and the session journal (#35).
@@ -114,7 +117,11 @@ export async function createRuntime(
       db: db.db,
       handlers: {
         simulate_delivery: simulateDeliveryHandler({ bus }),
-        deliver_webhook: deliverWebhookHandler({ bus, urlGuard: webhookUrlGuard }),
+        deliver_webhook: deliverWebhookHandler({
+          bus,
+          urlGuard: webhookUrlGuard,
+          retryScale: config.webhookRetryScale ?? 1,
+        }),
       },
       batchSize: jobs.batchSize,
       lockSeconds: jobs.lockSeconds,

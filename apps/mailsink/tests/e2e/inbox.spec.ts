@@ -123,6 +123,20 @@ test('the viewer forces an invalid recipient address', async ({ page, inbox }) =
   await expect(page.getByText('invalid', { exact: true }).first()).toBeVisible()
 })
 
+test('the viewer forces a proxy open and an unsubscription (D291)', async ({ page, inbox }) => {
+  const ws = await inbox()
+  const id = await ws.send(booking)
+  await signIn(page)
+  await gotoHydrated(page, `/w/${ws.slug}?m=${id}`)
+  await expect(page.getByRole('heading', { name: booking.subject })).toBeVisible()
+  await page.getByRole('button', { name: 'Proxy Open' }).click()
+  await expect(page.getByText(/Events recorded: 1\./)).toBeVisible()
+  await page.getByRole('button', { name: 'Unsubscribed' }).click()
+  await page.getByRole('tab', { name: /History/ }).click()
+  await expect(page.getByText('proxy_opened', { exact: true })).toBeVisible()
+  await expect(page.getByText('unsubscribed', { exact: true })).toBeVisible()
+})
+
 test('purging the inbox asks for confirmation', async ({ page, inbox }) => {
   const ws = await inbox()
   await ws.send(booking)

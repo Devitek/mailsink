@@ -65,6 +65,7 @@ export const MessageEventView = z.object({
     userAgent: z.string().optional(),
     reason: z.string().optional(),
     smtpCode: z.number().int().optional(),
+    unique: z.boolean().optional(), // first open (or proxy open) of the recipient (D291)
   }),
   occurredAt: IsoDateTime,
 })
@@ -113,6 +114,18 @@ export const TriggerEventRequest = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('clicked'),
     url: z.url(),
+    recipient: z.email().optional(),
+    userAgent: z.string().optional(),
+  }),
+  // Brevo-only engagement, forced and never drawn (#165, D291): an open through a privacy
+  // proxy (`proxy_open`, `unique_proxy_open` the first time) and an unsubscription.
+  z.object({
+    type: z.literal('proxy_opened'),
+    recipient: z.email().optional(),
+    userAgent: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal('unsubscribed'),
     recipient: z.email().optional(),
     userAgent: z.string().optional(),
   }),

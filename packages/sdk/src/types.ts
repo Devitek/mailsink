@@ -72,6 +72,7 @@ export type CreateWorkspaceInput = {
         [x: string]: string
       }
     | undefined
+  timezone?: string | undefined
   connections?:
     | (
         | {
@@ -323,6 +324,7 @@ export type CreateWorkspaceResult = {
     metadata: {
       [x: string]: string
     } | null
+    timezone: string
     urls: {
       ui: string
       capture: string
@@ -460,6 +462,7 @@ export type WorkspacePage = {
     metadata: {
       [x: string]: string
     } | null
+    timezone: string
     urls: {
       ui: string
       capture: string
@@ -519,6 +522,7 @@ export type Workspace = {
   metadata: {
     [x: string]: string
   } | null
+  timezone: string
   urls: {
     ui: string
     capture: string
@@ -576,6 +580,7 @@ export type WorkspaceDetail = {
   metadata: {
     [x: string]: string
   } | null
+  timezone: string
   urls: {
     ui: string
     capture: string
@@ -687,6 +692,7 @@ export type UpdateWorkspaceInput = {
         clickRate?: number | undefined
       }
     | undefined
+  timezone?: string | undefined
 }
 export type RotatedWorkspaceKey = {
   workspaceKey: string
@@ -1292,9 +1298,11 @@ export type MessageDetail = {
       | 'hard_bounce'
       | 'invalid'
       | 'opened'
+      | 'proxy_opened'
       | 'sent'
       | 'soft_bounce'
       | 'suppressed'
+      | 'unsubscribed'
     origin: 'api' | 'mcp' | 'simulation' | 'ui'
     recipient: string | null
     data: {
@@ -1302,6 +1310,7 @@ export type MessageDetail = {
       userAgent?: string | undefined
       reason?: string | undefined
       smtpCode?: number | undefined
+      unique?: boolean | undefined
     }
     occurredAt: string
   }[]
@@ -1324,9 +1333,13 @@ export type MessageDetail = {
       | 'email.hard_bounced'
       | 'email.invalid'
       | 'email.opened'
+      | 'email.proxy_opened'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
+      | 'email.unique_opened'
+      | 'email.unique_proxy_opened'
+      | 'email.unsubscribed'
     dialectEvent: string
     recipient: string | null
     status: 'failed' | 'pending' | 'retrying' | 'succeeded'
@@ -1354,9 +1367,11 @@ export type MessageEvent = {
     | 'hard_bounce'
     | 'invalid'
     | 'opened'
+    | 'proxy_opened'
     | 'sent'
     | 'soft_bounce'
     | 'suppressed'
+    | 'unsubscribed'
   origin: 'api' | 'mcp' | 'simulation' | 'ui'
   recipient: string | null
   data: {
@@ -1364,6 +1379,7 @@ export type MessageEvent = {
     userAgent?: string | undefined
     reason?: string | undefined
     smtpCode?: number | undefined
+    unique?: boolean | undefined
   }
   occurredAt: string
 }
@@ -1376,6 +1392,16 @@ export type TriggerEventInput =
   | {
       type: 'clicked'
       url: string
+      recipient?: string | undefined
+      userAgent?: string | undefined
+    }
+  | {
+      type: 'proxy_opened'
+      recipient?: string | undefined
+      userAgent?: string | undefined
+    }
+  | {
+      type: 'unsubscribed'
       recipient?: string | undefined
       userAgent?: string | undefined
     }
@@ -1405,9 +1431,11 @@ export type TriggerEventResult = {
       | 'hard_bounce'
       | 'invalid'
       | 'opened'
+      | 'proxy_opened'
       | 'sent'
       | 'soft_bounce'
       | 'suppressed'
+      | 'unsubscribed'
     origin: 'api' | 'mcp' | 'simulation' | 'ui'
     recipient: string | null
     data: {
@@ -1415,6 +1443,7 @@ export type TriggerEventResult = {
       userAgent?: string | undefined
       reason?: string | undefined
       smtpCode?: number | undefined
+      unique?: boolean | undefined
     }
     occurredAt: string
   }[]
@@ -1793,9 +1822,13 @@ export type WebhookEndpoint = {
     | 'email.hard_bounced'
     | 'email.invalid'
     | 'email.opened'
+    | 'email.proxy_opened'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
+    | 'email.unique_opened'
+    | 'email.unique_proxy_opened'
+    | 'email.unsubscribed'
   )[]
   unsupportedEvents: (
     | 'email.clicked'
@@ -1806,9 +1839,13 @@ export type WebhookEndpoint = {
     | 'email.hard_bounced'
     | 'email.invalid'
     | 'email.opened'
+    | 'email.proxy_opened'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
+    | 'email.unique_opened'
+    | 'email.unique_proxy_opened'
+    | 'email.unsubscribed'
   )[]
   description: string | null
   brevoAuth: {
@@ -1840,9 +1877,13 @@ export type WebhookEndpointWithSecret = {
     | 'email.hard_bounced'
     | 'email.invalid'
     | 'email.opened'
+    | 'email.proxy_opened'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
+    | 'email.unique_opened'
+    | 'email.unique_proxy_opened'
+    | 'email.unsubscribed'
   )[]
   unsupportedEvents: (
     | 'email.clicked'
@@ -1853,9 +1894,13 @@ export type WebhookEndpointWithSecret = {
     | 'email.hard_bounced'
     | 'email.invalid'
     | 'email.opened'
+    | 'email.proxy_opened'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
+    | 'email.unique_opened'
+    | 'email.unique_proxy_opened'
+    | 'email.unsubscribed'
   )[]
   description: string | null
   brevoAuth: {
@@ -1892,9 +1937,13 @@ export type WebhookEndpointPage = {
       | 'email.hard_bounced'
       | 'email.invalid'
       | 'email.opened'
+      | 'email.proxy_opened'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
+      | 'email.unique_opened'
+      | 'email.unique_proxy_opened'
+      | 'email.unsubscribed'
     )[]
     unsupportedEvents: (
       | 'email.clicked'
@@ -1905,9 +1954,13 @@ export type WebhookEndpointPage = {
       | 'email.hard_bounced'
       | 'email.invalid'
       | 'email.opened'
+      | 'email.proxy_opened'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
+      | 'email.unique_opened'
+      | 'email.unique_proxy_opened'
+      | 'email.unsubscribed'
     )[]
     description: string | null
     brevoAuth: {
@@ -1964,9 +2017,13 @@ export type WebhookDeliveryPage = {
       | 'email.hard_bounced'
       | 'email.invalid'
       | 'email.opened'
+      | 'email.proxy_opened'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
+      | 'email.unique_opened'
+      | 'email.unique_proxy_opened'
+      | 'email.unsubscribed'
     dialectEvent: string
     recipient: string | null
     status: 'failed' | 'pending' | 'retrying' | 'succeeded'
@@ -1999,9 +2056,13 @@ export type WebhookDelivery = {
     | 'email.hard_bounced'
     | 'email.invalid'
     | 'email.opened'
+    | 'email.proxy_opened'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
+    | 'email.unique_opened'
+    | 'email.unique_proxy_opened'
+    | 'email.unsubscribed'
   dialectEvent: string
   recipient: string | null
   status: 'failed' | 'pending' | 'retrying' | 'succeeded'
@@ -2031,9 +2092,13 @@ export type WebhookDeliveryDetail = {
     | 'email.hard_bounced'
     | 'email.invalid'
     | 'email.opened'
+    | 'email.proxy_opened'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
+    | 'email.unique_opened'
+    | 'email.unique_proxy_opened'
+    | 'email.unsubscribed'
   dialectEvent: string
   recipient: string | null
   status: 'failed' | 'pending' | 'retrying' | 'succeeded'
@@ -2240,9 +2305,11 @@ export type StreamEvent =
           | 'hard_bounce'
           | 'invalid'
           | 'opened'
+          | 'proxy_opened'
           | 'sent'
           | 'soft_bounce'
           | 'suppressed'
+          | 'unsubscribed'
         origin: 'api' | 'mcp' | 'simulation' | 'ui'
         recipient: string | null
         data: {
@@ -2250,6 +2317,7 @@ export type StreamEvent =
           userAgent?: string | undefined
           reason?: string | undefined
           smtpCode?: number | undefined
+          unique?: boolean | undefined
         }
         occurredAt: string
       }
@@ -2271,9 +2339,13 @@ export type StreamEvent =
           | 'email.hard_bounced'
           | 'email.invalid'
           | 'email.opened'
+          | 'email.proxy_opened'
           | 'email.sent'
           | 'email.soft_bounced'
           | 'email.suppressed'
+          | 'email.unique_opened'
+          | 'email.unique_proxy_opened'
+          | 'email.unsubscribed'
         dialectEvent: string
         recipient: string | null
         status: 'failed' | 'pending' | 'retrying' | 'succeeded'

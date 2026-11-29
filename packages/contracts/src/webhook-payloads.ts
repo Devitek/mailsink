@@ -24,6 +24,7 @@ export const UnifiedWebhookPayload = z.object({
     smtpCode: z.number().optional(),
     url: z.string().optional(),
     userAgent: z.string().optional(),
+    unique: z.boolean().optional(), // first open or proxy open of the recipient (D291)
   }),
 })
 
@@ -74,13 +75,17 @@ export const BrevoWebhookPayload = z.object({
     'blocked',
     'invalid_email', // canonical email.invalid (D277)
     'error', // canonical email.failed (D277)
+    'unique_opened', // canonical email.unique_opened (D291)
+    'proxy_open',
+    'unique_proxy_open',
+    'unsubscribed',
   ]),
   email: z.string(), // the recipient
   id: z.number().int(), // webhook id = endpoint numericId
-  date: z.string(), // "YYYY-MM-DD HH:mm:ss", workspace timezone
+  date: z.string(), // "YYYY-MM-DD HH:mm:ss", workspace timezone (Europe/Paris, D290)
   ts: z.number().int(),
   ts_event: z.number().int(),
-  ts_epoch: z.number().int(),
+  ts_epoch: z.number().int(), // ms; when the message was sent, the event time for click (D292)
   'message-id': z.string(),
   subject: z.string(),
   tag: z.string().optional(),
@@ -89,6 +94,13 @@ export const BrevoWebhookPayload = z.object({
   'X-Mailin-custom': z.string().optional(),
   link: z.string().optional(),
   reason: z.string().optional(),
+  // Opens, clicks and unsubscriptions (D292).
+  sending_ip: z.string().optional(),
+  user_agent: z.string().optional(),
+  device_used: z.string().optional(), // DESKTOP, MOBILE, TABLET
+  contact_id: z.number().int().optional(), // 0: Mailsink has no contacts
+  mirror_link: z.string().optional(), // the message in the Mailsink UI
+  sender_email: z.string().optional(), // unique_proxy_open only
   source: z.enum(['API', 'SMTP']).optional(),
 })
 
