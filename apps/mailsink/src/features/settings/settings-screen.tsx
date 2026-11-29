@@ -2,6 +2,7 @@ import type { SettingsSection } from '@mailsink/contracts'
 import type { SettingsPage } from '../../server-fns/settings-types'
 import { McpSection } from '../mcp-config/mcp-section'
 import { TemplatesSection } from '../templates/templates-section'
+import { TestContactsSection } from '../test-contacts/test-contacts-section'
 import { WebhooksSection } from '../webhooks/webhooks-section'
 import { ConnectionsSection } from './connections-section'
 import { RetentionSection } from './retention-section'
@@ -25,7 +26,12 @@ export function SettingsScreen({
           {section === 'webhooks' && <WebhooksSection page={page} />}
           {section === 'retention' && <RetentionSection page={page} />}
           {section === 'simulation' && <SimulationSection page={page} />}
-          {section === 'templates' && <TemplatesSection slug={slug} />}
+          {section === 'templates' && (
+            <>
+              <TemplatesSection slug={slug} />
+              <TestContactsSection slug={slug} />
+            </>
+          )}
           {section === 'mcp' && <McpSection page={page} />}
         </div>
       </div>

@@ -27,6 +27,7 @@ export const postBrevoEmail = defineApi({
         { workspaceId: auth.workspace.id, connectionId: auth.connection.id, source: 'brevo' },
         body,
         readBrevoIdempotencyKey(body.headers),
+        { timeZone: auth.workspace.timezone },
       )
       return Response.json(response.body, { status: response.status })
     } catch (error) {

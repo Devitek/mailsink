@@ -1,5 +1,5 @@
 import type { Address } from '@mailsink/contracts'
-import { integer, jsonb, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
+import { boolean, integer, jsonb, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 import { createdAt } from './columns'
 import { workspaces } from './workspaces'
 
@@ -17,8 +17,19 @@ export const templates = pgTable(
     html: text('html'),
     text: text('text'),
     sender: jsonb('sender').$type<Address>(),
+    // Brevo template fields (#170): a template created through `/v3/smtp/templates` starts
+    // inactive, one created through the Admin API or a seed active (D285).
+    isActive: boolean('is_active').notNull().default(true),
+    customId: text('custom_id'), // Brevo `customTemplateId`
+    replyTo: text('reply_to'),
+    tag: text('tag'),
+    toField: text('to_field'),
+    testSent: boolean('test_sent').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: createdAt('updated_at'),
   },
-  (t) => [uniqueIndex('templates_external_uq').on(t.workspaceId, t.externalId)],
+  (t) => [
+    uniqueIndex('templates_external_uq').on(t.workspaceId, t.externalId),
+    uniqueIndex('templates_custom_uq').on(t.workspaceId, t.customId),
+  ],
 )

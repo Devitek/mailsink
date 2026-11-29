@@ -1,4 +1,4 @@
-import type { ApiError, BrevoError, BrevoErrorCode, ErrorCode } from '@mailsink/contracts'
+import { type ApiError, type BrevoError, BrevoErrorCode, type ErrorCode } from '@mailsink/contracts'
 import { DomainError, isDomainError } from '@mailsink/core'
 import type { ErrorFormatter } from '../../errors'
 import type { ValidationDetails, ValidationIssue } from '../../validation'
@@ -36,8 +36,26 @@ function validationCode(issue: ValidationIssue | undefined): BrevoErrorCode {
   return 'invalid_parameter'
 }
 
+/**
+ * Brevo body fields a domain error carries in `details.brevo` (#170): a Brevo code the
+ * stable codes do not map to (`method_not_allowed`) and extra fields (`unexistingEmails`).
+ */
+function brevoDetails(error: ApiError): Record<string, unknown> | undefined {
+  const brevo = (error.details as { brevo?: unknown } | undefined)?.brevo
+  return brevo && typeof brevo === 'object' ? (brevo as Record<string, unknown>) : undefined
+}
+
 /** Brevo body of an ApiError: the first validation issue names its field in the message. */
 export function toBrevoError(error: ApiError): BrevoError {
+  const extra = brevoDetails(error)
+  if (extra) {
+    const { code, ...fields } = extra
+    return {
+      code: BrevoErrorCode.safeParse(code).data ?? BY_CODE[error.code],
+      message: error.message,
+      ...fields,
+    }
+  }
   if (error.code !== 'validation_error')
     return { code: BY_CODE[error.code], message: error.message }
   const [first] = issuesOf(error)

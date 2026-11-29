@@ -161,10 +161,10 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 | B1 | `sender`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `htmlContent`, `textContent` | `sender` and `subject` required without `templateId`; names max 70 (reference/send-transac-email) | `BrevoSendRequest` (`packages/contracts/src/brevo.ts`), route `v3.smtp.email.ts` | covered | P1 | |
 | B2 | Recipient caps | 99 per version, 2000 per request (send-transac-email) | Same | covered | P1 | |
 | B3 | `sender.id` | Sender id instead of email (dedicated IP) (send-transac-email) | Refused (D125) | divergent | P3 | |
-| B4 | `templateId` + `params` | Template sender and subject apply unless overridden; `htmlContent`/`textContent` ignored with a template (send-transac-email) | Same; unknown id `400 invalid_parameter` | covered | P1 | |
-| B5 | Template language | « New Template Language »: `{{ params.x }}`, `{{ contact.X }}`, plus conditions, loops and filters (send-a-transactional-email, batch-send) | Subset: `params`, `contact.EMAIL`, filters `default`, `upper`, `lower`, `safe`; blocks left verbatim (D126) | partial | P2 | Templates with `{% if %}` render wrong |
-| B6 | `contact.*` attributes | Read from the contact database, cannot be overridden by `params` (batch-send) | Empty except `contact.EMAIL` | partial | P3 | Needs a contact model |
-| B7 | `messageVersions` | Overrides `to`, `cc`, `bcc`, `replyTo`, `subject`, `params`, `htmlContent`, `textContent`; per-version `templateId` only with a global one; per-version html/text only if one is global; max 1000 versions (send-transac-email, batch-send) | Overrides supported; per-version `templateId` silently dropped; the « only if global » rule not enforced | partial | P1 | Core use covered |
+| B4 | `templateId` + `params` | Template sender and subject apply unless overridden; `htmlContent`/`textContent` ignored with a template (send-transac-email) | Same; tag and Reply-To of the template too; unknown or inactive id `400 invalid_parameter` (D285) | covered | P1 | |
+| B5 | Template language | « New Template Language »: `{{ params.x }}`, `{{ contact.X }}`, plus conditions, loops and filters (send-a-transactional-email, batch-send) | Pongo2 language: outputs, `if`/`elif`/`else`, `for` (`limit`, `reversed`, `forloop.*`), `set`, `with`, `autoescape`, `verbatim`…, every documented filter but `aes_*`, `time_now` in the workspace zone (D286) | covered | P2 | Templates with `{% if %}` render wrong |
+| B6 | `contact.*` attributes | Read from the contact database, cannot be overridden by `params` (batch-send) | From the per-workspace test contacts of the first `to` address (D287, owner 24/11) | covered | P3 | |
+| B7 | `messageVersions` | Overrides `to`, `cc`, `bcc`, `replyTo`, `subject`, `params`, `htmlContent`, `textContent`; per-version `templateId` only with a global one; per-version html/text only if one is global; max 1000 versions (send-transac-email, batch-send) | Overrides supported; per-version `templateId` with a global one, both « only if global » rules enforced (400, D289) | covered | P1 | Core use covered |
 | B8 | `params` size | 100 KB per object, 1000 KB cumulative (batch-send) | Not enforced | missing | P3 | |
 | B9 | `headers` | Title-Case conversion, standard headers not supported, `sender.ip`, `X-Mailin-custom`, `idempotencyKey` (send-transac-email) | Values stringified and kept; `X-Mailin-custom` echoed in webhooks; no Title-Case, no refusal of standard headers | partial | P3 | |
 | B10 | Attachments `content` + `name` | `name` required with `content`; extension whitelist (send-transac-email) | Stored; no extension check | partial | P3 | |
@@ -194,8 +194,8 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 | B29 | `GET /v3/smtp/statistics/events` | Unaggregated events, `days` max 90, filters `email`, `event` (`bounces`, `hardBounces`, `softBounces`, `delivered`, `spam`, `requests`, `opened`, `clicks`, `invalid`, `deferred`, `blocked`, `unsubscribed`, `error`, `loadedByProxy`), `tags`, `messageId`, `templateId`, `limit` default 2500 (get-email-event-report) | None | missing | P2 | Common in test assertions and back-office sync |
 | B30 | `GET /v3/smtp/statistics/reports` | Per day, 10 days default, 30 max (get-smtp-report) | None | missing | P3 | |
 | B31 | `GET /v3/smtp/statistics/aggregatedReport` | Totals, 90 days default (get-aggregated-smtp-report) | None | missing | P3 | |
-| B32 | Templates API | `GET /v3/smtp/templates` (offset, `templateStatus`), `GET/PUT/DELETE /v3/smtp/templates/{id}` (id or custom id string), `POST` (`templateName`, `sender`, `subject`, `htmlContent` > 10 chars or `htmlUrl`, `isActive` false by default), delete only when inactive (405) (get-smtp-templates … delete-smtp-template) | Admin API `/admin/workspaces/:id/templates` with its own shape (D128) | divergent | P2 | Apps that create templates at deploy time cannot |
-| B33 | `POST /v3/smtp/templates/{id}/sendTest`, `POST /v3/smtp/template/preview` | Test send to a test list (max 50 a day), rendered preview (send-test-template, post-preview-smtp-email-templates) | None | missing | P3 | |
+| B32 | Templates API | `GET /v3/smtp/templates` (offset, `templateStatus`), `GET/PUT/DELETE /v3/smtp/templates/{id}` (id or custom id string), `POST` (`templateName`, `sender`, `subject`, `htmlContent` > 10 chars or `htmlUrl`, `isActive` false by default), delete only when inactive (405) (get-smtp-templates … delete-smtp-template) | `/v3/smtp/templates` on the Admin API table (D128, D285): offset list, `templateStatus`, numeric or custom id, `isActive` false by default, 405 on deleting an active template; `htmlUrl` refused | covered | P2 | Apps that create templates at deploy time cannot |
+| B33 | `POST /v3/smtp/templates/{id}/sendTest`, `POST /v3/smtp/template/preview` | Test send to a test list (max 50 a day), rendered preview (send-test-template, post-preview-smtp-email-templates) | `sendTest` to the test contacts (D288, no daily cap), preview with params and a test contact | covered | P3 | |
 
 #### Webhooks
 
@@ -245,7 +245,6 @@ P1 gaps (not covered, P1):
 - Resend R10: attachment `path` URLs refused.
 - Resend R20: `GET /emails/:id` partial (no `scheduled_at`, generated `text`, `scheduled` /
   `canceled` states), a consequence of R2, R8, R24.
-- Brevo B7: per-version `templateId` dropped (core `messageVersions` use is covered).
 - Brevo B35: `invalid_email` semantics, in progress in #153.
 
 ## 3. Prioritised gaps grouped into work items

@@ -592,7 +592,8 @@ const Recipients = z.array(BrevoAddress).max(99)
 export const BrevoMessageVersion = z.object({ to: Recipients.min(1),
   cc: Recipients.optional(), bcc: Recipients.optional(), replyTo: BrevoAddress.optional(),
   subject: z.string().max(998).optional(), htmlContent: z.string().optional(),
-  textContent: z.string().optional(), params: z.record(z.string(), z.unknown()).optional() })
+  textContent: z.string().optional(), params: z.record(z.string(), z.unknown()).optional(),
+  templateId: TemplateExternalId.optional() })      // only with a global templateId (#162)
 export const BrevoSendRequest = z.object({
   sender: BrevoAddress.optional(),                  // `sender.id` is not supported
   to: Recipients.optional(), cc: Recipients.optional(), bcc: Recipients.optional(),
@@ -608,12 +609,15 @@ export const BrevoSendRequest = z.object({
   batchId: z.uuid().optional(),                     // stored in metadata
   messageVersions: z.array(BrevoMessageVersion).min(1).max(1000).optional(),
 }) // refinements (stable codes): to_required (without messageVersions), content_required,
-   // sender_required, subject_required (each unless templateId), too_many_recipients (2000)
+   // sender_required, subject_required (each unless templateId), too_many_recipients (2000),
+   // version_template_requires_global (a version templateId without a global one),
+   // version_content_requires_global (version htmlContent/textContent without a global one)
 export const BrevoSendResponse = z.union([
   z.object({ messageId: z.string() }),              // "<msg_…@mailsink>" = Message-ID header
   z.object({ messageIds: z.array(z.string()) }),    // with messageVersions, in version order
 ])                                                  // 201
-export const BrevoError = z.object({ code: BrevoErrorCode, message: z.string() })
+export const BrevoError = z.object({ code: BrevoErrorCode, message: z.string(),
+  unexistingEmails: z.array(z.string()).optional() })  // sendTest only (D288)
 ```
 
 Behaviour (#29, D125 to D127):
@@ -627,16 +631,21 @@ Behaviour (#29, D125 to D127):
   `bcc`, `replyTo`, `subject`, `htmlContent`, `textContent`; its `params` are merged over the
   global ones. The global `to` is ignored with `messageVersions`, as Brevo does.
 - `templateId`: the workspace template with that `externalId` (below). Its html and text
-  replace the request bodies; its subject and sender apply unless the request sets them.
-  An unknown id answers `400 invalid_parameter` (`Template ID N does not exist`). The
-  message keeps `templateRef { templateId, params }`.
-- Rendering (`core/templates/render.ts`, D126): subject, html and text, with or without a
-  template, go through a safe renderer. `{{ params.a.b }}` reads `params` (own properties of
-  plain objects, numeric indexes of arrays, nothing inherited); `{{ contact.EMAIL }}` is the
-  first `to` address of the message, other contact attributes render empty (Mailsink keeps
-  no contacts). Unknown variables render empty. Filters: `default: "x"`, `upper`, `lower`,
-  `safe`. Values are HTML-escaped in the html body unless `safe`; objects print as JSON.
-  Other tags (`{{ unsubscribe }}`, `{% if %}` blocks, expressions) are left verbatim.
+  replace the request bodies; its subject, sender and Reply-To apply unless the request sets
+  them, its tag is added to the request tags (D285). An unknown id answers
+  `400 invalid_parameter` (`Template ID N does not exist`), an inactive one
+  `400 invalid_parameter` (`Template ID N is not active`, D285). The message keeps
+  `templateRef { templateId, params }`.
+- Per-version `templateId` (#162, D289): a version may name another template only when the
+  request has a global `templateId` (else `400 invalid_parameter`,
+  `version_template_requires_global`); that version then takes the subject, sender,
+  Reply-To, tag and bodies of its own template. A version `htmlContent` or `textContent`
+  needs a global `htmlContent` or `textContent` (`version_content_requires_global`), as
+  send-transac-email documents.
+- Rendering: subject, html and text, with or without a template, go through the Brevo
+  Template Language (« Brevo Template Language » below, D126, D286), with `params` (global
+  merged with the version ones), `contact` (the test contact of the first `to` address,
+  D287, else `{ EMAIL }` only) and `time_now` (the send time in the workspace timezone).
 - Mapping: each tag string becomes the tag `{ name: 'tag', value }`; base64 attachments are
   stored, `url` attachments are never fetched and are listed in
   `metadata.brevo.attachmentUrls` with `scheduledAt` and `batchId`; header values are
@@ -668,7 +677,7 @@ absent`).
 | `unauthorized` | 401 | `unauthorized` |
 | `forbidden` | 403 | `permission_denied` |
 | `not_found` | 404 | `document_not_found` |
-| `conflict` | 409 | `duplicate_parameter` |
+| `conflict` | 409 | `duplicate_parameter`; deleting an active template: 405 `method_not_allowed` (D285) |
 | `idempotency_mismatch` | 400 | `duplicate_parameter` (D279) |
 | `payload_too_large` | 413 | `out_of_range` |
 | `rate_limited` | 429 | `too_many_requests` (Brevo documents the status, not the code) |
@@ -679,7 +688,101 @@ The official SDK only types `400` (`Brevo.BadRequestError`, and `404 Brevo.NotFo
 `DELETE /v3/smtp/blockedContacts/{email}`); every other status reaches the caller as a
 `BrevoError` with `statusCode` and this `body`. Contract tests:
 `apps/mailsink/src/http/dialects/brevo/sdk.contract.test.ts` and
-`sdk-read.contract.test.ts` (read routes).
+`sdk-read.contract.test.ts` (read routes), `sdk-templates.contract.test.ts` (template routes,
+per-version `templateId`, template language). A domain error may carry `details.brevo`
+(`code`, extra fields such as `unexistingEmails`): the Brevo body takes them as they are.
+
+### Brevo Template Language (`core/templates/render.ts`, `core/templates/language/`, D286)
+
+Checked against help.brevo.com on 29/11/2026 (« [Manual] Personalize your messages with
+dynamic content », « [Manual] Show or hide content using if statements », « [Manual] Repeat a
+block of items in your emails using for loops », « Modify the output of a variable using
+filters »). Brevo's language is Pongo2 (Django templates in Go); Mailsink parses it into a
+tree and renders it without evaluating any code.
+
+- Outputs `{{ expr }}`: dotted variables (`params.items.0.name`), string, number, boolean
+  (`true`/`True`) and `nil` literals, list literals, `not`, `and`/`or` (`&&`, `||`),
+  `==`, `!=`, `<`, `>`, `<=`, `>=`, `in`, `not in`, `+ - * / %`, parentheses, filter chains
+  `|name:arg`. Variables read own properties of plain objects and array indexes only.
+  Unknown variables render empty; `{{ mirror }}`, `{{ unsubscribe }}`,
+  `{{ update_profile }}` and `{{ doubleoptin }}` stay verbatim (no such page here). Booleans
+  print `True`/`False` (Go), lists and maps as JSON (D126), times Go style
+  (`2025-03-11 15:10:20.823 +0100 CET`).
+- Tags: `if`/`elif`/`else`, `for x in …` (and `for k, v in map`) with `reversed`, `sorted`,
+  `limit:N`, `{% else %}`/`{% empty %}` and `forloop.Counter`, `Counter0`, `Revcounter`,
+  `Revcounter0`, `First`, `Last`, `Parentloop`; `set`, `with`, `autoescape on|off`,
+  `verbatim`, `comment` and `{# … #}`, `filter`, `spaceless`, `firstof`, `cycle`,
+  `ifchanged`, `now "layout"`, `templatetag`.
+- Filters: every Pongo2 filter Brevo lists (`escape`, `safe`, `escapejs`, `add`, `addslashes`,
+  `capfirst`, `center`, `cut`, `date`, `default`, `default_if_none`, `divisibleby`, `first`,
+  `floatformat`, `get_digit`, `iriencode`, `join`, `last`, `length`, `length_is`,
+  `linebreaks`, `linebreaksbr`, `linenumbers`, `ljust`, `lower`, `make_list`,
+  `phone2numeric`, `pluralize`, `random`, `removetags`, `rjust`, `slice`, `stringformat`,
+  `striptags`, `time`, `title`, `truncatechars`, `truncatechars_html`, `truncatewords`,
+  `truncatewords_html`, `upper`, `urlencode`, `urlize`, `urlizetrunc`, `wordcount`,
+  `wordwrap`, `yesno`), Brevo's `integer`, `float`, `lang_format`, `time_parse`,
+  `time_parse_rfc3339`, `date_i18n` (en, fr, it, es, de, pt), `time_add_date`,
+  `time_add_duration`, `time_in_location`, `time_unix`, `time_unix_nano`,
+  `base64_encode`/`base64_decode` (`std`, `raw_std`, `url`, `raw_url`) and the `hash_*`
+  filters. Dates use Go reference layouts (`Monday, Jan 2, 2006`). Not emulated: `aes_*`
+  (undocumented output format) and data feeds (`feed.*` renders empty).
+- Escaping: html bodies escape inserted values unless `safe`, `escape` (or another html
+  filter) marked them or `{% autoescape off %}` is open; subject and text are not escaped.
+- Never refused: an output tag that does not parse, an unknown tag or filter, a block
+  without its end tag, or a filter that cannot apply (a `date` on a string) is printed
+  verbatim and rendering goes on. A render past 1 000 000 steps or 10 000 000 characters
+  returns the source unchanged.
+
+### Brevo template routes (`brevo-templates.ts`, #170, D285, D288)
+
+Checked against developers.brevo.com and `@getbrevo/brevo` 6.2 on 29/11/2026
+(`getSmtpTemplates`, `createSmtpTemplate`, `getSmtpTemplate`, `updateSmtpTemplate`,
+`deleteSmtpTemplate`, `sendTestTemplate`, `postPreviewSmtpEmailTemplates`). Same auth, kind
+check, rate limit, chaos, headers and 400 errors as the send route. They read and write the
+templates table of the Admin API below (D128): `id` is the `externalId`.
+
+```ts
+export const BrevoListTemplatesQuery = z.object({ templateStatus: 'true' | 'false',
+  limit: z.coerce.number().int().min(0).max(1000).default(50),
+  offset: z.coerce.number().int().min(0).default(0), sort: z.enum(['asc','desc']).default('desc'),
+  editorType: z.enum(['richTextEditor']).optional() })   // accepted, filters nothing
+export const BrevoCreateTemplateRequest = z.object({ templateName, subject,
+  sender: { email, name? },                  // sender.id: 400 sender_id_unsupported
+  htmlContent: z.string() /* > 10 characters: html_too_short */, htmlUrl /* refused */,
+  attachmentUrl /* accepted, not applied */, isActive, replyTo: Email, tag, toField })
+  // html_content_required (no htmlContent), html_url_unsupported
+export const BrevoUpdateTemplateRequest = /* same fields, all optional */
+export const BrevoTemplateOverview = z.object({ id, name, subject, isActive, testSent,
+  sender: { name?, email? }, replyTo, toField, tag, htmlContent, createdAt, modifiedAt,
+  doiTemplate /* single reads */, customTemplateId /* when set */ })
+export const BrevoSendTestRequest = z.object({ emailTo: z.array(Email).max(50).optional() })
+export const BrevoPreviewRequest = z.object({ templateId, email: Email.optional(),
+  params: z.record(z.string(), z.unknown()).optional() })   // email_or_params_required
+export const BrevoPreviewResponse = z.object({ fromEmail?, fromName?, html?, subject? })
+```
+
+- `GET /v3/smtp/templates`: offset pages by creation (newest first unless `sort=asc`),
+  `templateStatus` keeps the active (`true`) or inactive (`false`) ones; `count` is the
+  filtered total. Strings Brevo requires (`replyTo`, `toField`, `tag`, `htmlContent`) are
+  empty when unset.
+- `POST /v3/smtp/templates`: 201 `{ id }`, the next free id of the workspace; the template
+  is **inactive** unless `isActive: true`, as at Brevo. It has no text body.
+- `GET /v3/smtp/templates/{templateId}`: by numeric id or `customTemplateId` (a letter, then
+  letters, digits, `-`, `_`, at most 64; set through the Admin API); `doiTemplate` is true
+  when the html holds `{{ doubleoptin }}`. Unknown: 404 `document_not_found`
+  (`Template ID not found`).
+- `PUT /v3/smtp/templates/{templateId}`: 204, only the given fields change.
+- `DELETE /v3/smtp/templates/{templateId}`: numeric id only; 204 for an inactive template,
+  **405 `method_not_allowed`** for an active one, 404 when unknown.
+- `POST /v3/smtp/templates/{templateId}/sendTest` (D288): one message per `emailTo` address
+  through the send pipeline (the template rendered with the contact's attributes, inactive
+  templates included, `testSent` set). Each address must be a test contact of the workspace
+  (below), else 400 `invalid_parameter` « Test email could not be sent to the following email
+  addresses » with `unexistingEmails`; an empty `emailTo` sends to every test contact (at
+  most 50), none at all is the same 400 with an empty list. 204.
+- `POST /v3/smtp/template/preview` (D288): `{ fromEmail, fromName, subject, html }` of the
+  template rendered with `params` and the attributes of the test contact `email` (400
+  `Contact email not found` when it is not one). No `previewText` nor `usedFeedNames`.
 
 ### Brevo read routes (`brevo-read.ts`, #149, D275, D276)
 
@@ -735,6 +838,7 @@ export const BrevoBlockedContactsResponse = z.object({ count: z.number().int(),
 ## Brevo templates (`templates.ts`, Admin API)
 
 ```ts
+export const CustomTemplateId = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/)
 export const TemplateExternalId = z.coerce.number().int().positive().max(2_147_483_647)
 export const TemplateInput = z.object({
   externalId: TemplateExternalId.optional(),        // next free id of the workspace if absent
@@ -742,12 +846,17 @@ export const TemplateInput = z.object({
   html: z.string().max(1_000_000).nullable().optional(),
   text: z.string().max(1_000_000).nullable().optional(),
   sender: Address.nullable().optional(),            // default sender of the template
+  customTemplateId: CustomTemplateId.nullable().optional(), // unique in the workspace
+  replyTo: Email.nullable().optional(), tag: z.string().max(256).nullable().optional(),
+  toField: z.string().max(998).nullable().optional(),       // stored, not applied
+  isActive: z.boolean().default(true),               // #170, D285
 }).refine((t) => Boolean(t.html || t.text), issue('html_or_text_required', …, ['html']))
 export const TemplatePatch = /* same fields but externalId, all optional; at least one
                                  (empty_patch) */
 export const TemplateView = z.object({ id: TemplateId, externalId: z.number().int(),
   name: z.string(), subject: z.string(), html: z.string().nullable(),
-  text: z.string().nullable(), sender: AddressOut.nullable(),
+  text: z.string().nullable(), sender: AddressOut.nullable(), isActive: z.boolean(),
+  customTemplateId, replyTo, tag, toField: z.string().nullable(), testSent: z.boolean(),
   createdAt: IsoDateTime, updatedAt: IsoDateTime })
 export const ListTemplatesQuery = z.object({ cursor: TemplateExternalId.optional(),
   limit: PageLimit })
@@ -769,7 +878,39 @@ D128):
   typically the content of a JSON file kept next to the test suite. They are inserted in the
   workspace transaction (explicit ids first, the others numbered after them in order); two
   entries with the same `externalId` answer 409 and nothing is created.
-- The web UI screen comes with Phase 4.
+- A taken `customTemplateId` answers 409 `conflict`. Admin and seeded templates are active
+  unless `isActive: false`; an inactive template refuses Brevo sends (D285).
+- The web UI (settings, « Brevo templates ») edits the same fields, `isActive` as a switch.
+
+## Test contacts (`test-contacts.ts`, Admin API, #171, D287)
+
+```ts
+export const TestContactAttributes = z.record(
+  z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,99}$/), z.unknown())
+  // reserved_attribute (EMAIL), attributes_too_large (100 000 bytes of JSON)
+export const TestContactInput = z.object({ email: Email, attributes: TestContactAttributes.default({}) })
+export const TestContactPatch = z.object({ attributes: TestContactAttributes })  // replaced
+export const TestContactView = z.object({ id: TestContactId /* ctc_… */, email: z.string(),
+  attributes: z.record(z.string(), z.unknown()), createdAt: IsoDateTime, updatedAt: IsoDateTime })
+export const ListTestContactsQuery = z.object({ cursor: z.string().optional(), limit: PageLimit })
+export const TestContactSeed = z.array(TestContactInput).max(500)  // CreateWorkspaceRequest.testContacts
+```
+
+The `contact.*` variables of the Brevo Template Language come from these contacts (owner
+decision 24/11, #159): when the first `to` address of a message is a test contact,
+`{{ contact.FIRSTNAME }}` reads its attribute; `{{ contact.EMAIL }}` is always the address.
+They are also the test list of Brevo `sendTest` and the contacts of
+`POST /v3/smtp/template/preview`.
+
+- `GET /admin/workspaces/:id/test-contacts?cursor=&limit=`: ascending email, `nextCursor`
+  = the email of the last row.
+- `POST /admin/workspaces/:id/test-contacts`: 201; an existing address is 409 `conflict`.
+- `GET`, `PATCH` (attributes replaced), `DELETE /admin/workspaces/:id/test-contacts/:email`
+  (URL-encoded, any case): 200, 200, 204; unknown: 404.
+- Seed: `POST /admin/workspaces` accepts `testContacts` (at most 500, each address once,
+  else 422 `duplicate_test_contact`), inserted in the workspace transaction.
+- SDK: `mailsink.admin.testContacts.list|create|get|update|delete`. Web UI: settings,
+  « Brevo templates », block « Test contacts » (attributes edited as JSON).
 
 ## SMTP mapping (`dialects/smtp.ts`)
 

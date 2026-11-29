@@ -65,6 +65,32 @@ describe('BrevoSendRequest', () => {
   })
 })
 
+describe('BrevoSendRequest: messageVersions rules (#162)', () => {
+  const versions = (patch: Record<string, unknown>) => [{ to: [{ email: 'a@x.io' }], ...patch }]
+
+  it('takes a per-version templateId only with a global one', () => {
+    const { htmlContent: _, ...noContent } = base
+    expect(
+      codes({ ...noContent, templateId: 1, messageVersions: versions({ templateId: 2 }) }),
+    ).toEqual([])
+    expect(codes({ ...base, to: undefined, messageVersions: versions({ templateId: 2 }) })).toEqual(
+      ['version_template_requires_global'],
+    )
+  })
+
+  it('takes per-version content only when a global htmlContent or textContent exists', () => {
+    expect(codes({ ...base, messageVersions: versions({ textContent: 'x' }) })).toEqual([])
+    const { htmlContent: _, ...noContent } = base
+    expect(
+      codes({
+        ...noContent,
+        templateId: 1,
+        messageVersions: versions({ htmlContent: '<p>x</p>' }),
+      }),
+    ).toEqual(['version_content_requires_global'])
+  })
+})
+
 describe('BrevoSendResponse', () => {
   it('is a messageId or a list of messageIds', () => {
     expect(BrevoSendResponse.safeParse({ messageId: '<a@b>' }).success).toBe(true)

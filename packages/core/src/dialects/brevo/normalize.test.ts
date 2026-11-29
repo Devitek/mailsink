@@ -14,6 +14,11 @@ const request = (patch: Partial<BrevoSendRequestInput> = {}) =>
     ...patch,
   })
 
+const none = { templates: new Map<number, Template>() }
+const withTemplates = (...list: Template[]) => ({
+  templates: new Map(list.map((t) => [t.externalId, t])),
+})
+
 const template = (patch: Partial<Template> = {}): Template => ({
   id: 'tpl_1',
   workspaceId: 'ws_1',
@@ -23,6 +28,12 @@ const template = (patch: Partial<Template> = {}): Template => ({
   html: '<h1>{{ params.name }}</h1>',
   text: 'Welcome {{ params.name }}',
   sender: { email: 'tpl@example.com', name: 'Template' },
+  isActive: true,
+  customId: null,
+  replyTo: null,
+  tag: null,
+  toField: null,
+  testSent: false,
   createdAt: new Date(),
   updatedAt: new Date(),
   ...patch,
@@ -30,7 +41,7 @@ const template = (patch: Partial<Template> = {}): Template => ({
 
 describe('fromBrevoRequest', () => {
   it('maps inline content and renders params (html escaped)', () => {
-    const [email] = fromBrevoRequest(request(), null)
+    const [email] = fromBrevoRequest(request(), none)
     expect(email).toMatchObject({
       from: { email: 'app@example.com', name: 'App' },
       to: [{ email: 'jane@x.io', name: 'Jane' }],
@@ -43,7 +54,7 @@ describe('fromBrevoRequest', () => {
 
   it('uses the template subject, sender and bodies, and records the template ref', () => {
     const req = request({ sender: undefined, subject: undefined, templateId: 7 })
-    const [email] = fromBrevoRequest(req, template())
+    const [email] = fromBrevoRequest(req, withTemplates(template()))
     expect(email).toMatchObject({
       from: { email: 'tpl@example.com', name: 'Template' },
       subject: 'Welcome Jane & co',
@@ -54,7 +65,7 @@ describe('fromBrevoRequest', () => {
   })
 
   it('lets the request override the template subject and sender', () => {
-    const [email] = fromBrevoRequest(request({ templateId: 7 }), template())
+    const [email] = fromBrevoRequest(request({ templateId: 7 }), withTemplates(template()))
     expect(email?.subject).toBe('Hi Jane & co')
     expect(email?.from.email).toBe('app@example.com')
   })
@@ -62,7 +73,7 @@ describe('fromBrevoRequest', () => {
   it('refuses a template without sender when the request has none', () => {
     const req = request({ sender: undefined, templateId: 7 })
     try {
-      fromBrevoRequest(req, template({ sender: null }))
+      fromBrevoRequest(req, withTemplates(template({ sender: null })))
       expect.unreachable()
     } catch (error) {
       expect(isDomainError(error) && error.status).toBe(400)
@@ -82,7 +93,7 @@ describe('fromBrevoRequest', () => {
           },
         ],
       }),
-      null,
+      none,
     )
     expect(emails.map((e) => [e.to[0]?.email, e.subject, e.cc.length, e.bcc.length])).toEqual([
       ['a@x.io', 'Hi A', 1, 0],
@@ -101,7 +112,7 @@ describe('fromBrevoRequest', () => {
           { url: 'https://x.io/b.pdf' },
         ],
       }),
-      null,
+      none,
     )
     expect(email?.tags).toEqual([{ name: 'tag', value: 'welcome' }])
     expect(email?.attachments).toHaveLength(1)
@@ -112,5 +123,50 @@ describe('fromBrevoRequest', () => {
         attachmentUrls: [{ url: 'https://x.io/b.pdf', name: null }],
       },
     })
+  })
+
+  it('uses the template of each version and its Reply-To and tag (#162)', () => {
+    const emails = fromBrevoRequest(
+      request({
+        sender: undefined,
+        subject: undefined,
+        htmlContent: undefined,
+        templateId: 7,
+        tags: ['base'],
+        messageVersions: [
+          { to: [{ email: 'a@x.io' }] },
+          { to: [{ email: 'b@x.io' }], templateId: 8 },
+        ],
+      }),
+      withTemplates(
+        template(),
+        template({
+          externalId: 8,
+          subject: 'Other {{ contact.FIRSTNAME }}',
+          html: null,
+          text: 'Body {{ contact.EMAIL }}',
+          replyTo: 'help@example.com',
+          tag: 'other',
+        }),
+      ),
+    )
+    expect(emails.map((e) => [e.subject, e.templateRef?.templateId])).toEqual([
+      ['Welcome Jane & co', 7],
+      ['Other ', 8],
+    ])
+    expect(emails[1]?.replyTo).toEqual([{ email: 'help@example.com' }])
+    expect(emails[1]?.tags.map((t) => t.value)).toEqual(['base', 'other'])
+    expect(emails[1]?.text).toBe('Body b@x.io')
+  })
+
+  it('reads contact attributes of the first recipient from the test contacts', () => {
+    const [email] = fromBrevoRequest(
+      request({ subject: 'Hi {{ contact.FIRSTNAME|default:"there" }}' }),
+      {
+        ...none,
+        contacts: new Map([['jane@x.io', { FIRSTNAME: 'Jane', EMAIL: 'jane@x.io' }]]),
+      },
+    )
+    expect(email?.subject).toBe('Hi Jane')
   })
 })

@@ -65,6 +65,23 @@ describeDb('SDK admin', (ctx) => {
     expect((await templates.list(h.workspaceId)).data).toEqual([])
   })
 
+  it('manages test contacts (#171)', async () => {
+    const { testContacts } = h.admin.admin
+    const created = await testContacts.create(h.workspaceId, {
+      email: 'Jane@Acme.test',
+      attributes: { FIRSTNAME: 'Jane' },
+    })
+    expect(created).toMatchObject({ email: 'jane@acme.test', attributes: { FIRSTNAME: 'Jane' } })
+    const patched = await testContacts.update(h.workspaceId, 'jane@acme.test', {
+      attributes: { FIRSTNAME: 'Janet', VIP: true },
+    })
+    expect(patched.attributes).toEqual({ FIRSTNAME: 'Janet', VIP: true })
+    expect((await testContacts.get(h.workspaceId, 'JANE@acme.test')).email).toBe('jane@acme.test')
+    expect((await testContacts.list(h.workspaceId)).data).toHaveLength(1)
+    await testContacts.delete(h.workspaceId, 'jane@acme.test')
+    expect((await testContacts.list(h.workspaceId)).data).toEqual([])
+  })
+
   it('reads the admin API log and works with the admin key plus a workspace', async () => {
     const page = await h.admin.admin.logs.list()
     expect(Array.isArray(page.data)).toBe(true)

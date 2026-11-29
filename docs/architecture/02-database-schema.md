@@ -49,6 +49,7 @@ erDiagram
   workspaces ||--o{ overrides : has
   connections ||--o{ overrides : scopes
   workspaces ||--o{ templates : has
+  workspaces ||--o{ test_contacts : has
   workspaces ||--o{ messages : has
   connections ||--o{ messages : "sent via"
   messages ||--o{ message_recipients : has
@@ -233,10 +234,41 @@ export const templates = pgTable('templates', {
   html: text('html'),
   text: text('text'),
   sender: jsonb('sender').$type<Address>(),                      // contracts Address
+  isActive: boolean('is_active').notNull().default(true),        // migration 0005, D285
+  customId: text('custom_id'),                                   // Brevo customTemplateId
+  replyTo: text('reply_to'),
+  tag: text('tag'),
+  toField: text('to_field'),                                     // stored, not applied
+  testSent: boolean('test_sent').notNull().default(false),       // set by sendTest
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [uniqueIndex('templates_external_uq').on(t.workspaceId, t.externalId)])
+}, (t) => [
+  uniqueIndex('templates_external_uq').on(t.workspaceId, t.externalId),
+  uniqueIndex('templates_custom_uq').on(t.workspaceId, t.customId), // NULLs are distinct
+])
 ```
+
+Migration 0005 (#170, #171) adds the Brevo columns: existing templates stay active
+(`is_active` defaults to true), so sends that worked keep working; templates created by
+`POST /v3/smtp/templates` start inactive, as at Brevo (D285).
+
+## `schema/test-contacts.ts` (`contact.*` attributes, #171, D287)
+
+```ts
+export const testContacts = pgTable('test_contacts', {
+  id: text('id').primaryKey(),                                   // ctc_…
+  workspaceId: text('workspace_id').notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  email: text('email').notNull(),                                // lowercased
+  attributes: jsonb('attributes').$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('test_contacts_email_uq').on(t.workspaceId, t.email)])
+```
+
+One row per address of the workspace (migration 0005): the attributes the Brevo Template
+Language reads as `contact.*` when the address is the first recipient, and the test list of
+Brevo `sendTest`. The unique index also serves the lookups by address.
 
 ## `schema/blobs.ts` (D8)
 

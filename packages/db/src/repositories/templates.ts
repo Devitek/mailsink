@@ -1,11 +1,24 @@
-import { and, asc, eq, gt, max } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gt, max, type SQL } from 'drizzle-orm'
 import type { Executor } from '../client'
 import { templates } from '../schema/templates'
 
 export type Template = typeof templates.$inferSelect
 export type NewTemplate = typeof templates.$inferInsert
 export type TemplateChanges = Partial<
-  Pick<NewTemplate, 'name' | 'subject' | 'html' | 'text' | 'sender'>
+  Pick<
+    NewTemplate,
+    | 'name'
+    | 'subject'
+    | 'html'
+    | 'text'
+    | 'sender'
+    | 'isActive'
+    | 'customId'
+    | 'replyTo'
+    | 'tag'
+    | 'toField'
+    | 'testSent'
+  >
 >
 
 /** Inserts templates; a taken `(workspace_id, external_id)` fails with `templates_external_uq`. */
@@ -81,4 +94,47 @@ export async function deleteTemplate(
     .where(and(eq(templates.workspaceId, workspaceId), eq(templates.externalId, externalId)))
     .returning({ id: templates.id })
   return rows.length > 0
+}
+
+/** The template a Brevo `customTemplateId` designates in the workspace. */
+export async function findTemplateByCustomId(
+  db: Executor,
+  workspaceId: string,
+  customId: string,
+): Promise<Template | undefined> {
+  const [row] = await db
+    .select()
+    .from(templates)
+    .where(and(eq(templates.workspaceId, workspaceId), eq(templates.customId, customId)))
+  return row
+}
+
+export interface TemplateOffsetPage {
+  isActive?: boolean
+  sort: 'asc' | 'desc'
+  limit: number
+  offset: number
+}
+
+/** Brevo `GET /v3/smtp/templates`: one offset page by creation, and the filtered count. */
+export async function listTemplatePage(
+  db: Executor,
+  workspaceId: string,
+  page: TemplateOffsetPage,
+): Promise<{ rows: Template[]; count: number }> {
+  const where: SQL[] = [eq(templates.workspaceId, workspaceId)]
+  if (page.isActive !== undefined) where.push(eq(templates.isActive, page.isActive))
+  const order = page.sort === 'asc' ? asc : desc
+  const rows = await db
+    .select()
+    .from(templates)
+    .where(and(...where))
+    .orderBy(order(templates.createdAt), order(templates.externalId))
+    .limit(page.limit)
+    .offset(page.offset)
+  const [total] = await db
+    .select({ n: count() })
+    .from(templates)
+    .where(and(...where))
+  return { rows, count: total?.n ?? 0 }
 }
