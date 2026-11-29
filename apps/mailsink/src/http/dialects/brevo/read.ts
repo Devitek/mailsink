@@ -8,7 +8,7 @@ import { z } from 'zod'
 import { defineApi } from '../../handler'
 import { queryObject } from '../../validation'
 import { brevoErrorBody } from './errors'
-import { BREVO_EXTENSIONS, parseBrevoInput } from './route'
+import { BREVO_EXTENSIONS, decodedParam, parseBrevoInput } from './route'
 
 // Brevo read routes of a `brevo` connection (#149, D275, D276).
 
@@ -44,14 +44,6 @@ export const getBrevoBlockedContacts = defineApi({
     ),
 })
 
-const decoded = (value: string | undefined) => {
-  try {
-    return decodeURIComponent(value ?? '')
-  } catch {
-    return value ?? ''
-  }
-}
-
 /** `DELETE /v3/smtp/blockedContacts/{email}`: 204, or 404 when the address is not listed. */
 export const deleteBrevoBlockedContact = defineApi({
   ...common,
@@ -59,7 +51,7 @@ export const deleteBrevoBlockedContact = defineApi({
   handler: async ({ runtime, auth, params }) => {
     const { email } = await parseBrevoInput(
       BrevoBlockedContactParams,
-      { email: decoded(params.email) },
+      { email: decodedParam(params.email) },
       'params',
     )
     await unblockBrevoContact(runtime.db.db, auth.workspace.id, email)

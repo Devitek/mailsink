@@ -27,6 +27,27 @@ export {
   type StoredBlob,
 } from './repositories/blobs'
 export {
+  addBlockedDomain,
+  type BlockedDomain,
+  deleteBlockedDomain,
+  findBlockedDomainEmails,
+  listBlockedDomains,
+} from './repositories/blocked-domains'
+export {
+  type ConnectionEventFact,
+  type ConnectionEventFilter,
+  type ConnectionEventRow,
+  type ConnectionEventScope,
+  listConnectionEventFacts,
+  listConnectionEvents,
+} from './repositories/brevo-events'
+export {
+  type ConnectionCopyContent,
+  type ConnectionLogFilter,
+  deleteConnectionLogs,
+  findConnectionCopy,
+} from './repositories/brevo-log'
+export {
   type ConnectionCopyFilter,
   type ConnectionCopyRow,
   listConnectionCopies,
@@ -163,7 +184,9 @@ export { purgeExpiredWebhookDeliveries } from './repositories/retention-webhooks
 export {
   addSuppressions,
   countSuppressions,
+  deleteHardBounces,
   deleteSuppressions,
+  type HardBounceFilter,
   type ListedSuppression,
   type ListSuppressionsOptions,
   listSuppressions,

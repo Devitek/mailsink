@@ -42,10 +42,18 @@ export {
 export { hashApiKey, secretsEqual } from './crypto'
 export { demoMessages } from './demo/catalog'
 export { seedDemoMessages } from './demo/seed'
+export { getBrevoEmailContent } from './dialects/brevo/content'
 export {
   BREVO_IDEMPOTENCY_TTL_MS,
   readBrevoIdempotencyKey,
 } from './dialects/brevo/idempotency'
+export {
+  blockBrevoDomain,
+  deleteBrevoHardbounces,
+  deleteBrevoLog,
+  listBrevoBlockedDomains,
+  unblockBrevoDomain,
+} from './dialects/brevo/manage'
 export {
   BREVO_TAG_NAME,
   brevoFieldError,
@@ -58,6 +66,11 @@ export {
   unblockBrevoContact,
 } from './dialects/brevo/read'
 export { type BrevoSendOptions, sendBrevoEmail } from './dialects/brevo/send'
+export {
+  brevoAggregatedReport,
+  brevoSmtpReports,
+  listBrevoEvents,
+} from './dialects/brevo/statistics'
 export {
   BREVO_TEST_LIST_MAX,
   previewBrevoTemplate,

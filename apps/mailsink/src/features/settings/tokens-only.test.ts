@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 // Definition of Done for the settings screens (#43): design tokens only. Sizes may be in
 // pixels; colours, fonts and radii come from the --ms-* tokens (same rules as @mailsink/ui).
-const folders = ['settings', 'webhooks', 'templates', 'mcp-config']
+const folders = ['settings', 'webhooks', 'templates', 'mcp-config', 'suppressions']
 const sources = folders.flatMap((folder) => {
   const dir = new URL(`../${folder}/`, import.meta.url)
   return readdirSync(dir)

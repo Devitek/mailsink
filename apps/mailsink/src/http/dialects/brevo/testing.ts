@@ -1,8 +1,21 @@
 // Test-only helpers of the Brevo dialect (imported by *.test.ts files only).
 import { postWorkspace } from '../../admin/workspaces'
 import { ADMIN_KEY, request } from '../../test-fixtures'
+import {
+  deleteBrevoBlockedDomain,
+  deleteBrevoLogRoute,
+  getBrevoBlockedDomains,
+  postBrevoBlockedDomain,
+  postBrevoDeleteHardbounces,
+} from './manage'
 import { deleteBrevoBlockedContact, getBrevoBlockedContacts, getBrevoEmails } from './read'
 import { postBrevoEmail } from './send'
+import {
+  getBrevoAggregatedReport,
+  getBrevoEmailContentRoute,
+  getBrevoEventReport,
+  getBrevoSmtpReport,
+} from './statistics'
 import {
   deleteBrevoTemplateById,
   getBrevoTemplateById,
@@ -44,6 +57,37 @@ export async function provisionBrevo(extra: Record<string, unknown> = {}) {
   }
 }
 
+type Handler = (input: { request: Request; params?: Record<string, string> }) => Promise<Response>
+
+/** Routes of #169 and #172 without a path parameter. */
+const FIXED_ROUTES: Record<string, Handler> = {
+  'GET /v3/smtp/statistics/events': getBrevoEventReport,
+  'GET /v3/smtp/statistics/reports': getBrevoSmtpReport,
+  'GET /v3/smtp/statistics/aggregatedReport': getBrevoAggregatedReport,
+  'GET /v3/smtp/blockedDomains': getBrevoBlockedDomains,
+  'POST /v3/smtp/blockedDomains': postBrevoBlockedDomain,
+  'POST /v3/smtp/deleteHardbounces': postBrevoDeleteHardbounces,
+}
+
+/** Routes of #169 and #172 with one path parameter. */
+const PARAM_ROUTES: { pattern: RegExp; name: string; handler: Handler }[] = [
+  {
+    pattern: /^GET \/v3\/smtp\/emails\/([^/]+)$/,
+    name: 'uuid',
+    handler: getBrevoEmailContentRoute,
+  },
+  {
+    pattern: /^DELETE \/v3\/smtp\/blockedDomains\/([^/]+)$/,
+    name: 'domain',
+    handler: deleteBrevoBlockedDomain,
+  },
+  {
+    pattern: /^DELETE \/v3\/smtp\/log\/([^/]+)$/,
+    name: 'identifier',
+    handler: deleteBrevoLogRoute,
+  },
+]
+
 /** The official SDK's base URL in tests: its fetch is routed by `brevoFetch`. */
 export const BREVO_TEST_BASE_URL = 'http://mailsink.test/v3'
 
@@ -55,6 +99,13 @@ export const brevoFetch: typeof fetch = async (input, init) => {
   if (route === 'POST /v3/smtp/email') return postBrevoEmail({ request: req })
   if (route === 'GET /v3/smtp/emails') return getBrevoEmails({ request: req })
   if (route === 'GET /v3/smtp/blockedContacts') return getBrevoBlockedContacts({ request: req })
+  const fixed = FIXED_ROUTES[route]
+  if (fixed) return fixed({ request: req })
+  const param = PARAM_ROUTES.map((r) => ({ ...r, match: r.pattern.exec(route) })).find(
+    (r) => r.match,
+  )
+  if (param)
+    return param.handler({ request: req, params: { [param.name]: param.match?.[1] ?? '' } })
   if (route === 'GET /v3/smtp/templates') return getBrevoTemplates({ request: req })
   if (route === 'POST /v3/smtp/templates') return postBrevoTemplate({ request: req })
   if (route === 'POST /v3/smtp/template/preview') return postBrevoTemplatePreview({ request: req })

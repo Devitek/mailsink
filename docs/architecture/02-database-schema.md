@@ -58,6 +58,7 @@ erDiagram
   attachments }o--|| blobs : stores
   messages }o--o| blobs : "raw EML"
   workspaces ||--o{ suppressions : has
+  workspaces ||--o{ blocked_domains : has
   workspaces ||--o{ webhook_endpoints : has
   connections ||--o{ webhook_endpoints : scopes
   webhook_endpoints ||--o{ webhook_deliveries : has
@@ -404,6 +405,16 @@ export const suppressions = pgTable('suppressions', {
   messageId: text('message_id').references(() => messages.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [uniqueIndex('suppressions_ws_email_uq').on(t.workspaceId, t.email)])
+
+// schema/blocked-domains.ts (#172, D307, migration 0008): Brevo blocked domains; ingestion
+// stores a recipient of a listed domain `suppressed`, like an address of the list above.
+export const blockedDomains = pgTable('blocked_domains', {
+  id: text('id').primaryKey(),                                   // bdm_…
+  workspaceId: text('workspace_id').notNull()
+    .references(() => workspaces.id, { onDelete: 'cascade' }),
+  domain: text('domain').notNull(),                              // lower-cased
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex('blocked_domains_ws_domain_uq').on(t.workspaceId, t.domain)])
 ```
 
 ## `schema/webhooks.ts`
@@ -504,6 +515,7 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   `email.unsubscribed` (plain `ADD VALUE`: the migration writes none of them); sets the
   `workspaces.timezone` default to Europe/Paris and moves the rows still holding the old
   `UTC` default, which no surface could change before (D290).
+- Migration 0008 (#172): creates `blocked_domains` (D307), no data written.
 - `webhook_attempts.created_at` is written with the attempt clock, so the Resend
   auto-disable (D294) reads the failing period from the attempts of the endpoint.
 - A delivery row is inserted with its serialized `body` in the same transaction as its

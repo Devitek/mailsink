@@ -37,6 +37,8 @@ import { Route as CaptureWebhooksDeliveriesRouteImport } from './routes/capture.
 import { Route as CaptureWebhooksPreviewRouteImport } from './routes/capture.webhooks.preview'
 import { Route as V1EmailsBatchRouteImport } from './routes/v1.emails.batch'
 import { Route as V3SmtpBlockedContactsRouteImport } from './routes/v3.smtp.blockedContacts'
+import { Route as V3SmtpBlockedDomainsRouteImport } from './routes/v3.smtp.blockedDomains'
+import { Route as V3SmtpDeleteHardbouncesRouteImport } from './routes/v3.smtp.deleteHardbounces'
 import { Route as V3SmtpEmailRouteImport } from './routes/v3.smtp.email'
 import { Route as V3SmtpEmailsRouteImport } from './routes/v3.smtp.emails'
 import { Route as V3SmtpTemplatesRouteImport } from './routes/v3.smtp.templates'
@@ -56,6 +58,12 @@ import { Route as CaptureMessagesIdRawRouteImport } from './routes/capture.messa
 import { Route as CaptureWebhooksIdChar91testChar93RouteImport } from './routes/capture.webhooks.$id.[test]'
 import { Route as CaptureWebhooksDeliveriesIdRouteImport } from './routes/capture.webhooks.deliveries.$id'
 import { Route as V3SmtpBlockedContactsEmailRouteImport } from './routes/v3.smtp.blockedContacts.$email'
+import { Route as V3SmtpBlockedDomainsDomainRouteImport } from './routes/v3.smtp.blockedDomains.$domain'
+import { Route as V3SmtpEmailsUuidRouteImport } from './routes/v3.smtp.emails.$uuid'
+import { Route as V3SmtpLogIdentifierRouteImport } from './routes/v3.smtp.log.$identifier'
+import { Route as V3SmtpStatisticsAggregatedReportRouteImport } from './routes/v3.smtp.statistics.aggregatedReport'
+import { Route as V3SmtpStatisticsEventsRouteImport } from './routes/v3.smtp.statistics.events'
+import { Route as V3SmtpStatisticsReportsRouteImport } from './routes/v3.smtp.statistics.reports'
 import { Route as V3SmtpTemplatePreviewRouteImport } from './routes/v3.smtp.template.preview'
 import { Route as V3SmtpTemplatesTemplateIdRouteImport } from './routes/v3.smtp.templates.$templateId'
 import { Route as WWorkspaceSlugMStreamRouteImport } from './routes/w.$workspaceSlug.m.stream'
@@ -212,6 +220,16 @@ const V3SmtpBlockedContactsRoute = V3SmtpBlockedContactsRouteImport.update({
   path: '/v3/smtp/blockedContacts',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V3SmtpBlockedDomainsRoute = V3SmtpBlockedDomainsRouteImport.update({
+  id: '/v3/smtp/blockedDomains',
+  path: '/v3/smtp/blockedDomains',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V3SmtpDeleteHardbouncesRoute = V3SmtpDeleteHardbouncesRouteImport.update({
+  id: '/v3/smtp/deleteHardbounces',
+  path: '/v3/smtp/deleteHardbounces',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V3SmtpEmailRoute = V3SmtpEmailRouteImport.update({
   id: '/v3/smtp/email',
   path: '/v3/smtp/email',
@@ -315,6 +333,38 @@ const V3SmtpBlockedContactsEmailRoute =
     path: '/$email',
     getParentRoute: () => V3SmtpBlockedContactsRoute,
   } as any)
+const V3SmtpBlockedDomainsDomainRoute =
+  V3SmtpBlockedDomainsDomainRouteImport.update({
+    id: '/$domain',
+    path: '/$domain',
+    getParentRoute: () => V3SmtpBlockedDomainsRoute,
+  } as any)
+const V3SmtpEmailsUuidRoute = V3SmtpEmailsUuidRouteImport.update({
+  id: '/$uuid',
+  path: '/$uuid',
+  getParentRoute: () => V3SmtpEmailsRoute,
+} as any)
+const V3SmtpLogIdentifierRoute = V3SmtpLogIdentifierRouteImport.update({
+  id: '/v3/smtp/log/$identifier',
+  path: '/v3/smtp/log/$identifier',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V3SmtpStatisticsAggregatedReportRoute =
+  V3SmtpStatisticsAggregatedReportRouteImport.update({
+    id: '/v3/smtp/statistics/aggregatedReport',
+    path: '/v3/smtp/statistics/aggregatedReport',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const V3SmtpStatisticsEventsRoute = V3SmtpStatisticsEventsRouteImport.update({
+  id: '/v3/smtp/statistics/events',
+  path: '/v3/smtp/statistics/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V3SmtpStatisticsReportsRoute = V3SmtpStatisticsReportsRouteImport.update({
+  id: '/v3/smtp/statistics/reports',
+  path: '/v3/smtp/statistics/reports',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const V3SmtpTemplatePreviewRoute = V3SmtpTemplatePreviewRouteImport.update({
   id: '/v3/smtp/template/preview',
   path: '/v3/smtp/template/preview',
@@ -427,8 +477,10 @@ export interface FileRoutesByFullPath {
   '/capture/webhooks/preview': typeof CaptureWebhooksPreviewRoute
   '/v1/emails/batch': typeof V1EmailsBatchRoute
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
+  '/v3/smtp/blockedDomains': typeof V3SmtpBlockedDomainsRouteWithChildren
+  '/v3/smtp/deleteHardbounces': typeof V3SmtpDeleteHardbouncesRoute
   '/v3/smtp/email': typeof V3SmtpEmailRoute
-  '/v3/smtp/emails': typeof V3SmtpEmailsRoute
+  '/v3/smtp/emails': typeof V3SmtpEmailsRouteWithChildren
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
@@ -446,6 +498,12 @@ export interface FileRoutesByFullPath {
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/blockedDomains/$domain': typeof V3SmtpBlockedDomainsDomainRoute
+  '/v3/smtp/emails/$uuid': typeof V3SmtpEmailsUuidRoute
+  '/v3/smtp/log/$identifier': typeof V3SmtpLogIdentifierRoute
+  '/v3/smtp/statistics/aggregatedReport': typeof V3SmtpStatisticsAggregatedReportRoute
+  '/v3/smtp/statistics/events': typeof V3SmtpStatisticsEventsRoute
+  '/v3/smtp/statistics/reports': typeof V3SmtpStatisticsReportsRoute
   '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
   '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
@@ -489,8 +547,10 @@ export interface FileRoutesByTo {
   '/capture/webhooks/preview': typeof CaptureWebhooksPreviewRoute
   '/v1/emails/batch': typeof V1EmailsBatchRoute
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
+  '/v3/smtp/blockedDomains': typeof V3SmtpBlockedDomainsRouteWithChildren
+  '/v3/smtp/deleteHardbounces': typeof V3SmtpDeleteHardbouncesRoute
   '/v3/smtp/email': typeof V3SmtpEmailRoute
-  '/v3/smtp/emails': typeof V3SmtpEmailsRoute
+  '/v3/smtp/emails': typeof V3SmtpEmailsRouteWithChildren
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
@@ -508,6 +568,12 @@ export interface FileRoutesByTo {
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/blockedDomains/$domain': typeof V3SmtpBlockedDomainsDomainRoute
+  '/v3/smtp/emails/$uuid': typeof V3SmtpEmailsUuidRoute
+  '/v3/smtp/log/$identifier': typeof V3SmtpLogIdentifierRoute
+  '/v3/smtp/statistics/aggregatedReport': typeof V3SmtpStatisticsAggregatedReportRoute
+  '/v3/smtp/statistics/events': typeof V3SmtpStatisticsEventsRoute
+  '/v3/smtp/statistics/reports': typeof V3SmtpStatisticsReportsRoute
   '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
   '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
@@ -553,8 +619,10 @@ export interface FileRoutesById {
   '/capture/webhooks/preview': typeof CaptureWebhooksPreviewRoute
   '/v1/emails/batch': typeof V1EmailsBatchRoute
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
+  '/v3/smtp/blockedDomains': typeof V3SmtpBlockedDomainsRouteWithChildren
+  '/v3/smtp/deleteHardbounces': typeof V3SmtpDeleteHardbouncesRoute
   '/v3/smtp/email': typeof V3SmtpEmailRoute
-  '/v3/smtp/emails': typeof V3SmtpEmailsRoute
+  '/v3/smtp/emails': typeof V3SmtpEmailsRouteWithChildren
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
@@ -572,6 +640,12 @@ export interface FileRoutesById {
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/blockedDomains/$domain': typeof V3SmtpBlockedDomainsDomainRoute
+  '/v3/smtp/emails/$uuid': typeof V3SmtpEmailsUuidRoute
+  '/v3/smtp/log/$identifier': typeof V3SmtpLogIdentifierRoute
+  '/v3/smtp/statistics/aggregatedReport': typeof V3SmtpStatisticsAggregatedReportRoute
+  '/v3/smtp/statistics/events': typeof V3SmtpStatisticsEventsRoute
+  '/v3/smtp/statistics/reports': typeof V3SmtpStatisticsReportsRoute
   '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
   '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
@@ -618,6 +692,8 @@ export interface FileRouteTypes {
     | '/capture/webhooks/preview'
     | '/v1/emails/batch'
     | '/v3/smtp/blockedContacts'
+    | '/v3/smtp/blockedDomains'
+    | '/v3/smtp/deleteHardbounces'
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
     | '/v3/smtp/templates'
@@ -637,6 +713,12 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/blockedDomains/$domain'
+    | '/v3/smtp/emails/$uuid'
+    | '/v3/smtp/log/$identifier'
+    | '/v3/smtp/statistics/aggregatedReport'
+    | '/v3/smtp/statistics/events'
+    | '/v3/smtp/statistics/reports'
     | '/v3/smtp/template/preview'
     | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
@@ -680,6 +762,8 @@ export interface FileRouteTypes {
     | '/capture/webhooks/preview'
     | '/v1/emails/batch'
     | '/v3/smtp/blockedContacts'
+    | '/v3/smtp/blockedDomains'
+    | '/v3/smtp/deleteHardbounces'
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
     | '/v3/smtp/templates'
@@ -699,6 +783,12 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/blockedDomains/$domain'
+    | '/v3/smtp/emails/$uuid'
+    | '/v3/smtp/log/$identifier'
+    | '/v3/smtp/statistics/aggregatedReport'
+    | '/v3/smtp/statistics/events'
+    | '/v3/smtp/statistics/reports'
     | '/v3/smtp/template/preview'
     | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
@@ -743,6 +833,8 @@ export interface FileRouteTypes {
     | '/capture/webhooks/preview'
     | '/v1/emails/batch'
     | '/v3/smtp/blockedContacts'
+    | '/v3/smtp/blockedDomains'
+    | '/v3/smtp/deleteHardbounces'
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
     | '/v3/smtp/templates'
@@ -762,6 +854,12 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/blockedDomains/$domain'
+    | '/v3/smtp/emails/$uuid'
+    | '/v3/smtp/log/$identifier'
+    | '/v3/smtp/statistics/aggregatedReport'
+    | '/v3/smtp/statistics/events'
+    | '/v3/smtp/statistics/reports'
     | '/v3/smtp/template/preview'
     | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
@@ -798,9 +896,15 @@ export interface RootRouteChildren {
   CaptureLogsApiRoute: typeof CaptureLogsApiRouteWithChildren
   CaptureLogsSmtpRoute: typeof CaptureLogsSmtpRouteWithChildren
   V3SmtpBlockedContactsRoute: typeof V3SmtpBlockedContactsRouteWithChildren
+  V3SmtpBlockedDomainsRoute: typeof V3SmtpBlockedDomainsRouteWithChildren
+  V3SmtpDeleteHardbouncesRoute: typeof V3SmtpDeleteHardbouncesRoute
   V3SmtpEmailRoute: typeof V3SmtpEmailRoute
-  V3SmtpEmailsRoute: typeof V3SmtpEmailsRoute
+  V3SmtpEmailsRoute: typeof V3SmtpEmailsRouteWithChildren
   V3SmtpTemplatesRoute: typeof V3SmtpTemplatesRouteWithChildren
+  V3SmtpLogIdentifierRoute: typeof V3SmtpLogIdentifierRoute
+  V3SmtpStatisticsAggregatedReportRoute: typeof V3SmtpStatisticsAggregatedReportRoute
+  V3SmtpStatisticsEventsRoute: typeof V3SmtpStatisticsEventsRoute
+  V3SmtpStatisticsReportsRoute: typeof V3SmtpStatisticsReportsRoute
   V3SmtpTemplatePreviewRoute: typeof V3SmtpTemplatePreviewRoute
 }
 
@@ -1002,6 +1106,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof V3SmtpBlockedContactsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v3/smtp/blockedDomains': {
+      id: '/v3/smtp/blockedDomains'
+      path: '/v3/smtp/blockedDomains'
+      fullPath: '/v3/smtp/blockedDomains'
+      preLoaderRoute: typeof V3SmtpBlockedDomainsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v3/smtp/deleteHardbounces': {
+      id: '/v3/smtp/deleteHardbounces'
+      path: '/v3/smtp/deleteHardbounces'
+      fullPath: '/v3/smtp/deleteHardbounces'
+      preLoaderRoute: typeof V3SmtpDeleteHardbouncesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/v3/smtp/email': {
       id: '/v3/smtp/email'
       path: '/v3/smtp/email'
@@ -1134,6 +1252,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/v3/smtp/blockedContacts/$email'
       preLoaderRoute: typeof V3SmtpBlockedContactsEmailRouteImport
       parentRoute: typeof V3SmtpBlockedContactsRoute
+    }
+    '/v3/smtp/blockedDomains/$domain': {
+      id: '/v3/smtp/blockedDomains/$domain'
+      path: '/$domain'
+      fullPath: '/v3/smtp/blockedDomains/$domain'
+      preLoaderRoute: typeof V3SmtpBlockedDomainsDomainRouteImport
+      parentRoute: typeof V3SmtpBlockedDomainsRoute
+    }
+    '/v3/smtp/emails/$uuid': {
+      id: '/v3/smtp/emails/$uuid'
+      path: '/$uuid'
+      fullPath: '/v3/smtp/emails/$uuid'
+      preLoaderRoute: typeof V3SmtpEmailsUuidRouteImport
+      parentRoute: typeof V3SmtpEmailsRoute
+    }
+    '/v3/smtp/log/$identifier': {
+      id: '/v3/smtp/log/$identifier'
+      path: '/v3/smtp/log/$identifier'
+      fullPath: '/v3/smtp/log/$identifier'
+      preLoaderRoute: typeof V3SmtpLogIdentifierRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v3/smtp/statistics/aggregatedReport': {
+      id: '/v3/smtp/statistics/aggregatedReport'
+      path: '/v3/smtp/statistics/aggregatedReport'
+      fullPath: '/v3/smtp/statistics/aggregatedReport'
+      preLoaderRoute: typeof V3SmtpStatisticsAggregatedReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v3/smtp/statistics/events': {
+      id: '/v3/smtp/statistics/events'
+      path: '/v3/smtp/statistics/events'
+      fullPath: '/v3/smtp/statistics/events'
+      preLoaderRoute: typeof V3SmtpStatisticsEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v3/smtp/statistics/reports': {
+      id: '/v3/smtp/statistics/reports'
+      path: '/v3/smtp/statistics/reports'
+      fullPath: '/v3/smtp/statistics/reports'
+      preLoaderRoute: typeof V3SmtpStatisticsReportsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/v3/smtp/template/preview': {
       id: '/v3/smtp/template/preview'
@@ -1528,6 +1688,29 @@ const V3SmtpBlockedContactsRouteWithChildren =
     V3SmtpBlockedContactsRouteChildren,
   )
 
+interface V3SmtpBlockedDomainsRouteChildren {
+  V3SmtpBlockedDomainsDomainRoute: typeof V3SmtpBlockedDomainsDomainRoute
+}
+
+const V3SmtpBlockedDomainsRouteChildren: V3SmtpBlockedDomainsRouteChildren = {
+  V3SmtpBlockedDomainsDomainRoute: V3SmtpBlockedDomainsDomainRoute,
+}
+
+const V3SmtpBlockedDomainsRouteWithChildren =
+  V3SmtpBlockedDomainsRoute._addFileChildren(V3SmtpBlockedDomainsRouteChildren)
+
+interface V3SmtpEmailsRouteChildren {
+  V3SmtpEmailsUuidRoute: typeof V3SmtpEmailsUuidRoute
+}
+
+const V3SmtpEmailsRouteChildren: V3SmtpEmailsRouteChildren = {
+  V3SmtpEmailsUuidRoute: V3SmtpEmailsUuidRoute,
+}
+
+const V3SmtpEmailsRouteWithChildren = V3SmtpEmailsRoute._addFileChildren(
+  V3SmtpEmailsRouteChildren,
+)
+
 interface V3SmtpTemplatesTemplateIdRouteChildren {
   V3SmtpTemplatesTemplateIdSendTestRoute: typeof V3SmtpTemplatesTemplateIdSendTestRoute
 }
@@ -1575,9 +1758,15 @@ const rootRouteChildren: RootRouteChildren = {
   CaptureLogsApiRoute: CaptureLogsApiRouteWithChildren,
   CaptureLogsSmtpRoute: CaptureLogsSmtpRouteWithChildren,
   V3SmtpBlockedContactsRoute: V3SmtpBlockedContactsRouteWithChildren,
+  V3SmtpBlockedDomainsRoute: V3SmtpBlockedDomainsRouteWithChildren,
+  V3SmtpDeleteHardbouncesRoute: V3SmtpDeleteHardbouncesRoute,
   V3SmtpEmailRoute: V3SmtpEmailRoute,
-  V3SmtpEmailsRoute: V3SmtpEmailsRoute,
+  V3SmtpEmailsRoute: V3SmtpEmailsRouteWithChildren,
   V3SmtpTemplatesRoute: V3SmtpTemplatesRouteWithChildren,
+  V3SmtpLogIdentifierRoute: V3SmtpLogIdentifierRoute,
+  V3SmtpStatisticsAggregatedReportRoute: V3SmtpStatisticsAggregatedReportRoute,
+  V3SmtpStatisticsEventsRoute: V3SmtpStatisticsEventsRoute,
+  V3SmtpStatisticsReportsRoute: V3SmtpStatisticsReportsRoute,
   V3SmtpTemplatePreviewRoute: V3SmtpTemplatePreviewRoute,
 }
 export const routeTree = rootRouteImport

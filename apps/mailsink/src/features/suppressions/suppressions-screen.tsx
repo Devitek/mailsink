@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { facetsQuery } from '../inbox/queries'
 import { ConfirmDialog } from '../workspaces/confirm-dialog'
+import { BlockedDomains } from './blocked-domains'
 import { suppressionsQuery, useSuppressionMutations } from './queries'
 import { SuppressionTable } from './suppression-table'
 
@@ -18,7 +19,8 @@ type SuppressionsScreenProps = {
 // « Suppression list » of the prototype (#42): addresses the simulation stores `suppressed`
 // without drawing a status, newest first, server pages of 50 with « Load more », the total
 // of the filter, an address filter kept in the URL, removal of one address and reset of
-// the whole list. Kept live by the stream (hard bounces and complaints refetch it).
+// the whole list. Kept live by the stream (hard bounces and complaints refetch it). The
+// blocked domains of the workspace (D307) follow the list.
 export function SuppressionsScreen({ slug, email, onEmail }: SuppressionsScreenProps) {
   const { t } = useLingui()
   const [text, setText] = useState(email ?? '')
@@ -110,6 +112,9 @@ export function SuppressionsScreen({ slug, email, onEmail }: SuppressionsScreenP
             <Trans>Load more</Trans>
           </Button>
         )}
+        <div className="mt-[31px]">
+          <BlockedDomains slug={slug} />
+        </div>
       </div>
     </div>
   )

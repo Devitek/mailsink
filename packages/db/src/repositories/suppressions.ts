@@ -1,4 +1,4 @@
-import { and, count, desc, eq, getTableColumns, ilike, lt, type SQL } from 'drizzle-orm'
+import { and, count, desc, eq, getTableColumns, gte, ilike, lt, type SQL } from 'drizzle-orm'
 import type { Executor } from '../client'
 import { messages } from '../schema/messages'
 import { suppressions } from '../schema/suppressions'
@@ -82,6 +82,32 @@ export async function deleteSuppressions(
       and(
         eq(suppressions.workspaceId, workspaceId),
         email === undefined ? undefined : eq(suppressions.email, email),
+      ),
+    )
+    .returning({ id: suppressions.id })
+  return rows.length
+}
+
+export interface HardBounceFilter {
+  workspaceId: string
+  /** Lowercased address. */
+  email?: string
+  /** Inclusive lower and exclusive upper bound on created_at. */
+  since?: Date
+  until?: Date
+}
+
+/** Removes the `hard_bounce` rows matching the filter (Brevo `deleteHardbounces`, #172). */
+export async function deleteHardBounces(db: Executor, f: HardBounceFilter): Promise<number> {
+  const rows = await db
+    .delete(suppressions)
+    .where(
+      and(
+        eq(suppressions.workspaceId, f.workspaceId),
+        eq(suppressions.reason, 'hard_bounce'),
+        f.email === undefined ? undefined : eq(suppressions.email, f.email),
+        f.since ? gte(suppressions.createdAt, f.since) : undefined,
+        f.until ? lt(suppressions.createdAt, f.until) : undefined,
       ),
     )
     .returning({ id: suppressions.id })

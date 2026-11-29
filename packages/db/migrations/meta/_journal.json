@@ -50,6 +50,13 @@
       "when": 1795967864261,
       "tag": "0006_brevo_engagement_and_timezone",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795987250574,
+      "tag": "0008_blocked_domains",
+      "breakpoints": true
     }
   ]
 }

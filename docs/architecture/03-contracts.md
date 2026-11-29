@@ -22,6 +22,8 @@ contracts and are tested against the official SDKs (`resend`, `@getbrevo/brevo`,
 | `POST /v1/emails` · `POST /v1/emails/batch` | `Bearer msk_` (any kind) | native | Native ingestion |
 | `POST /emails` · `POST /emails/batch` · `GET /emails/:id` | `Bearer msk_` (resend) | resend | Resend drop-in |
 | `POST /v3/smtp/email` | `api-key: msk_` (brevo) | brevo | Brevo drop-in |
+| `GET /v3/smtp/emails[/{uuid}]` · `GET /v3/smtp/statistics/{events,reports,aggregatedReport}` | `api-key: msk_` (brevo) | brevo | Brevo copies and event log (#149, #169) |
+| `GET|POST /v3/smtp/blockedDomains` · `DELETE …/{domain}` · `POST /v3/smtp/deleteHardbounces` · `DELETE /v3/smtp/log/{identifier}` | `api-key: msk_` (brevo) | brevo | Brevo management (#172) |
 | `GET|POST /admin/workspaces/:id/templates` · `GET|PATCH|DELETE …/:templateId` | Admin key | admin | Brevo templates (numeric `templateId`) |
 | `GET /admin/logs/api` · `GET /admin/logs/api/:id` | Admin key | admin | API log rows without workspace (D151, D156) |
 | SMTP `:1025` | `AUTH PLAIN/LOGIN` (smtp) | smtp | Nodemailer / any client |
@@ -891,6 +893,86 @@ export const BrevoBlockedContactsResponse = z.object({ count: z.number().int(),
 - `DELETE /v3/smtp/blockedContacts/{email}` (D276): removes the address (URL-encoded, case
   insensitive) from the workspace list, `204`; an address not listed is
   `404 document_not_found`, an invalid one `400 invalid_parameter`.
+
+### Brevo content, statistics and management routes (`brevo-stats.ts`, `brevo-manage.ts`, #169, #172, D306 to D309)
+
+Checked against developers.brevo.com and `@getbrevo/brevo` 6.2 on 29/11/2026
+(`getTransacEmailContent`, `getEmailEventReport`, `getSmtpReport`,
+`getAggregatedSmtpReport`, `getBlockedDomains`, `blockNewDomain`, `deleteBlockedDomain`,
+`deleteHardbounces`, `deleteAnSmtpTransactionalLog`). Same auth, kind check, rate limit,
+chaos, headers and 400 codes as the read routes above; days are calendar days of the
+workspace `timezone` (D284), returned instants are UTC to the second.
+
+```ts
+// Windows: startDate/endDate (both or none: date_range_required, in order, at most N days
+// both included: date_range_too_long -> out_of_range) or days (1..N, days_with_dates when
+// combined with dates), else the past D days including today.
+export const BrevoEventReportQuery = z.object({ startDate, endDate, days,   // N 90, D 30
+  limit: z.coerce.number().int().min(0).max(2500).default(2500), offset,
+  email: Email.optional(), event: BrevoStatisticsEvent.optional(),
+  tags: z.string() | z.array(z.string()),   // ["a","b"] (serialized array), "a,b" or repeated
+  messageId: z.string().optional(), templateId: TemplateExternalId.optional(), sort })
+export const BrevoStatisticsEvent = z.enum(['bounces', 'hardBounces', 'softBounces',
+  'delivered', 'spam', 'requests', 'opened', 'clicks', 'invalid', 'deferred', 'blocked',
+  'unsubscribed', 'error', 'loadedByProxy'])
+export const BrevoEventReportResponse = z.object({ events: z.array(z.object({
+  date: z.string(), email: z.string(), event: BrevoStatisticsEvent, messageId: z.string(),
+  from, link, reason, subject, tag, templateId })) })          // optional fields
+export const BrevoSmtpReportQuery = z.object({ startDate, endDate, days, // N 30, D 10
+  limit: z.coerce.number().int().min(0).default(10), offset, tag: z.string().optional(), sort })
+export const BrevoSmtpReportResponse = z.object({ reports: z.array(z.object({
+  date: z.string(), requests, delivered, hardBounces, softBounces, clicks, uniqueClicks,
+  opens, uniqueOpens, spamReports, blocked, invalid, unsubscribed })) }) // integers
+export const BrevoAggregatedReportQuery = z.object({ startDate, endDate, days, // N 90, D 90
+  tag: z.string().optional() })
+export const BrevoAggregatedReport = z.object({ range: z.string(), ...counters })
+export const BrevoEmailContent = z.object({ email: z.string(), subject: z.string(),
+  templateId: z.number().int().optional(), date: z.string(),
+  events: z.array(z.object({ name: z.string(), time: z.string() })),
+  body: z.string().optional(), attachmentCount: z.number().int().optional() })
+export const BrevoBlockDomainRequest = z.object({ domain: BrevoDomain }) // lowercased host
+export const BrevoBlockedDomainsResponse = z.object({ domains: z.array(z.string()) })
+export const BrevoDeleteHardbouncesRequest = z.object({ startDate, endDate, // each optional
+  contactEmail: Email.optional() })                                     // in order
+export const BrevoDeleteLogParams = z.object({ identifier })  // <…@…> or an address
+export const BrevoDeleteLogQuery = z.object({ from_date, to_date })      // each optional
+```
+
+- `GET /v3/smtp/emails/{uuid}` (D306): the `uuid` of `GET /v3/smtp/emails` is the
+  recipient row id, so it names one copy (message and recipient) sent by the calling
+  connection; anything else is `404 document_not_found`. `date` is the creation time,
+  `body` the HTML (else the text), `attachmentCount` the attachments of the message,
+  `events` the recipient's stored events oldest first: `sent`, `delivered`, `deferred`,
+  `soft_bounce`, `hard_bounce`, `spam`, `error`, `invalid_email`, `blocked`, `opened`,
+  `click`, `proxy_open`, `unsubscribed` (`accepted` has no Brevo name).
+- `GET /v3/smtp/statistics/events` (D306): one item per stored recipient event of the
+  connection's messages, by event time, newest first. Names: `sent` -> `requests`,
+  `delivered`, `deferred`, `soft_bounce` -> `softBounces`, `hard_bounce` -> `hardBounces`,
+  `complained` -> `spam`, `failed` -> `error`, `invalid`, `suppressed` -> `blocked`,
+  `opened` (every open, the first included), `clicked` -> `clicks`, `proxy_opened` ->
+  `loadedByProxy`, `unsubscribed`; the `bounces` filter is hard and soft. `link` is the
+  clicked URL, `reason` the stored reason of a bounce, deferral, block or failure, `tag`
+  the first tag of the message, `messageId` angle brackets optional in the filter.
+- `GET /v3/smtp/statistics/reports` and `aggregatedReport` (D306): counters of the same
+  events per day of the workspace timezone (every day of the window, zeros included;
+  `limit` and `offset` page the days) or over the window (`range` `start|end`). `requests`
+  counts `sent`, `opens` and `clicks` every event, `uniqueOpens` and `uniqueClicks` the
+  copies with at least one; `spamReports` `complained`, `blocked` `suppressed`.
+- `GET/POST /v3/smtp/blockedDomains`, `DELETE /v3/smtp/blockedDomains/{domain}` (D307):
+  the blocked domains of the **workspace** (as the blocked contacts), oldest first; `POST`
+  answers `201` without a body, also when the domain is already listed; `DELETE` `204`, or
+  `404 document_not_found`. At ingestion (every channel), a recipient whose domain is
+  listed (exact match, subdomains not included) is stored `suppressed` with the reason
+  `on the blocked domain list` and a `suppressed` event (Brevo webhook `blocked`), like an
+  address of the suppression list; it is not added to the blocked contacts.
+- `POST /v3/smtp/deleteHardbounces` (D308): removes the `hard_bounce` rows of the workspace
+  suppression list listed between `startDate` and `endDate` (each optional, days included)
+  and for `contactEmail`; `204` when some were removed, `200 {}` when none matched.
+- `DELETE /v3/smtp/log/{identifier}` (D309): deletes the connection's messages with that
+  message id (`<…@…>`) or with that address among their recipients, created between
+  `from_date` and `to_date` (each optional), with their recipients, events and content;
+  `204`, `404 document_not_found` (`Message ID not found`) when none matched, `400` for an
+  identifier that is neither. The inbox gets `messages.purged`.
 
 ## Brevo templates (`templates.ts`, Admin API)
 

@@ -79,7 +79,10 @@ mailsink/
 │   │   │   │   │   │                     # test-server.ts and test-seed.ts (SDK contract tests)
 │   │   │   │   │   └── brevo/            # send.ts (POST /v3/smtp/email), errors.ts (D127),
 │   │   │   │   │                         # read.ts (GET /v3/smtp/emails, blockedContacts,
-│   │   │   │   │                         # #149), route.ts (kind check, headers, 400s),
+│   │   │   │   │                         # #149), statistics.ts (emails/{uuid},
+│   │   │   │   │                         # statistics/*, #169), manage.ts (blockedDomains,
+│   │   │   │   │                         # deleteHardbounces, log, #172),
+│   │   │   │   │                         # route.ts (kind check, headers, 400s),
 │   │   │   │   │                         # testing.ts (SDK contract tests)
 │   │   │   │   │   └── ingest-deps.ts    # dialect ingestion services: remote attachment
 │   │   │   │   │                         # settings and the webhook URL guard (#161)
@@ -146,6 +149,11 @@ mailsink/
 │   │   │   │   ├── v3.smtp.emails.ts                 # Brevo GET list (#149)
 │   │   │   │   ├── v3.smtp.blockedContacts.ts        # Brevo GET (suppression list)
 │   │   │   │   ├── v3.smtp.blockedContacts.$email.ts # Brevo DELETE (unblock)
+│   │   │   │   ├── v3.smtp.emails.$uuid.ts           # Brevo GET one copy (#169)
+│   │   │   │   ├── v3.smtp.statistics.*.ts           # Brevo events, reports, aggregatedReport
+│   │   │   │   ├── v3.smtp.blockedDomains[.$domain].ts # Brevo blocked domains (#172)
+│   │   │   │   ├── v3.smtp.deleteHardbounces.ts      # Brevo POST (hard bounces)
+│   │   │   │   ├── v3.smtp.log.$identifier.ts        # Brevo DELETE (logs)
 │   │   │   │   ├── capture.messages.ts               # GET (wait=true), DELETE
 │   │   │   │   ├── capture.messages.$id.ts
 │   │   │   │   ├── capture.messages.$id.events.ts

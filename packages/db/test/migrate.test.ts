@@ -10,6 +10,7 @@ const TABLES = [
   'api_logs',
   'attachments',
   'blobs',
+  'blocked_domains',
   'connections',
   'idempotency_keys',
   'jobs',

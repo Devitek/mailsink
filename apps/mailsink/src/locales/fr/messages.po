@@ -336,9 +336,17 @@ msgstr "au-delà : <0>429</0> / <1>421</1>"
 msgid "Billing Service - Staging"
 msgstr "Billing Service - Staging"
 
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "Block"
+msgstr "Bloquer"
+
 #: apps/mailsink/src/features/message-viewer/preview-tab.tsx
 msgid "Block remote images"
 msgstr "Bloquer les images distantes"
+
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "Blocked domains"
+msgstr "Domaines bloqués"
 
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "Brevo calls sending templateId {id} are refused afterwards."
@@ -686,6 +694,10 @@ msgstr "Désactivée"
 msgid "Disabled: its credentials are refused (HTTP 403, SMTP 535) until enabled."
 msgstr "Désactivée : ses credentials sont refusés (HTTP 403, SMTP 535) jusqu'à sa réactivation."
 
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "Domain to block"
+msgstr "Domaine à bloquer"
+
 #: apps/mailsink/src/features/message-viewer/links-tab.tsx
 msgid "Download"
 msgstr "Télécharger"
@@ -782,6 +794,10 @@ msgstr "Activée"
 #: apps/mailsink/src/features/logs/logs-facets.tsx
 msgid "Endpoint"
 msgstr "Endpoint"
+
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "Enter a domain name, like example.com."
+msgstr "Saisissez un nom de domaine, par exemple example.com."
 
 #: apps/mailsink/src/features/login/login-screen.tsx
 msgid "Enter the admin key the operator of this instance gave you."
@@ -1224,6 +1240,10 @@ msgstr "Aucune pièce jointe."
 #: apps/mailsink/src/features/logs/webhook-inspector.tsx
 msgid "No attempt yet."
 msgstr "Aucune tentative pour le moment."
+
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "No blocked domain."
+msgstr "Aucun domaine bloqué."
 
 #: apps/mailsink/src/features/logs/inspector-parts.tsx
 msgid "No body."
@@ -1782,6 +1802,10 @@ msgstr "Sélectionnez une connexion."
 msgid "Sends the body and the headers of the last attempt byte for byte, signature included: tests replay protection."
 msgstr "Renvoie le corps et les headers de la dernière tentative à l'octet près, signature comprise : teste la protection contre le rejeu."
 
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "Sends to any address of these domains are stored <0>suppressed</0> (Brevo <1>blocked</1>)."
+msgstr "Les envois vers toute adresse de ces domaines sont marqués <0>suppressed</0> (Brevo <1>blocked</1>)."
+
 #: apps/mailsink/src/features/settings/suppression-card.tsx
 #: apps/mailsink/src/features/suppressions/suppressions-screen.tsx
 msgid "Sends to these addresses are stored <0>suppressed</0> without drawing a status."
@@ -1997,6 +2021,7 @@ msgid "Text"
 msgstr "Texte"
 
 #: apps/mailsink/src/features/override/panel-footer.tsx
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
 #: apps/mailsink/src/features/suppressions/suppressions-screen.tsx
 #: apps/mailsink/src/features/workspaces/confirm-dialog.tsx
 msgid "That did not work. Try again."
@@ -2187,6 +2212,14 @@ msgstr "Type"
 #: apps/mailsink/src/features/workspaces/workspace-summary.tsx
 msgid "Type the slug to confirm"
 msgstr "Saisissez le slug pour confirmer"
+
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "Unblock"
+msgstr "Débloquer"
+
+#: apps/mailsink/src/features/suppressions/blocked-domains.tsx
+msgid "Unblock {domain}"
+msgstr "Débloquer {domain}"
 
 #: apps/mailsink/src/features/settings/retention-section.tsx
 msgid "unbounded"

@@ -57,3 +57,12 @@ export async function parseBrevoInput<S extends z.ZodType>(
     throw asBrevoStatus(error)
   }
 }
+
+/** A path parameter percent-decoded (kept as written when it does not decode). */
+export function decodedParam(value: string | undefined): string {
+  try {
+    return decodeURIComponent(value ?? '')
+  } catch {
+    return value ?? ''
+  }
+}

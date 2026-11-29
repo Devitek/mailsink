@@ -60,3 +60,37 @@ test('pages, filters, removes and resets the suppression list', async ({ page, p
   await ingest.dispose()
   await ws.dispose()
 })
+
+// Blocked domains (#172, D307): added and removed on the same page; a send to the domain is
+// stored suppressed without drawing a status.
+test('blocks and unblocks a domain from the suppression list page', async ({
+  page,
+  playwright,
+}) => {
+  const ws = await createWorkspace(`dom ${randomUUID().slice(0, 8)}`)
+  await signIn(page)
+  await gotoHydrated(page, `/w/${ws.slug}/suppressions`)
+  await expect(page.getByRole('heading', { name: 'Blocked domains' })).toBeVisible()
+  await expect(page.getByText('No blocked domain.')).toBeVisible()
+  const input = page.getByRole('textbox', { name: 'Domain to block' })
+  await input.fill('not a domain')
+  await page.getByRole('button', { name: 'Block', exact: true }).click()
+  await expect(page.getByText('Enter a domain name, like example.com.')).toBeVisible()
+  await input.fill('Blocked.Example.test')
+  await page.getByRole('button', { name: 'Block', exact: true }).click()
+  await expect(page.getByTestId('blocked-domain-row')).toHaveText(/blocked\.example\.test/)
+
+  const ingest = await playwright.request.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { authorization: `Bearer ${ws.connectionKey}` },
+  })
+  const sent = await ingest.post('/v1/emails', {
+    data: { from: 'app@example.test', to: 'ann@blocked.example.test', subject: 'Hi', text: 'x' },
+  })
+  expect(await sent.json()).toMatchObject({ status: 'suppressed' })
+
+  await page.getByRole('button', { name: 'Unblock blocked.example.test' }).click()
+  await expect(page.getByText('No blocked domain.')).toBeVisible()
+  await ingest.dispose()
+  await ws.dispose()
+})
