@@ -69,15 +69,15 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 | R1 | `from`, `to`, `subject`, `cc`, `bcc`, `reply_to`, `html`, `text` | `from` `Name <email>`, `to` string or array, max 50 (api-reference/emails/send-email) | `ResendSendRequest` (`packages/contracts/src/resend.ts`), route `apps/mailsink/src/routes/emails.ts`; `replyTo` camelCase also accepted | covered | P1 | |
 | R2 | Plain text generated from `html` | « If not provided, the HTML will be used to generate a plain text version. You can opt out … by setting value to an empty string » (send-email) | Not generated (D123); `GET /emails/:id` answers `text: null` | divergent | P2 | Affects tests asserting on the text part |
 | R3 | `headers` | Custom headers object (send-email, dashboard/emails/custom-headers) | `z.record(string, string)`, stored with the message | covered | P1 | |
-| R4 | `tags` | `name`/`value` ASCII letters, digits, `_`, `-`, max 256 chars; « up to 75 tags per email » (dashboard/emails/tags) | Charset and length enforced; no 75 cap | partial | P3 | |
+| R4 | `tags` | `name`/`value` ASCII letters, digits, `_`, `-`, max 256 chars; « up to 75 tags per email » (dashboard/emails/tags) | Charset and length enforced, at most 75 tags (`400 validation_error`, #174, D299) | covered | P3 | |
 | R5 | `topic_id` | Opt-in/opt-out per contact topic; opted-out recipient « marked as failed » (send-email) | Accepted, ignored | partial | P3 | Needs contacts/topics, out of scope otherwise |
 | R6 | `template { id, variables }` | Published template by id or alias; `html`/`text`/`react` forbidden with it; `from`/`subject`/`reply_to` override template defaults; a missing variable without fallback is a validation error; keys max 50 chars, reserved `FIRST_NAME`, `LAST_NAME`, `EMAIL`, `UNSUBSCRIBE_URL`; string values max 2000 chars (send-email) | Refused `400 validation_error` (D123) | divergent | P1 | An app using hosted templates cannot send at all |
 | R7 | `react` | Node SDK renders it to `html` before the call (SDK `Emails.create`) | Transparent (SDK side) | covered | P2 | |
 | R8 | `scheduled_at` | ISO 8601 or natural language (`in 1 min`), up to 30 days ahead (dashboard/emails/schedule-email) | Accepted as any string, not honoured, `scheduled_at: null` on read (D123) | divergent | P2 | See R22 to R24 |
 | R9 | Attachments `content` (base64), `filename`, `content_type` | `content_type` derived from `filename` when absent (send-email) | Stored (`ResendAttachment`) | covered | P1 | |
-| R10 | Attachments `path` (remote URL) | Resend fetches the URL (dashboard/emails/attachments) | Refused `422 invalid_attachment` (D123) | divergent | P1 | Invoices on object storage are a common pattern |
-| R11 | Inline images `content_id` | `cid:` reference, content id « less than 128 characters » (dashboard/emails/embed-inline-images) | Stored as inline part; 128 cap not enforced | covered | P2 | |
-| R12 | Size limit | « Emails can be no larger than 40MB (including attachments after Base64 encoding) »; some file types unsupported (dashboard/emails/attachments) | `MAILSINK_MAX_MESSAGE_BYTES`, 25 MiB by default, `413 validation_error`; no file type list | partial | P2 | Default lower than Resend |
+| R10 | Attachments `path` (remote URL) | Resend fetches the URL (dashboard/emails/attachments) | Downloaded at ingestion behind the webhook URL guard, timeout and size cap; failure `422 invalid_attachment`; `MAILSINK_FETCH_ATTACHMENTS=false` stores a placeholder (#161, D295, D296) | covered | P1 | Error wording to verify live (#107) |
+| R11 | Inline images `content_id` | `cid:` reference, content id « less than 128 characters » (dashboard/emails/embed-inline-images) | Stored as inline part, `content` or `path`; `content_id` under 128 characters (#161, #174) | covered | P2 | |
+| R12 | Size limit | « Emails can be no larger than 40MB (including attachments after Base64 encoding) »; some file types unsupported (dashboard/emails/attachments) | Unsupported file types refused (`422 invalid_attachment`); at most `min(MAILSINK_MAX_MESSAGE_BYTES, 40 MiB)`, `413 validation_error` (D296, D299) | partial | P2 | Default cap (25 MiB) lower than Resend: set `MAILSINK_MAX_MESSAGE_BYTES=41943040` for parity |
 | R13 | Validation errors | `422 missing_required_field`, `400 validation_error`, `422 invalid_attachment`, `422 invalid_parameter` (api-reference/errors) | Same names and statuses (D122, `http/dialects/resend/errors.ts`) | covered | P1 | |
 
 #### Batch and idempotency
@@ -160,19 +160,19 @@ or misleads on Mailsink), **P2** useful, **P3** rare.
 |---|---|---|---|---|---|---|
 | B1 | `sender`, `to`, `cc`, `bcc`, `replyTo`, `subject`, `htmlContent`, `textContent` | `sender` and `subject` required without `templateId`; names max 70 (reference/send-transac-email) | `BrevoSendRequest` (`packages/contracts/src/brevo.ts`), route `v3.smtp.email.ts` | covered | P1 | |
 | B2 | Recipient caps | 99 per version, 2000 per request (send-transac-email) | Same | covered | P1 | |
-| B3 | `sender.id` | Sender id instead of email (dedicated IP) (send-transac-email) | Refused (D125) | divergent | P3 | |
+| B3 | `sender.id` | Sender id instead of email (dedicated IP) (send-transac-email) | Refused with `400 invalid_parameter` on `sender.id`: no sender registry (D297) | divergent | P3 | Kept on purpose (D297); Brevo wording to verify live (#107) |
 | B4 | `templateId` + `params` | Template sender and subject apply unless overridden; `htmlContent`/`textContent` ignored with a template (send-transac-email) | Same; unknown id `400 invalid_parameter` | covered | P1 | |
 | B5 | Template language | « New Template Language »: `{{ params.x }}`, `{{ contact.X }}`, plus conditions, loops and filters (send-a-transactional-email, batch-send) | Subset: `params`, `contact.EMAIL`, filters `default`, `upper`, `lower`, `safe`; blocks left verbatim (D126) | partial | P2 | Templates with `{% if %}` render wrong |
 | B6 | `contact.*` attributes | Read from the contact database, cannot be overridden by `params` (batch-send) | Empty except `contact.EMAIL` | partial | P3 | Needs a contact model |
 | B7 | `messageVersions` | Overrides `to`, `cc`, `bcc`, `replyTo`, `subject`, `params`, `htmlContent`, `textContent`; per-version `templateId` only with a global one; per-version html/text only if one is global; max 1000 versions (send-transac-email, batch-send) | Overrides supported; per-version `templateId` silently dropped; the « only if global » rule not enforced | partial | P1 | Core use covered |
-| B8 | `params` size | 100 KB per object, 1000 KB cumulative (batch-send) | Not enforced | missing | P3 | |
-| B9 | `headers` | Title-Case conversion, standard headers not supported, `sender.ip`, `X-Mailin-custom`, `idempotencyKey` (send-transac-email) | Values stringified and kept; `X-Mailin-custom` echoed in webhooks; no Title-Case, no refusal of standard headers | partial | P3 | |
-| B10 | Attachments `content` + `name` | `name` required with `content`; extension whitelist (send-transac-email) | Stored; no extension check | partial | P3 | |
-| B11 | Attachments `url` | Absolute URL fetched by Brevo (send-transac-email) | Accepted, never fetched, listed in `metadata.brevo.attachmentUrls` (D125) | partial | P2 | Captured message lacks the file |
-| B12 | `tags` | Array of strings (send-transac-email) | Max 50 tags of 256 chars (Mailsink bound, not Brevo's) | divergent | P3 | |
+| B8 | `params` size | 100 KB per object, 1000 KB cumulative (batch-send) | 100 KB per object, 1000 KB in total, `400 out_of_range` (#174, D299) | covered | P3 | |
+| B9 | `headers` | Title-Case conversion, standard headers not supported, `sender.ip`, `X-Mailin-custom`, `idempotencyKey` (send-transac-email) | Values stringified; names converted to Title-Case; standard headers refused `400 invalid_parameter`; `X-Mailin-custom` echoed in webhooks (#174, D298) | covered | P3 | Refusal versus silent drop of standard headers to verify live (#107) |
+| B10 | Attachments `content` + `name` | `name` required with `content`; extension whitelist (send-transac-email) | Stored; extension allowlist on `name` (else the `url` last segment) (#174, D298) | covered | P3 | |
+| B11 | Attachments `url` | Absolute URL fetched by Brevo (send-transac-email) | Downloaded at ingestion, once for every version, behind the webhook URL guard; failure `400 invalid_parameter`; placeholder when `MAILSINK_FETCH_ATTACHMENTS=false` (#161, D295, D296) | covered | P2 | Brevo size limit undocumented: `MAILSINK_MAX_MESSAGE_BYTES` applies (#107) |
+| B12 | `tags` | Array of strings (send-transac-email) | Free strings, no Mailsink bound (#174, D298) | covered | P3 | |
 | B13 | `scheduledAt` | UTC date-time, may be delayed up to 5 min; answer **202** « scheduled successfully » (send-transac-email) | Stored in metadata, delivered at once, answers 201 (D125) | divergent | P2 | |
 | B14 | `batchId` | UUIDv4, generated when omitted (send-transac-email) | Stored when given, never generated | partial | P2 | Needed by B21/B22 |
-| B15 | `contactPixelTrackingConsent`, `removeTrackingPixel` | Booleans per recipient, other values rejected (send-transac-email) | Unknown keys dropped | partial | P3 | No tracking pixel in Mailsink |
+| B15 | `contactPixelTrackingConsent`, `removeTrackingPixel` | Booleans per recipient, other values rejected (send-transac-email) | Must be booleans on `to`, `cc`, `bcc` (`400 invalid_parameter`), then dropped (#174, D298) | covered | P3 | No tracking pixel in Mailsink |
 | B16 | Response | 201 `{ messageId }` or `{ messageIds }` (send-transac-email, batch-send) | Same, ids `<msg_…@mailsink>` | covered | P1 | |
 | B17 | Error body | `{ code, message }`, 400 with `invalid_parameter`, `missing_parameter`, `out_of_range`, `duplicate_parameter`… (send-transac-email « Errors ») | Same codes (D127) | covered | P1 | Messages not documented by Brevo (to verify live) |
 | B18 | Idempotency | `headers.idempotencyKey` UUID, TTL 30 min, reuse `duplicate_parameter`, one key per request including versions (docs/heterogenous-versions-batch-emails) | Same (D279) | covered | P1 | |
@@ -389,14 +389,14 @@ Proposed parent: an epic « Fidélité des connecteurs Resend et Brevo » (`epic
 | D121 | Resend batch all-or-nothing by default | Keep (provider parity) |
 | D122 | `403 restricted_api_key` for a key of another connection kind | Keep: Mailsink concept; Resend uses the same name for an unusable key |
 | D123 | Hosted templates refused | **Revise** ([W1](https://github.com/Devitek/mailsink/issues/160)) |
-| D123 | Attachment `path` refused | **Revise** ([W2](https://github.com/Devitek/mailsink/issues/161)), with SSRF guard |
+| D123 | Attachment `path` refused | Revised by D295, D296 ([W2](https://github.com/Devitek/mailsink/issues/161)): fetched behind the webhook URL guard |
 | D123 | `scheduled_at` not honoured | **Revise** ([W4](https://github.com/Devitek/mailsink/issues/163)) |
 | D123 | No plain text from `html` | **Revise** ([W8](https://github.com/Devitek/mailsink/issues/167)) |
 | D123 | `topic_id` ignored | Keep until contacts and topics exist (out of scope) |
-| D125 | `sender.id` refused | Revise at low priority ([W15](https://github.com/Devitek/mailsink/issues/174)): accept and resolve to a configured sender, or keep refusing with a clear message |
-| D125 | `url` attachments never fetched | **Revise** ([W2](https://github.com/Devitek/mailsink/issues/161)) |
+| D125 | `sender.id` refused | Keep, with Brevo's 400 and a clear message (D297, [W15](https://github.com/Devitek/mailsink/issues/174)): no sender registry to resolve against |
+| D125 | `url` attachments never fetched | Revised by D295, D296 ([W2](https://github.com/Devitek/mailsink/issues/161)) |
 | D125 | `scheduledAt` not delayed, 201 | **Revise** ([W4](https://github.com/Devitek/mailsink/issues/163)): Brevo answers 202 |
-| D125 | Tags capped at 50 × 256 | Revise ([W15](https://github.com/Devitek/mailsink/issues/174)): not a Brevo rule |
+| D125 | Tags capped at 50 × 256 | Revised by D298 ([W15](https://github.com/Devitek/mailsink/issues/174)): no bound |
 | D126 | Template renderer subset | **Revise** ([W12](https://github.com/Devitek/mailsink/issues/171)), keeping the safe-rendering principle |
 | D128 | Templates only through the Admin API | Keep the Admin API, add the Brevo route ([W11](https://github.com/Devitek/mailsink/issues/170)) |
 | D138 | One retry schedule for every format | **Revise** ([W7](https://github.com/Devitek/mailsink/issues/166)): Resend and Brevo document different schedules and stop rules. Done: D294 |

@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./capture-testing": "./src/capture/testing/fixtures.ts"
+    "./capture-testing": "./src/capture/testing/fixtures.ts",
+    "./file-server-testing": "./src/ingestion/testing/file-server.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

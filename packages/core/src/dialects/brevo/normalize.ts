@@ -3,6 +3,7 @@ import type { Template } from '@mailsink/db'
 import { DomainError } from '../../errors'
 import type { NormalizedEmail } from '../../ingestion/normalize'
 import { renderTemplate } from '../../templates/render'
+import { type BrevoAttachments, decodeBrevoAttachment } from './attachments'
 
 /** Name of the Mailsink tag each Brevo tag string becomes (`{ name: 'tag', value }`). */
 export const BREVO_TAG_NAME = 'tag'
@@ -20,14 +21,14 @@ export function brevoFieldError(field: string, code: string, message: string): D
 
 type Version = Partial<BrevoMessageVersion> & Pick<BrevoMessageVersion, 'to'>
 
-function metadataOf(request: BrevoSendRequest): Record<string, unknown> | null {
-  const urls = (request.attachment ?? []).flatMap((a) =>
-    a.content === undefined && a.url ? [{ url: a.url, name: a.name ?? null }] : [],
-  )
+function metadataOf(
+  request: BrevoSendRequest,
+  remote: BrevoAttachments['remote'],
+): Record<string, unknown> | null {
   const brevo = {
     ...(request.scheduledAt ? { scheduledAt: request.scheduledAt } : {}),
     ...(request.batchId ? { batchId: request.batchId } : {}),
-    ...(urls.length > 0 ? { attachmentUrls: urls } : {}),
+    ...(remote.length > 0 ? { remoteAttachments: remote } : {}),
   }
   return Object.keys(brevo).length > 0 ? { brevo } : null
 }
@@ -38,21 +39,22 @@ function metadataOf(request: BrevoSendRequest): Record<string, unknown> | null {
  * sets one), sender (idem), html and text are used; the request bodies are ignored, as
  * Brevo does. Version params override the global ones; `{{ params.x }}` and
  * `{{ contact.X }}` are rendered in the subject and both bodies (`contact.EMAIL` = the
- * first `to` address, other contact attributes render empty).
+ * first `to` address, other contact attributes render empty). `files` carries the
+ * attachments with `url` files fetched (resolveBrevoAttachments); without it only `content`
+ * attachments are kept.
  */
 export function fromBrevoRequest(
   request: BrevoSendRequest,
   template: Template | null,
+  files?: BrevoAttachments,
 ): NormalizedEmail[] {
   const from = request.sender ?? template?.sender ?? undefined
   if (!from) throw brevoFieldError('sender', 'sender_required', 'sender is missing')
   const versions: Version[] = request.messageVersions ?? [{ to: request.to ?? [] }]
-  const metadata = metadataOf(request)
-  const attachments = (request.attachment ?? []).flatMap((a) =>
-    a.content === undefined
-      ? []
-      : [{ filename: a.name ?? null, content: new Uint8Array(Buffer.from(a.content, 'base64')) }],
-  )
+  const metadata = metadataOf(request, files?.remote ?? [])
+  const attachments =
+    files?.attachments ??
+    (request.attachment ?? []).filter((a) => a.content !== undefined).map(decodeBrevoAttachment)
   return versions.map((version) => {
     const params = { ...request.params, ...version.params }
     const contact = { EMAIL: version.to[0]?.email ?? '' }

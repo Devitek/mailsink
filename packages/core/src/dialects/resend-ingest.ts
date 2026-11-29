@@ -1,5 +1,6 @@
 import {
   RESEND_MAX_BATCH_SIZE,
+  RESEND_MAX_EMAIL_BYTES,
   type ResendBatchResponse,
   type ResendBatchValidation,
   type ResendSendResponse,
@@ -11,7 +12,9 @@ import type { IngestDeps, IngestOutcome } from '../ingestion/native'
 import type { IngestTarget } from '../ingestion/normalize'
 import { persistEmails } from '../ingestion/pipeline'
 import { type PreparedEmail, prepareEmail } from '../ingestion/prepare'
+import { DEFAULT_REMOTE_ATTACHMENTS } from '../ingestion/remote-fetch'
 import { fromResendRequest, parseResendEmail, type ResendIssue, resendError } from './resend'
+import { resolveResendAttachments } from './resend-attachments'
 
 /** Resend id of a message: the UUIDv7 of its `msg_` id (D120), so GET needs no lookup table. */
 export const resendIdOf = (messageId: string) => messageId.slice(messageId.indexOf('_') + 1)
@@ -36,8 +39,15 @@ async function prepareResend(item: unknown, deps: IngestDeps, batch: boolean): P
   const parsed = parseResendEmail(item, { batch })
   if (!parsed.ok) return { issue: parsed.issue }
   try {
-    const prepared = await prepareEmail(fromResendRequest(parsed.data), {
-      maxMessageBytes: deps.maxMessageBytes,
+    // Resend caps an email at 40 MB after base64; the instance cap may be lower (D296).
+    const maxMessageBytes = Math.min(deps.maxMessageBytes, RESEND_MAX_EMAIL_BYTES)
+    const resolved = await resolveResendAttachments(
+      parsed.data,
+      maxMessageBytes,
+      deps.remoteAttachments ?? DEFAULT_REMOTE_ATTACHMENTS,
+    )
+    const prepared = await prepareEmail(fromResendRequest(parsed.data, resolved), {
+      maxMessageBytes,
     })
     const email = { ...prepared.email, providerMessageId: resendIdOf(prepared.id) }
     return { prepared: { ...prepared, email } }

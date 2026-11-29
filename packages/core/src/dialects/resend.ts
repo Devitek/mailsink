@@ -5,7 +5,7 @@ import {
   ResendSendRequest,
 } from '@mailsink/contracts'
 import { DomainError } from '../errors'
-import type { NormalizedEmail } from '../ingestion/normalize'
+import type { NormalizedAttachment, NormalizedEmail } from '../ingestion/normalize'
 
 /** A refused Resend request: the name, status and message Resend would answer. */
 export interface ResendIssue {
@@ -25,7 +25,7 @@ const REFINEMENTS: Record<string, Pick<ResendIssue, 'name' | 'status'>> = {
   to_required: { name: 'missing_required_field', status: 422 },
   html_or_text_required: { name: 'missing_required_field', status: 422 },
   attachment_content_required: { name: 'invalid_attachment', status: 422 },
-  attachment_path_unsupported: { name: 'invalid_attachment', status: 422 },
+  attachment_type_unsupported: { name: 'invalid_attachment', status: 422 },
 }
 
 const fieldOf = (path: readonly PropertyKey[]) =>
@@ -109,8 +109,27 @@ export function resendError(issue: ResendIssue): DomainError {
   })
 }
 
-/** Resend request (already validated) to NormalizedEmail. */
-export function fromResendRequest(request: ResendSendRequest): NormalizedEmail {
+type ResendAttachmentInput = NonNullable<ResendSendRequest['attachments']>[number]
+
+/** A `content` attachment, decoded. */
+export function decodeResendAttachment(a: ResendAttachmentInput): NormalizedAttachment {
+  return {
+    filename: a.filename ?? null,
+    content: new Uint8Array(Buffer.from(a.content ?? '', 'base64')),
+    ...(a.content_type ? { contentType: a.content_type } : {}),
+    ...(a.content_id ? { contentId: a.content_id } : {}),
+  }
+}
+
+/**
+ * Resend request (already validated) to NormalizedEmail. `resolved` carries the attachments
+ * in request order with `path` files fetched (resolveResendAttachments) and their trace;
+ * without it only `content` attachments are kept.
+ */
+export function fromResendRequest(
+  request: ResendSendRequest,
+  resolved?: { attachments: NormalizedAttachment[]; metadata: Record<string, unknown> | null },
+): NormalizedEmail {
   return {
     from: request.from,
     to: request.to,
@@ -122,12 +141,11 @@ export function fromResendRequest(request: ResendSendRequest): NormalizedEmail {
     text: request.text ?? null,
     headers: request.headers ?? {},
     tags: request.tags ?? [],
-    metadata: null,
-    attachments: (request.attachments ?? []).map((a) => ({
-      filename: a.filename ?? null,
-      content: new Uint8Array(Buffer.from(a.content ?? '', 'base64')),
-      ...(a.content_type ? { contentType: a.content_type } : {}),
-      ...(a.content_id ? { contentId: a.content_id } : {}),
-    })),
+    metadata: resolved?.metadata ?? null,
+    attachments:
+      resolved?.attachments ??
+      (request.attachments ?? [])
+        .filter((a) => a.content !== undefined)
+        .map(decodeResendAttachment),
   }
 }

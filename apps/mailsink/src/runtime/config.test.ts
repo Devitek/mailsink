@@ -16,6 +16,7 @@ describe('readRuntimeConfig', () => {
       webhookBlockPrivate: false,
       webhookRetryScale: 1,
       trustProxy: false,
+      attachments: { fetch: true, timeoutMs: 10_000 },
       smtpPublicHost: undefined,
       smtpPublicPort: undefined,
       jobs: {
@@ -194,6 +195,20 @@ describe('readRuntimeConfig', () => {
     expect(readRuntimeConfig({ MAILSINK_TRUST_PROXY: 'true' }).trustProxy).toBe(true)
     expect(() => readRuntimeConfig({ MAILSINK_TRUST_PROXY: 'yes please' })).toThrow(
       /MAILSINK_TRUST_PROXY: must be true or false/,
+    )
+  })
+
+  it('reads the remote attachment settings (#161)', () => {
+    const config = readRuntimeConfig({
+      MAILSINK_FETCH_ATTACHMENTS: 'false',
+      MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS: '2500',
+    })
+    expect(config.attachments).toEqual({ fetch: false, timeoutMs: 2500 })
+    expect(() => readRuntimeConfig({ MAILSINK_FETCH_ATTACHMENTS: 'maybe' })).toThrow(
+      /MAILSINK_FETCH_ATTACHMENTS: must be true or false/,
+    )
+    expect(() => readRuntimeConfig({ MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS: '10' })).toThrow(
+      /MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS/,
     )
   })
 

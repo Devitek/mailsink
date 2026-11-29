@@ -14,12 +14,15 @@ import { hashRequest, runIdempotent, type StoredResponse } from './idempotency'
 import type { IngestTarget } from './normalize'
 import { persistEmails } from './pipeline'
 import { type PreparedEmail, prepareEmail } from './prepare'
+import type { RemoteAttachmentOptions } from './remote-fetch'
 
 export interface IngestDeps {
   db: Database
   maxMessageBytes: number
   /** Receives the stored messages' frames once the transaction has committed (D6). */
   bus?: EventBus
+  /** Resend `path` and Brevo `url` attachments (#161); DEFAULT_REMOTE_ATTACHMENTS when unset. */
+  remoteAttachments?: RemoteAttachmentOptions
 }
 
 export interface IngestOutcome {
