@@ -39,6 +39,7 @@ import { Route as V1EmailsBatchRouteImport } from './routes/v1.emails.batch'
 import { Route as V3SmtpBlockedContactsRouteImport } from './routes/v3.smtp.blockedContacts'
 import { Route as V3SmtpEmailRouteImport } from './routes/v3.smtp.email'
 import { Route as V3SmtpEmailsRouteImport } from './routes/v3.smtp.emails'
+import { Route as V3SmtpTemplatesRouteImport } from './routes/v3.smtp.templates'
 import { Route as WWorkspaceSlugIndexRouteImport } from './routes/w.$workspaceSlug.index'
 import { Route as WWorkspaceSlugConnectionsRouteImport } from './routes/w.$workspaceSlug.connections'
 import { Route as WWorkspaceSlugLogsRouteImport } from './routes/w.$workspaceSlug.logs'
@@ -47,6 +48,7 @@ import { Route as WWorkspaceSlugSuppressionsRouteImport } from './routes/w.$work
 import { Route as AdminLogsApiIdRouteImport } from './routes/admin.logs.api.$id'
 import { Route as AdminWorkspacesIdConnectionsRouteImport } from './routes/admin.workspaces.$id.connections'
 import { Route as AdminWorkspacesIdTemplatesRouteImport } from './routes/admin.workspaces.$id.templates'
+import { Route as AdminWorkspacesIdTestContactsRouteImport } from './routes/admin.workspaces.$id.test-contacts'
 import { Route as CaptureLogsApiIdRouteImport } from './routes/capture.logs.api.$id'
 import { Route as CaptureLogsSmtpIdRouteImport } from './routes/capture.logs.smtp.$id'
 import { Route as CaptureMessagesIdEventsRouteImport } from './routes/capture.messages.$id.events'
@@ -54,12 +56,16 @@ import { Route as CaptureMessagesIdRawRouteImport } from './routes/capture.messa
 import { Route as CaptureWebhooksIdChar91testChar93RouteImport } from './routes/capture.webhooks.$id.[test]'
 import { Route as CaptureWebhooksDeliveriesIdRouteImport } from './routes/capture.webhooks.deliveries.$id'
 import { Route as V3SmtpBlockedContactsEmailRouteImport } from './routes/v3.smtp.blockedContacts.$email'
+import { Route as V3SmtpTemplatePreviewRouteImport } from './routes/v3.smtp.template.preview'
+import { Route as V3SmtpTemplatesTemplateIdRouteImport } from './routes/v3.smtp.templates.$templateId'
 import { Route as WWorkspaceSlugMStreamRouteImport } from './routes/w.$workspaceSlug.m.stream'
 import { Route as AdminWorkspacesIdConnectionsConnectionIdRouteImport } from './routes/admin.workspaces.$id.connections.$connectionId'
 import { Route as AdminWorkspacesIdKeyRotateRouteImport } from './routes/admin.workspaces.$id.key.rotate'
 import { Route as AdminWorkspacesIdTemplatesTemplateIdRouteImport } from './routes/admin.workspaces.$id.templates.$templateId'
+import { Route as AdminWorkspacesIdTestContactsEmailRouteImport } from './routes/admin.workspaces.$id.test-contacts.$email'
 import { Route as CaptureMessagesIdAttachmentsAttIdRouteImport } from './routes/capture.messages.$id.attachments.$attId'
 import { Route as CaptureWebhooksDeliveriesIdReplayRouteImport } from './routes/capture.webhooks.deliveries.$id.replay'
+import { Route as V3SmtpTemplatesTemplateIdSendTestRouteImport } from './routes/v3.smtp.templates.$templateId.sendTest'
 import { Route as WWorkspaceSlugMMessageIdHtmlRouteImport } from './routes/w.$workspaceSlug.m.$messageId.html'
 import { Route as WWorkspaceSlugMMessageIdRawRouteImport } from './routes/w.$workspaceSlug.m.$messageId.raw'
 import { Route as AdminWorkspacesIdConnectionsConnectionIdRotateRouteImport } from './routes/admin.workspaces.$id.connections.$connectionId.rotate'
@@ -216,6 +222,11 @@ const V3SmtpEmailsRoute = V3SmtpEmailsRouteImport.update({
   path: '/v3/smtp/emails',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V3SmtpTemplatesRoute = V3SmtpTemplatesRouteImport.update({
+  id: '/v3/smtp/templates',
+  path: '/v3/smtp/templates',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WWorkspaceSlugIndexRoute = WWorkspaceSlugIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -260,6 +271,12 @@ const AdminWorkspacesIdTemplatesRoute =
     path: '/templates',
     getParentRoute: () => AdminWorkspacesIdRoute,
   } as any)
+const AdminWorkspacesIdTestContactsRoute =
+  AdminWorkspacesIdTestContactsRouteImport.update({
+    id: '/test-contacts',
+    path: '/test-contacts',
+    getParentRoute: () => AdminWorkspacesIdRoute,
+  } as any)
 const CaptureLogsApiIdRoute = CaptureLogsApiIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -298,6 +315,17 @@ const V3SmtpBlockedContactsEmailRoute =
     path: '/$email',
     getParentRoute: () => V3SmtpBlockedContactsRoute,
   } as any)
+const V3SmtpTemplatePreviewRoute = V3SmtpTemplatePreviewRouteImport.update({
+  id: '/v3/smtp/template/preview',
+  path: '/v3/smtp/template/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const V3SmtpTemplatesTemplateIdRoute =
+  V3SmtpTemplatesTemplateIdRouteImport.update({
+    id: '/$templateId',
+    path: '/$templateId',
+    getParentRoute: () => V3SmtpTemplatesRoute,
+  } as any)
 const WWorkspaceSlugMStreamRoute = WWorkspaceSlugMStreamRouteImport.update({
   id: '/m/stream',
   path: '/m/stream',
@@ -321,6 +349,12 @@ const AdminWorkspacesIdTemplatesTemplateIdRoute =
     path: '/$templateId',
     getParentRoute: () => AdminWorkspacesIdTemplatesRoute,
   } as any)
+const AdminWorkspacesIdTestContactsEmailRoute =
+  AdminWorkspacesIdTestContactsEmailRouteImport.update({
+    id: '/$email',
+    path: '/$email',
+    getParentRoute: () => AdminWorkspacesIdTestContactsRoute,
+  } as any)
 const CaptureMessagesIdAttachmentsAttIdRoute =
   CaptureMessagesIdAttachmentsAttIdRouteImport.update({
     id: '/attachments/$attId',
@@ -332,6 +366,12 @@ const CaptureWebhooksDeliveriesIdReplayRoute =
     id: '/replay',
     path: '/replay',
     getParentRoute: () => CaptureWebhooksDeliveriesIdRoute,
+  } as any)
+const V3SmtpTemplatesTemplateIdSendTestRoute =
+  V3SmtpTemplatesTemplateIdSendTestRouteImport.update({
+    id: '/sendTest',
+    path: '/sendTest',
+    getParentRoute: () => V3SmtpTemplatesTemplateIdRoute,
   } as any)
 const WWorkspaceSlugMMessageIdHtmlRoute =
   WWorkspaceSlugMMessageIdHtmlRouteImport.update({
@@ -389,6 +429,7 @@ export interface FileRoutesByFullPath {
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
   '/v3/smtp/email': typeof V3SmtpEmailRoute
   '/v3/smtp/emails': typeof V3SmtpEmailsRoute
+  '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
@@ -397,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/admin/logs/api/$id': typeof AdminLogsApiIdRoute
   '/admin/workspaces/$id/connections': typeof AdminWorkspacesIdConnectionsRouteWithChildren
   '/admin/workspaces/$id/templates': typeof AdminWorkspacesIdTemplatesRouteWithChildren
+  '/admin/workspaces/$id/test-contacts': typeof AdminWorkspacesIdTestContactsRouteWithChildren
   '/capture/logs/api/$id': typeof CaptureLogsApiIdRoute
   '/capture/logs/smtp/$id': typeof CaptureLogsSmtpIdRoute
   '/capture/messages/$id/events': typeof CaptureMessagesIdEventsRoute
@@ -404,12 +446,16 @@ export interface FileRoutesByFullPath {
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
+  '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
   '/admin/workspaces/$id/connections/$connectionId': typeof AdminWorkspacesIdConnectionsConnectionIdRouteWithChildren
   '/admin/workspaces/$id/key/rotate': typeof AdminWorkspacesIdKeyRotateRoute
   '/admin/workspaces/$id/templates/$templateId': typeof AdminWorkspacesIdTemplatesTemplateIdRoute
+  '/admin/workspaces/$id/test-contacts/$email': typeof AdminWorkspacesIdTestContactsEmailRoute
   '/capture/messages/$id/attachments/$attId': typeof CaptureMessagesIdAttachmentsAttIdRoute
   '/capture/webhooks/deliveries/$id/replay': typeof CaptureWebhooksDeliveriesIdReplayRoute
+  '/v3/smtp/templates/$templateId/sendTest': typeof V3SmtpTemplatesTemplateIdSendTestRoute
   '/w/$workspaceSlug/m/$messageId/html': typeof WWorkspaceSlugMMessageIdHtmlRoute
   '/w/$workspaceSlug/m/$messageId/raw': typeof WWorkspaceSlugMMessageIdRawRoute
   '/admin/workspaces/$id/connections/$connectionId/rotate': typeof AdminWorkspacesIdConnectionsConnectionIdRotateRoute
@@ -445,6 +491,7 @@ export interface FileRoutesByTo {
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
   '/v3/smtp/email': typeof V3SmtpEmailRoute
   '/v3/smtp/emails': typeof V3SmtpEmailsRoute
+  '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
@@ -453,6 +500,7 @@ export interface FileRoutesByTo {
   '/admin/logs/api/$id': typeof AdminLogsApiIdRoute
   '/admin/workspaces/$id/connections': typeof AdminWorkspacesIdConnectionsRouteWithChildren
   '/admin/workspaces/$id/templates': typeof AdminWorkspacesIdTemplatesRouteWithChildren
+  '/admin/workspaces/$id/test-contacts': typeof AdminWorkspacesIdTestContactsRouteWithChildren
   '/capture/logs/api/$id': typeof CaptureLogsApiIdRoute
   '/capture/logs/smtp/$id': typeof CaptureLogsSmtpIdRoute
   '/capture/messages/$id/events': typeof CaptureMessagesIdEventsRoute
@@ -460,12 +508,16 @@ export interface FileRoutesByTo {
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
+  '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
   '/admin/workspaces/$id/connections/$connectionId': typeof AdminWorkspacesIdConnectionsConnectionIdRouteWithChildren
   '/admin/workspaces/$id/key/rotate': typeof AdminWorkspacesIdKeyRotateRoute
   '/admin/workspaces/$id/templates/$templateId': typeof AdminWorkspacesIdTemplatesTemplateIdRoute
+  '/admin/workspaces/$id/test-contacts/$email': typeof AdminWorkspacesIdTestContactsEmailRoute
   '/capture/messages/$id/attachments/$attId': typeof CaptureMessagesIdAttachmentsAttIdRoute
   '/capture/webhooks/deliveries/$id/replay': typeof CaptureWebhooksDeliveriesIdReplayRoute
+  '/v3/smtp/templates/$templateId/sendTest': typeof V3SmtpTemplatesTemplateIdSendTestRoute
   '/w/$workspaceSlug/m/$messageId/html': typeof WWorkspaceSlugMMessageIdHtmlRoute
   '/w/$workspaceSlug/m/$messageId/raw': typeof WWorkspaceSlugMMessageIdRawRoute
   '/admin/workspaces/$id/connections/$connectionId/rotate': typeof AdminWorkspacesIdConnectionsConnectionIdRotateRoute
@@ -503,6 +555,7 @@ export interface FileRoutesById {
   '/v3/smtp/blockedContacts': typeof V3SmtpBlockedContactsRouteWithChildren
   '/v3/smtp/email': typeof V3SmtpEmailRoute
   '/v3/smtp/emails': typeof V3SmtpEmailsRoute
+  '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
@@ -511,6 +564,7 @@ export interface FileRoutesById {
   '/admin/logs/api/$id': typeof AdminLogsApiIdRoute
   '/admin/workspaces/$id/connections': typeof AdminWorkspacesIdConnectionsRouteWithChildren
   '/admin/workspaces/$id/templates': typeof AdminWorkspacesIdTemplatesRouteWithChildren
+  '/admin/workspaces/$id/test-contacts': typeof AdminWorkspacesIdTestContactsRouteWithChildren
   '/capture/logs/api/$id': typeof CaptureLogsApiIdRoute
   '/capture/logs/smtp/$id': typeof CaptureLogsSmtpIdRoute
   '/capture/messages/$id/events': typeof CaptureMessagesIdEventsRoute
@@ -518,12 +572,16 @@ export interface FileRoutesById {
   '/capture/webhooks/$id/test': typeof CaptureWebhooksIdChar91testChar93Route
   '/capture/webhooks/deliveries/$id': typeof CaptureWebhooksDeliveriesIdRouteWithChildren
   '/v3/smtp/blockedContacts/$email': typeof V3SmtpBlockedContactsEmailRoute
+  '/v3/smtp/template/preview': typeof V3SmtpTemplatePreviewRoute
+  '/v3/smtp/templates/$templateId': typeof V3SmtpTemplatesTemplateIdRouteWithChildren
   '/w/$workspaceSlug/m/stream': typeof WWorkspaceSlugMStreamRoute
   '/admin/workspaces/$id/connections/$connectionId': typeof AdminWorkspacesIdConnectionsConnectionIdRouteWithChildren
   '/admin/workspaces/$id/key/rotate': typeof AdminWorkspacesIdKeyRotateRoute
   '/admin/workspaces/$id/templates/$templateId': typeof AdminWorkspacesIdTemplatesTemplateIdRoute
+  '/admin/workspaces/$id/test-contacts/$email': typeof AdminWorkspacesIdTestContactsEmailRoute
   '/capture/messages/$id/attachments/$attId': typeof CaptureMessagesIdAttachmentsAttIdRoute
   '/capture/webhooks/deliveries/$id/replay': typeof CaptureWebhooksDeliveriesIdReplayRoute
+  '/v3/smtp/templates/$templateId/sendTest': typeof V3SmtpTemplatesTemplateIdSendTestRoute
   '/w/$workspaceSlug/m/$messageId/html': typeof WWorkspaceSlugMMessageIdHtmlRoute
   '/w/$workspaceSlug/m/$messageId/raw': typeof WWorkspaceSlugMMessageIdRawRoute
   '/admin/workspaces/$id/connections/$connectionId/rotate': typeof AdminWorkspacesIdConnectionsConnectionIdRotateRoute
@@ -562,6 +620,7 @@ export interface FileRouteTypes {
     | '/v3/smtp/blockedContacts'
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
+    | '/v3/smtp/templates'
     | '/w/$workspaceSlug/connections'
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
@@ -570,6 +629,7 @@ export interface FileRouteTypes {
     | '/admin/logs/api/$id'
     | '/admin/workspaces/$id/connections'
     | '/admin/workspaces/$id/templates'
+    | '/admin/workspaces/$id/test-contacts'
     | '/capture/logs/api/$id'
     | '/capture/logs/smtp/$id'
     | '/capture/messages/$id/events'
@@ -577,12 +637,16 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/template/preview'
+    | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
     | '/admin/workspaces/$id/connections/$connectionId'
     | '/admin/workspaces/$id/key/rotate'
     | '/admin/workspaces/$id/templates/$templateId'
+    | '/admin/workspaces/$id/test-contacts/$email'
     | '/capture/messages/$id/attachments/$attId'
     | '/capture/webhooks/deliveries/$id/replay'
+    | '/v3/smtp/templates/$templateId/sendTest'
     | '/w/$workspaceSlug/m/$messageId/html'
     | '/w/$workspaceSlug/m/$messageId/raw'
     | '/admin/workspaces/$id/connections/$connectionId/rotate'
@@ -618,6 +682,7 @@ export interface FileRouteTypes {
     | '/v3/smtp/blockedContacts'
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
+    | '/v3/smtp/templates'
     | '/w/$workspaceSlug/connections'
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
@@ -626,6 +691,7 @@ export interface FileRouteTypes {
     | '/admin/logs/api/$id'
     | '/admin/workspaces/$id/connections'
     | '/admin/workspaces/$id/templates'
+    | '/admin/workspaces/$id/test-contacts'
     | '/capture/logs/api/$id'
     | '/capture/logs/smtp/$id'
     | '/capture/messages/$id/events'
@@ -633,12 +699,16 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/template/preview'
+    | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
     | '/admin/workspaces/$id/connections/$connectionId'
     | '/admin/workspaces/$id/key/rotate'
     | '/admin/workspaces/$id/templates/$templateId'
+    | '/admin/workspaces/$id/test-contacts/$email'
     | '/capture/messages/$id/attachments/$attId'
     | '/capture/webhooks/deliveries/$id/replay'
+    | '/v3/smtp/templates/$templateId/sendTest'
     | '/w/$workspaceSlug/m/$messageId/html'
     | '/w/$workspaceSlug/m/$messageId/raw'
     | '/admin/workspaces/$id/connections/$connectionId/rotate'
@@ -675,6 +745,7 @@ export interface FileRouteTypes {
     | '/v3/smtp/blockedContacts'
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
+    | '/v3/smtp/templates'
     | '/w/$workspaceSlug/connections'
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
@@ -683,6 +754,7 @@ export interface FileRouteTypes {
     | '/admin/logs/api/$id'
     | '/admin/workspaces/$id/connections'
     | '/admin/workspaces/$id/templates'
+    | '/admin/workspaces/$id/test-contacts'
     | '/capture/logs/api/$id'
     | '/capture/logs/smtp/$id'
     | '/capture/messages/$id/events'
@@ -690,12 +762,16 @@ export interface FileRouteTypes {
     | '/capture/webhooks/$id/test'
     | '/capture/webhooks/deliveries/$id'
     | '/v3/smtp/blockedContacts/$email'
+    | '/v3/smtp/template/preview'
+    | '/v3/smtp/templates/$templateId'
     | '/w/$workspaceSlug/m/stream'
     | '/admin/workspaces/$id/connections/$connectionId'
     | '/admin/workspaces/$id/key/rotate'
     | '/admin/workspaces/$id/templates/$templateId'
+    | '/admin/workspaces/$id/test-contacts/$email'
     | '/capture/messages/$id/attachments/$attId'
     | '/capture/webhooks/deliveries/$id/replay'
+    | '/v3/smtp/templates/$templateId/sendTest'
     | '/w/$workspaceSlug/m/$messageId/html'
     | '/w/$workspaceSlug/m/$messageId/raw'
     | '/admin/workspaces/$id/connections/$connectionId/rotate'
@@ -724,6 +800,8 @@ export interface RootRouteChildren {
   V3SmtpBlockedContactsRoute: typeof V3SmtpBlockedContactsRouteWithChildren
   V3SmtpEmailRoute: typeof V3SmtpEmailRoute
   V3SmtpEmailsRoute: typeof V3SmtpEmailsRoute
+  V3SmtpTemplatesRoute: typeof V3SmtpTemplatesRouteWithChildren
+  V3SmtpTemplatePreviewRoute: typeof V3SmtpTemplatePreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -938,6 +1016,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof V3SmtpEmailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v3/smtp/templates': {
+      id: '/v3/smtp/templates'
+      path: '/v3/smtp/templates'
+      fullPath: '/v3/smtp/templates'
+      preLoaderRoute: typeof V3SmtpTemplatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/w/$workspaceSlug/': {
       id: '/w/$workspaceSlug/'
       path: '/'
@@ -994,6 +1079,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWorkspacesIdTemplatesRouteImport
       parentRoute: typeof AdminWorkspacesIdRoute
     }
+    '/admin/workspaces/$id/test-contacts': {
+      id: '/admin/workspaces/$id/test-contacts'
+      path: '/test-contacts'
+      fullPath: '/admin/workspaces/$id/test-contacts'
+      preLoaderRoute: typeof AdminWorkspacesIdTestContactsRouteImport
+      parentRoute: typeof AdminWorkspacesIdRoute
+    }
     '/capture/logs/api/$id': {
       id: '/capture/logs/api/$id'
       path: '/$id'
@@ -1043,6 +1135,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof V3SmtpBlockedContactsEmailRouteImport
       parentRoute: typeof V3SmtpBlockedContactsRoute
     }
+    '/v3/smtp/template/preview': {
+      id: '/v3/smtp/template/preview'
+      path: '/v3/smtp/template/preview'
+      fullPath: '/v3/smtp/template/preview'
+      preLoaderRoute: typeof V3SmtpTemplatePreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/v3/smtp/templates/$templateId': {
+      id: '/v3/smtp/templates/$templateId'
+      path: '/$templateId'
+      fullPath: '/v3/smtp/templates/$templateId'
+      preLoaderRoute: typeof V3SmtpTemplatesTemplateIdRouteImport
+      parentRoute: typeof V3SmtpTemplatesRoute
+    }
     '/w/$workspaceSlug/m/stream': {
       id: '/w/$workspaceSlug/m/stream'
       path: '/m/stream'
@@ -1071,6 +1177,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminWorkspacesIdTemplatesTemplateIdRouteImport
       parentRoute: typeof AdminWorkspacesIdTemplatesRoute
     }
+    '/admin/workspaces/$id/test-contacts/$email': {
+      id: '/admin/workspaces/$id/test-contacts/$email'
+      path: '/$email'
+      fullPath: '/admin/workspaces/$id/test-contacts/$email'
+      preLoaderRoute: typeof AdminWorkspacesIdTestContactsEmailRouteImport
+      parentRoute: typeof AdminWorkspacesIdTestContactsRoute
+    }
     '/capture/messages/$id/attachments/$attId': {
       id: '/capture/messages/$id/attachments/$attId'
       path: '/attachments/$attId'
@@ -1084,6 +1197,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/capture/webhooks/deliveries/$id/replay'
       preLoaderRoute: typeof CaptureWebhooksDeliveriesIdReplayRouteImport
       parentRoute: typeof CaptureWebhooksDeliveriesIdRoute
+    }
+    '/v3/smtp/templates/$templateId/sendTest': {
+      id: '/v3/smtp/templates/$templateId/sendTest'
+      path: '/sendTest'
+      fullPath: '/v3/smtp/templates/$templateId/sendTest'
+      preLoaderRoute: typeof V3SmtpTemplatesTemplateIdSendTestRouteImport
+      parentRoute: typeof V3SmtpTemplatesTemplateIdRoute
     }
     '/w/$workspaceSlug/m/$messageId/html': {
       id: '/w/$workspaceSlug/m/$messageId/html'
@@ -1174,9 +1294,25 @@ const AdminWorkspacesIdTemplatesRouteWithChildren =
     AdminWorkspacesIdTemplatesRouteChildren,
   )
 
+interface AdminWorkspacesIdTestContactsRouteChildren {
+  AdminWorkspacesIdTestContactsEmailRoute: typeof AdminWorkspacesIdTestContactsEmailRoute
+}
+
+const AdminWorkspacesIdTestContactsRouteChildren: AdminWorkspacesIdTestContactsRouteChildren =
+  {
+    AdminWorkspacesIdTestContactsEmailRoute:
+      AdminWorkspacesIdTestContactsEmailRoute,
+  }
+
+const AdminWorkspacesIdTestContactsRouteWithChildren =
+  AdminWorkspacesIdTestContactsRoute._addFileChildren(
+    AdminWorkspacesIdTestContactsRouteChildren,
+  )
+
 interface AdminWorkspacesIdRouteChildren {
   AdminWorkspacesIdConnectionsRoute: typeof AdminWorkspacesIdConnectionsRouteWithChildren
   AdminWorkspacesIdTemplatesRoute: typeof AdminWorkspacesIdTemplatesRouteWithChildren
+  AdminWorkspacesIdTestContactsRoute: typeof AdminWorkspacesIdTestContactsRouteWithChildren
   AdminWorkspacesIdKeyRotateRoute: typeof AdminWorkspacesIdKeyRotateRoute
 }
 
@@ -1184,6 +1320,8 @@ const AdminWorkspacesIdRouteChildren: AdminWorkspacesIdRouteChildren = {
   AdminWorkspacesIdConnectionsRoute:
     AdminWorkspacesIdConnectionsRouteWithChildren,
   AdminWorkspacesIdTemplatesRoute: AdminWorkspacesIdTemplatesRouteWithChildren,
+  AdminWorkspacesIdTestContactsRoute:
+    AdminWorkspacesIdTestContactsRouteWithChildren,
   AdminWorkspacesIdKeyRotateRoute: AdminWorkspacesIdKeyRotateRoute,
 }
 
@@ -1390,6 +1528,33 @@ const V3SmtpBlockedContactsRouteWithChildren =
     V3SmtpBlockedContactsRouteChildren,
   )
 
+interface V3SmtpTemplatesTemplateIdRouteChildren {
+  V3SmtpTemplatesTemplateIdSendTestRoute: typeof V3SmtpTemplatesTemplateIdSendTestRoute
+}
+
+const V3SmtpTemplatesTemplateIdRouteChildren: V3SmtpTemplatesTemplateIdRouteChildren =
+  {
+    V3SmtpTemplatesTemplateIdSendTestRoute:
+      V3SmtpTemplatesTemplateIdSendTestRoute,
+  }
+
+const V3SmtpTemplatesTemplateIdRouteWithChildren =
+  V3SmtpTemplatesTemplateIdRoute._addFileChildren(
+    V3SmtpTemplatesTemplateIdRouteChildren,
+  )
+
+interface V3SmtpTemplatesRouteChildren {
+  V3SmtpTemplatesTemplateIdRoute: typeof V3SmtpTemplatesTemplateIdRouteWithChildren
+}
+
+const V3SmtpTemplatesRouteChildren: V3SmtpTemplatesRouteChildren = {
+  V3SmtpTemplatesTemplateIdRoute: V3SmtpTemplatesTemplateIdRouteWithChildren,
+}
+
+const V3SmtpTemplatesRouteWithChildren = V3SmtpTemplatesRoute._addFileChildren(
+  V3SmtpTemplatesRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   EmailsRoute: EmailsRouteWithChildren,
@@ -1412,6 +1577,8 @@ const rootRouteChildren: RootRouteChildren = {
   V3SmtpBlockedContactsRoute: V3SmtpBlockedContactsRouteWithChildren,
   V3SmtpEmailRoute: V3SmtpEmailRoute,
   V3SmtpEmailsRoute: V3SmtpEmailsRoute,
+  V3SmtpTemplatesRoute: V3SmtpTemplatesRouteWithChildren,
+  V3SmtpTemplatePreviewRoute: V3SmtpTemplatePreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

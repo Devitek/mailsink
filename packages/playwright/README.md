@@ -72,7 +72,7 @@ test.extend<{}, { appServer: string }>({
 
 | Fixture | Scope | What |
 |---|---|---|
-| `mailsinkOptions` | worker, option | How the workspace is created: `url`, `adminKey`, `name`, `connections`, `idleTtlSeconds` (600), `templates`, `metadata`, `workspace` (any other field), `validate` |
+| `mailsinkOptions` | worker, option | How the workspace is created: `url`, `adminKey`, `name`, `connections`, `idleTtlSeconds` (600), `templates`, `testContacts`, `metadata`, `workspace` (any other field), `validate` |
 | `mailsinkWorkspace` | worker | `id`, `slug`, `url`, `workspaceKey`, `connections` (with credentials), `connection(nameOrKind)`, `env`, `client` and `admin` SDK clients |
 | `mailsinkReset` | test, option | What is cleared before each test: `true` (messages, overrides, suppressions), `false`, or `{ messages?, overrides?, suppressions? }` |
 | `mailsinkOverride` | test, option | An override active for the whole test, reset after it |

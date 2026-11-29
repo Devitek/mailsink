@@ -11,6 +11,7 @@ export const ID_PREFIXES = {
   apiKey: 'key',
   override: 'ovr',
   template: 'tpl',
+  testContact: 'ctc',
   blob: 'blob',
   message: 'msg',
   recipient: 'rcp',

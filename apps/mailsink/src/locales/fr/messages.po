@@ -40,6 +40,10 @@ msgstr "{0} ms"
 msgid "{0} msg"
 msgstr "{0} msg"
 
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "{contact} reads the attributes of the first recipient; Brevo sendTest sends to this list."
+msgstr "{contact} lit les attributs du premier destinataire ; sendTest de Brevo envoie à cette liste."
+
 #: apps/mailsink/src/features/workspaces/workspace-sections.tsx
 msgid "{count, plural, one {# created through the Admin API (CI / E2E)} other {# created through the Admin API (CI / E2E)}}"
 msgstr "{count, plural, one {# créé via l'API Admin (CI / E2E)} other {# créés via l'API Admin (CI / E2E)}}"
@@ -101,6 +105,10 @@ msgstr "+ Ajouter un endpoint"
 msgid "+ New connection"
 msgstr "+ Nouvelle connexion"
 
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "+ New contact"
+msgstr "+ Nouveau contact"
+
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "+ New template"
 msgstr "+ Nouveau template"
@@ -141,6 +149,10 @@ msgstr "3 à 64 lettres, chiffres, points, tirets ou underscores."
 #: apps/mailsink/src/features/connections/new-connection-form.tsx
 msgid "80 characters at most."
 msgstr "80 caractères au maximum."
+
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "A JSON object whose names use letters, digits and \"_\" (EMAIL excepted)."
+msgstr "Un objet JSON dont les noms utilisent lettres, chiffres et \"_\" (sauf EMAIL)."
 
 #: apps/mailsink/src/features/templates/template-preview.tsx
 msgid "A JSON object, such as {\"name\": \"Julie\"}."
@@ -200,6 +212,10 @@ msgstr "Actions"
 msgid "active"
 msgstr "actif"
 
+#: apps/mailsink/src/features/templates/template-form-view.tsx
+msgid "Active"
+msgstr "Actif"
+
 #: apps/mailsink/src/features/connections/connection-webhooks.tsx
 msgid "Active webhooks ({active})"
 msgstr "Webhooks actifs ({active})"
@@ -207,6 +223,10 @@ msgstr "Webhooks actifs ({active})"
 #: apps/mailsink/src/features/workspaces/first-connection-fields.tsx
 msgid "Add a first connection"
 msgstr "Ajouter une première connexion"
+
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "Add the contact"
+msgstr "Ajouter le contact"
 
 #: apps/mailsink/src/features/suppressions/suppression-table.tsx
 msgid "Address"
@@ -219,6 +239,10 @@ msgstr "Clé d'administration"
 #: apps/mailsink/src/features/inbox/filter-bar.tsx
 msgid "All"
 msgstr "Tous"
+
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "An address such as jane@example.test."
+msgstr "Une adresse comme jane@example.test."
 
 #: apps/mailsink/src/features/templates/template-form-view.tsx
 msgid "An address such as Shop <shop@example.test>."
@@ -279,6 +303,14 @@ msgstr "Tentatives"
 msgid "Attempts · {0}"
 msgstr "Tentatives · {0}"
 
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "Attributes (JSON)"
+msgstr "Attributs (JSON)"
+
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "Attributes must be valid JSON."
+msgstr "Les attributs doivent être un JSON valide."
+
 #: apps/mailsink/src/features/webhooks/endpoint-card.tsx
 msgid "Auth"
 msgstr "Auth"
@@ -321,6 +353,7 @@ msgstr "Rafale"
 #: apps/mailsink/src/features/message-viewer/purge-button.tsx
 #: apps/mailsink/src/features/override/panel-footer.tsx
 #: apps/mailsink/src/features/templates/template-form-view.tsx
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
 #: apps/mailsink/src/features/webhooks/endpoint-form-view.tsx
 #: apps/mailsink/src/features/workspaces/confirm-dialog.tsx
 #: apps/mailsink/src/features/workspaces/form-parts.tsx
@@ -563,10 +596,16 @@ msgstr "Délai de la règle {0}"
 
 #: apps/mailsink/src/features/connections/delete-connection.tsx
 #: apps/mailsink/src/features/templates/templates-section.tsx
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
 #: apps/mailsink/src/features/webhooks/endpoint-card.tsx
 #: apps/mailsink/src/features/workspaces/workspace-summary.tsx
 msgid "Delete"
 msgstr "Supprimer"
+
+#. placeholder {0}: item.email
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "Delete contact {0}"
+msgstr "Supprimer le contact {0}"
 
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "Delete template {id}"
@@ -587,6 +626,11 @@ msgstr "Supprimer l'endpoint {url} ?"
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "Delete the template {name}?"
 msgstr "Supprimer le template {name} ?"
+
+#. placeholder {0}: item.email
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "Delete the test contact {0}?"
+msgstr "Supprimer le contact de test {0} ?"
 
 #: apps/mailsink/src/features/workspaces/workspace-summary.tsx
 msgid "Delete the workspace"
@@ -655,15 +699,30 @@ msgstr "Durée"
 msgid "e.g. resend-transactional"
 msgstr "ex. resend-transactional"
 
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "Each attribute is read by the Brevo template language as contact.NAME when this address is the first recipient."
+msgstr "Le langage de template Brevo lit chaque attribut comme contact.NOM quand cette adresse est le premier destinataire."
+
 #: apps/mailsink/src/routes/index.tsx
 msgid "Each workspace keeps its own messages, connections and webhooks."
 msgstr "Chaque workspace a ses propres messages, connexions et webhooks."
 
 #: apps/mailsink/src/features/templates/templates-section.tsx
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
 #: apps/mailsink/src/features/webhooks/endpoint-card.tsx
 #: apps/mailsink/src/features/workspaces/edit-workspace-dialog.tsx
 msgid "Edit"
 msgstr "Modifier"
+
+#. placeholder {0}: contact.email
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "Edit {0}"
+msgstr "Modifier {0}"
+
+#. placeholder {0}: item.email
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "Edit contact {0}"
+msgstr "Modifier le contact {0}"
 
 #: apps/mailsink/src/features/templates/template-editor.tsx
 #: apps/mailsink/src/features/templates/templates-section.tsx
@@ -682,6 +741,10 @@ msgstr "Modifier le workspace"
 #: apps/mailsink/src/features/override/rules-section.tsx
 msgid "Effect of rule {0}"
 msgstr "Effet de la règle {0}"
+
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "Email"
+msgstr "E-mail"
 
 #: apps/mailsink/src/features/message-viewer/preview-tab.tsx
 msgid "Email preview"
@@ -902,6 +965,14 @@ msgstr "iframe sandbox · scripts bloqués · 375 px"
 msgid "iframe sandbox · scripts blocked · fluid"
 msgstr "iframe sandbox · scripts bloqués · fluide"
 
+#: apps/mailsink/src/features/templates/templates-section.tsx
+msgid "Inactive"
+msgstr "Inactif"
+
+#: apps/mailsink/src/features/templates/template-form-view.tsx
+msgid "Inactive: Brevo sends with this templateId are refused"
+msgstr "Inactif : les envois Brevo avec ce templateId sont refusés"
+
 #: apps/mailsink/src/features/inbox/inbox-page.tsx
 msgid "Inbox"
 msgstr "Boîte de réception"
@@ -991,6 +1062,7 @@ msgstr "Charger des messages de démo"
 
 #: apps/mailsink/src/features/suppressions/suppressions-screen.tsx
 #: apps/mailsink/src/features/templates/templates-section.tsx
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
 msgid "Load more"
 msgstr "Charger plus"
 
@@ -1105,6 +1177,10 @@ msgstr "Nouvelle connexion"
 msgid "New persistent workspace"
 msgstr "Nouveau workspace persistant"
 
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "New test contact"
+msgstr "Nouveau contact de test"
+
 #: apps/mailsink/src/features/webhooks/endpoint-dialog.tsx
 msgid "New webhook endpoint"
 msgstr "Nouvel endpoint webhook"
@@ -1200,6 +1276,10 @@ msgstr "Aucune adresse supprimée ne correspond à ce filtre."
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "No template yet."
 msgstr "Aucun template pour l'instant."
+
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "No test contact yet."
+msgstr "Aucun contact de test pour le moment."
 
 #: apps/mailsink/src/features/message-viewer/history-tab.tsx
 msgid "No webhook delivery for this message."
@@ -1647,6 +1727,7 @@ msgstr "Params d'exemple (JSON)"
 #: apps/mailsink/src/features/connections/connection-name.tsx
 #: apps/mailsink/src/features/settings/save-state.tsx
 #: apps/mailsink/src/features/templates/template-form-view.tsx
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
 #: apps/mailsink/src/features/webhooks/endpoint-form-view.tsx
 #: apps/mailsink/src/features/workspaces/edit-workspace-form.tsx
 msgid "Save"
@@ -1882,9 +1963,17 @@ msgstr "Cible et durée"
 msgid "Target endpoint"
 msgstr "Endpoint cible"
 
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "Templates sent to this address render its contact attributes empty."
+msgstr "Les templates envoyés à cette adresse rendront ses attributs de contact vides."
+
 #: apps/mailsink/src/features/override/override-sheet.tsx
 msgid "Temporary override of <0>{slug}</0>: restored on reset or expiry."
 msgstr "Surcharge temporaire de <0>{slug}</0> : restaurée au reset ou à expiration."
+
+#: apps/mailsink/src/features/test-contacts/test-contacts-section.tsx
+msgid "Test contacts"
+msgstr "Contacts de test"
 
 #: apps/mailsink/src/features/webhooks/test-send.tsx
 msgid "Test failed"
@@ -1908,6 +1997,10 @@ msgstr "L'opération a échoué. Réessayez."
 #: apps/mailsink/src/features/connections/new-connection-form.tsx
 msgid "The connection could not be created. Try again."
 msgstr "La connexion n'a pas pu être créée. Réessayez."
+
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "The contact could not be saved. Try again."
+msgstr "Le contact n'a pas pu être enregistré. Réessayez."
 
 #: apps/mailsink/src/features/logs/replay-panel.tsx
 msgid "The copied signature is {stale} min old: Svix verifiers (the Resend SDK) reject timestamps older than 5 minutes, and receivers may deduplicate on the delivery id."
@@ -1993,6 +2086,10 @@ msgstr "Le workspace n'a pas pu être enregistré. Réessayez."
 #: apps/mailsink/src/features/workspaces/workspace-created.tsx
 msgid "The workspace key reads this workspace through the Capture API and MCP. Mailsink keeps a hash, not the key."
 msgstr "La clé du workspace lit ce workspace via l'API Capture et MCP. Mailsink garde une empreinte, pas la clé."
+
+#: apps/mailsink/src/features/test-contacts/contact-editor.tsx
+msgid "This address is already a test contact."
+msgstr "Cette adresse est déjà un contact de test."
 
 #: apps/mailsink/src/features/templates/template-form-view.tsx
 msgid "This id is already used in the workspace."

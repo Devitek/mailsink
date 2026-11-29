@@ -45,6 +45,8 @@ function codesOf(route: RouteSpec): ErrorCode[] {
 /** Statuses of one code on this route, dialect and call site overrides included. */
 function statusesOf(code: ErrorCode, route: RouteSpec): number[] {
   const dialect = route.errorDialect ?? 'native'
+  const own = route.errorStatuses?.[code]
+  if (own) return own
   if (code === 'chaos_injected') return CHAOS_STATUSES
   if (dialect === 'brevo' && code === 'idempotency_mismatch') return [400] // D279
   if (code === 'validation_error') {

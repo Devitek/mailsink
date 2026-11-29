@@ -111,6 +111,34 @@ test('edits Brevo templates with a rendered preview', async ({ page, settingsWor
   await expect(page.getByText('No template yet.')).toBeVisible()
 })
 
+test('manages test contacts read by the template preview (#171)', async ({
+  page,
+  settingsWorkspace: ws,
+}) => {
+  await signIn(page)
+  await openSettings(page, ws.slug, 'templates')
+  await page.getByRole('button', { name: '+ New contact' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New test contact' })
+  await dialog.getByLabel('Email').fill('julie@example.test')
+  await dialog.getByLabel('Attributes (JSON)').fill('{ "FIRSTNAME": "Julie", "VIP": true }')
+  await dialog.getByRole('button', { name: 'Add the contact' }).click()
+  await expect(dialog).toBeHidden()
+  const row = page.getByTestId('test-contact-row')
+  await expect(row).toContainText('FIRSTNAME=Julie')
+
+  await page.getByRole('button', { name: '+ New template' }).click()
+  const editor = page.getByRole('dialog', { name: 'New Brevo template' })
+  await editor
+    .getByLabel('Subject')
+    .fill('{% if contact.VIP %}VIP {% endif %}{{ contact.FIRSTNAME }}')
+  await expect(editor.getByTestId('template-preview-subject')).toHaveText('VIP Julie')
+  await editor.getByRole('button', { name: 'Cancel' }).click()
+
+  await row.getByRole('button', { name: 'Delete contact julie@example.test' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('No test contact yet.')).toBeVisible()
+})
+
 test('shows the MCP configuration of the workspace', async ({ page, settingsWorkspace: ws }) => {
   await signIn(page)
   await openSettings(page, ws.slug, 'mcp')

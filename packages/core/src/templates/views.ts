@@ -11,10 +11,19 @@ export function toTemplateView(row: Template): TemplateView {
     html: row.html,
     text: row.text,
     sender: row.sender ? { email: row.sender.email, name: row.sender.name ?? null } : null,
+    isActive: row.isActive,
+    customTemplateId: row.customId,
+    replyTo: row.replyTo,
+    tag: row.tag,
+    toField: row.toField,
+    testSent: row.testSent,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
 }
+
+export const customIdTaken = () =>
+  new DomainError('conflict', 'This customTemplateId is already used in the workspace')
 
 export const templateIdTaken = (externalId?: number) =>
   new DomainError(
@@ -51,19 +60,36 @@ export function planTemplates(
     html: input.html ?? null,
     text: input.text ?? null,
     sender: input.sender ?? null,
+    isActive: input.isActive,
+    customId: input.customTemplateId ?? null,
+    replyTo: input.replyTo ?? null,
+    tag: input.tag ?? null,
+    toField: input.toField ?? null,
     createdAt: now,
     updatedAt: now,
   }))
 }
 
-/** True when `error` is the unique violation of `templates_external_uq` (nested in `cause`). */
-export function isTemplateIdConflict(error: unknown): boolean {
+/** The unique index a `23505` violation names (nested in `cause`), if any. */
+export function uniqueViolation(error: unknown): string | undefined {
   let current: unknown = error
   while (current && typeof current === 'object') {
     if ('code' in current && current.code === '23505') {
-      return 'constraint' in current && current.constraint === 'templates_external_uq'
+      return 'constraint' in current ? String(current.constraint) : ''
     }
     current = 'cause' in current ? current.cause : undefined
   }
-  return false
+  return undefined
+}
+
+/** True when `error` is the unique violation of `templates_external_uq`. */
+export const isTemplateIdConflict = (error: unknown) =>
+  uniqueViolation(error) === 'templates_external_uq'
+
+/** The 409 of a taken template id or custom id, else the error itself. */
+export function templateConflict(error: unknown): unknown {
+  const index = uniqueViolation(error)
+  if (index === 'templates_external_uq') return templateIdTaken()
+  if (index === 'templates_custom_uq') return customIdTaken()
+  return error
 }

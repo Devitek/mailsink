@@ -1,6 +1,7 @@
 // Public entry point of @devitek/mailsink (docs/guides/sdk.md).
 export type { ConnectionsApi } from './admin/connections'
 export type { TemplatesApi } from './admin/templates'
+export type { TestContactsApi } from './admin/test-contacts'
 export type { WorkspacesApi } from './admin/workspaces'
 export type { LogsApi } from './capture/logs'
 export type { Attachment, MessagesApi } from './capture/messages'
