@@ -16,6 +16,7 @@ import {
   readRawSource,
   workspaceOfSlug,
 } from './messages.server'
+import { scheduleUiAction } from './schedule.server'
 
 describeDb('UI inbox server functions', (ctx) => {
   let runtime: Runtime
@@ -114,6 +115,28 @@ describeDb('UI inbox server functions', (ctx) => {
       'message.status',
     ])
     expect((await readMessage(runtime, ws.slug, id)).status).toBe('hard_bounce')
+  })
+
+  it('sends a scheduled message now or cancels it, origin ui', async () => {
+    const scheduledAt = new Date(Date.now() + 3_600_000)
+    const held = await insertCapturedMessage(ctx.db, ws.id, { status: 'queued', scheduledAt })
+    expect((await readMessage(runtime, ws.slug, held.id)).scheduledAt).toBe(
+      scheduledAt.toISOString(),
+    )
+    const { seen, stop } = frames()
+    const canceled = await scheduleUiAction(runtime, ws.slug, held.id, 'cancel')
+    stop()
+    expect(canceled.canceledAt).not.toBeNull()
+    expect(seen.map((f) => f.event.type)).toEqual(['message.event'])
+    const detail = await readMessage(runtime, ws.slug, held.id)
+    expect(detail.events.at(-1)).toMatchObject({ type: 'canceled', origin: 'ui' })
+    await expect(scheduleUiAction(runtime, ws.slug, held.id, 'send_now')).rejects.toMatchObject({
+      code: 'conflict',
+    })
+
+    const due = await insertCapturedMessage(ctx.db, ws.id, { status: 'queued', scheduledAt })
+    const sent = await scheduleUiAction(runtime, ws.slug, due.id, 'send_now')
+    expect(Date.parse(sent.scheduledAt ?? '')).toBeLessThanOrEqual(Date.now())
   })
 
   it('purges the messages, keeps the logs and tells the listeners', async () => {

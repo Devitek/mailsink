@@ -38,6 +38,7 @@ export type Fidelity = [
   Assert<Same<G.MessageEvent, S.MessageEvent>>,
   Assert<Same<G.TriggerEventInput, S.TriggerEventInput>>,
   Assert<Same<G.TriggerEventResult, S.TriggerEventResult>>,
+  Assert<Same<G.MessageSchedule, S.MessageSchedule>>,
   Assert<Same<G.PurgeParams, S.PurgeParams>>,
   Assert<Same<G.PurgeResult, S.PurgeResult>>,
   Assert<Same<G.SeedDemoInput, S.SeedDemoInput>>,

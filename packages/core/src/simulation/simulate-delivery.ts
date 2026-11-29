@@ -86,6 +86,20 @@ export async function simulateDelivery(
   return db.transaction(async (tx) => {
     const message = await lockMessage(tx, messageId)
     if (!message) return { kind: 'missing' }
+    // Scheduled sends (#163, D301): a canceled message is never simulated; a job that runs
+    // before the due time (rescheduled meanwhile, clock skew) hands over to one at that time.
+    if (message.canceledAt) return held(message, null)
+    if (message.scheduledAt && message.scheduledAt.getTime() > now) {
+      await enqueueJobs(tx, [
+        {
+          kind: 'simulate_delivery',
+          workspaceId: message.workspaceId,
+          payload: { messageId },
+          runAt: message.scheduledAt,
+        },
+      ])
+      return held(message, message.scheduledAt)
+    }
     const recipients = await listRecipientsForSimulation(tx, messageId)
     const snapshot = readSnapshot(message.simulation, () => options.seed ?? randomSeed())
     const recorder = createRecorder(tx, message, now)
@@ -174,6 +188,21 @@ export async function simulateDelivery(
       nextRunAt,
     }
   })
+}
+
+/** A run that writes nothing: the message is canceled or not due yet. */
+function held(message: { connectionId: string | null }, nextRunAt: Date | null): SimulationResult {
+  return {
+    kind: 'done',
+    messageStatus: undefined,
+    connectionId: message.connectionId,
+    transitions: [],
+    events: [],
+    engagement: [],
+    deliveries: [],
+    suppressed: [],
+    nextRunAt,
+  }
 }
 
 /** Earliest pending decision of an in-flight recipient, if any. */

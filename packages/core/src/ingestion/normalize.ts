@@ -33,6 +33,11 @@ export interface NormalizedEmail {
   /** Id the emulated provider returns (Resend uuid, Brevo `<…@…>`); the message id otherwise. */
   providerMessageId?: string
   templateRef?: { templateId: number; params: Record<string, unknown> }
+  /**
+   * Due time of a scheduled send (#163, D301), in the future: the simulation and its webhooks
+   * wait for it. Absent for an immediate send.
+   */
+  scheduledAt?: Date
 }
 
 /** Where a message comes from: the authenticated workspace and connection. */

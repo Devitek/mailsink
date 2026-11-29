@@ -24,6 +24,8 @@ export const messageEvents = pgTable(
       smtpCode?: number
       /** First `opened` (or `proxy_opened`) of this recipient: Brevo `unique_*` (D291). */
       unique?: boolean
+      /** Due time of a `scheduled` event (#163, D301), ISO 8601. */
+      scheduledAt?: string
     }>(),
     occurredAt: tstz('occurred_at').notNull().defaultNow(),
   },

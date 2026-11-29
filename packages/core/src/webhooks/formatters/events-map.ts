@@ -59,6 +59,8 @@ const MAP: Record<CanonicalEvent, Row> = {
     brevo: 'unsubscribed',
     brevoSubscription: 'unsubscribed',
   },
+  // Resend `email.scheduled` (#163, D302); Brevo documents no scheduling webhook.
+  'email.scheduled': { resend: 'email.scheduled', brevo: null, brevoSubscription: null },
 }
 
 const CANONICAL = CanonicalEvent.options
@@ -132,6 +134,7 @@ const FROM_EVENT_TYPE: Partial<Record<EventType, CanonicalEvent>> = {
   clicked: 'email.clicked',
   proxy_opened: 'email.proxy_opened',
   unsubscribed: 'email.unsubscribed',
+  scheduled: 'email.scheduled',
 }
 
 /** Extra event of a recipient's first open or proxy open (D291). */

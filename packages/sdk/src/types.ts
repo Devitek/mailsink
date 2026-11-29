@@ -1172,6 +1172,8 @@ export type MessagePage = {
     }[]
     hasAttachments: boolean
     createdAt: string
+    scheduledAt: string | null
+    canceledAt: string | null
   }[]
   nextCursor: string | null
 }
@@ -1205,6 +1207,8 @@ export type MessageSummary = {
   }[]
   hasAttachments: boolean
   createdAt: string
+  scheduledAt: string | null
+  canceledAt: string | null
 }
 export type MessageDetail = {
   id: string
@@ -1236,6 +1240,8 @@ export type MessageDetail = {
   }[]
   hasAttachments: boolean
   createdAt: string
+  scheduledAt: string | null
+  canceledAt: string | null
   cc: {
     email: string
     name: string | null
@@ -1290,6 +1296,7 @@ export type MessageDetail = {
     id: string
     type:
       | 'accepted'
+      | 'canceled'
       | 'clicked'
       | 'complained'
       | 'deferred'
@@ -1299,6 +1306,7 @@ export type MessageDetail = {
       | 'invalid'
       | 'opened'
       | 'proxy_opened'
+      | 'scheduled'
       | 'sent'
       | 'soft_bounce'
       | 'suppressed'
@@ -1311,6 +1319,7 @@ export type MessageDetail = {
       reason?: string | undefined
       smtpCode?: number | undefined
       unique?: boolean | undefined
+      scheduledAt?: string | undefined
     }
     occurredAt: string
   }[]
@@ -1334,6 +1343,7 @@ export type MessageDetail = {
       | 'email.invalid'
       | 'email.opened'
       | 'email.proxy_opened'
+      | 'email.scheduled'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
@@ -1359,6 +1369,7 @@ export type MessageEvent = {
   id: string
   type:
     | 'accepted'
+    | 'canceled'
     | 'clicked'
     | 'complained'
     | 'deferred'
@@ -1368,6 +1379,7 @@ export type MessageEvent = {
     | 'invalid'
     | 'opened'
     | 'proxy_opened'
+    | 'scheduled'
     | 'sent'
     | 'soft_bounce'
     | 'suppressed'
@@ -1380,6 +1392,7 @@ export type MessageEvent = {
     reason?: string | undefined
     smtpCode?: number | undefined
     unique?: boolean | undefined
+    scheduledAt?: string | undefined
   }
   occurredAt: string
 }
@@ -1423,6 +1436,7 @@ export type TriggerEventResult = {
     id: string
     type:
       | 'accepted'
+      | 'canceled'
       | 'clicked'
       | 'complained'
       | 'deferred'
@@ -1432,6 +1446,7 @@ export type TriggerEventResult = {
       | 'invalid'
       | 'opened'
       | 'proxy_opened'
+      | 'scheduled'
       | 'sent'
       | 'soft_bounce'
       | 'suppressed'
@@ -1444,6 +1459,7 @@ export type TriggerEventResult = {
       reason?: string | undefined
       smtpCode?: number | undefined
       unique?: boolean | undefined
+      scheduledAt?: string | undefined
     }
     occurredAt: string
   }[]
@@ -1451,6 +1467,11 @@ export type TriggerEventResult = {
     id: string
     endpointId: string
   }[]
+}
+export type MessageSchedule = {
+  id: string
+  scheduledAt: string | null
+  canceledAt: string | null
 }
 export type PurgeParams = {
   connectionId?: string | undefined
@@ -1823,6 +1844,7 @@ export type WebhookEndpoint = {
     | 'email.invalid'
     | 'email.opened'
     | 'email.proxy_opened'
+    | 'email.scheduled'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
@@ -1840,6 +1862,7 @@ export type WebhookEndpoint = {
     | 'email.invalid'
     | 'email.opened'
     | 'email.proxy_opened'
+    | 'email.scheduled'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
@@ -1878,6 +1901,7 @@ export type WebhookEndpointWithSecret = {
     | 'email.invalid'
     | 'email.opened'
     | 'email.proxy_opened'
+    | 'email.scheduled'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
@@ -1895,6 +1919,7 @@ export type WebhookEndpointWithSecret = {
     | 'email.invalid'
     | 'email.opened'
     | 'email.proxy_opened'
+    | 'email.scheduled'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
@@ -1938,6 +1963,7 @@ export type WebhookEndpointPage = {
       | 'email.invalid'
       | 'email.opened'
       | 'email.proxy_opened'
+      | 'email.scheduled'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
@@ -1955,6 +1981,7 @@ export type WebhookEndpointPage = {
       | 'email.invalid'
       | 'email.opened'
       | 'email.proxy_opened'
+      | 'email.scheduled'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
@@ -2018,6 +2045,7 @@ export type WebhookDeliveryPage = {
       | 'email.invalid'
       | 'email.opened'
       | 'email.proxy_opened'
+      | 'email.scheduled'
       | 'email.sent'
       | 'email.soft_bounced'
       | 'email.suppressed'
@@ -2057,6 +2085,7 @@ export type WebhookDelivery = {
     | 'email.invalid'
     | 'email.opened'
     | 'email.proxy_opened'
+    | 'email.scheduled'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
@@ -2093,6 +2122,7 @@ export type WebhookDeliveryDetail = {
     | 'email.invalid'
     | 'email.opened'
     | 'email.proxy_opened'
+    | 'email.scheduled'
     | 'email.sent'
     | 'email.soft_bounced'
     | 'email.suppressed'
@@ -2272,6 +2302,8 @@ export type StreamEvent =
         }[]
         hasAttachments: boolean
         createdAt: string
+        scheduledAt: string | null
+        canceledAt: string | null
       }
     }
   | {
@@ -2297,6 +2329,7 @@ export type StreamEvent =
         id: string
         type:
           | 'accepted'
+          | 'canceled'
           | 'clicked'
           | 'complained'
           | 'deferred'
@@ -2306,6 +2339,7 @@ export type StreamEvent =
           | 'invalid'
           | 'opened'
           | 'proxy_opened'
+          | 'scheduled'
           | 'sent'
           | 'soft_bounce'
           | 'suppressed'
@@ -2318,6 +2352,7 @@ export type StreamEvent =
           reason?: string | undefined
           smtpCode?: number | undefined
           unique?: boolean | undefined
+          scheduledAt?: string | undefined
         }
         occurredAt: string
       }
@@ -2340,6 +2375,7 @@ export type StreamEvent =
           | 'email.invalid'
           | 'email.opened'
           | 'email.proxy_opened'
+          | 'email.scheduled'
           | 'email.sent'
           | 'email.soft_bounced'
           | 'email.suppressed'

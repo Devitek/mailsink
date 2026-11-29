@@ -16,6 +16,8 @@ const summary = (id: string, patch: Partial<MessageSummary> = {}): MessageSummar
   tags: [],
   hasAttachments: false,
   createdAt: '2026-11-23T10:00:00.000Z',
+  scheduledAt: null,
+  canceledAt: null,
   ...patch,
 })
 
@@ -84,6 +86,11 @@ describe('stream frames in the query cache', () => {
     expect(
       event({ type: 'message.event', messageId: 'msg_2', event: {} } as StreamEvent).invalidate,
     ).toEqual([['inbox', 'qa', 'message', 'msg_2']])
+    const canceled = { type: 'message.event', messageId: 'msg_3', event: { type: 'canceled' } }
+    expect(event(canceled as StreamEvent).invalidate).toEqual([
+      ['inbox', 'qa', 'message', 'msg_3'],
+      ['inbox', 'qa', 'list'],
+    ])
     expect(
       event({ type: 'webhook.delivery', delivery: { messageId: 'msg_1' } } as StreamEvent)
         .invalidate,

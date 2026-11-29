@@ -57,7 +57,7 @@ describe('status tokens', () => {
       ...ext[':root[data-theme="dark"]'],
     }
     const used = referencedVariables(theme)
-    for (const status of DeliveryStatus.options) {
+    for (const status of [...DeliveryStatus.options, 'scheduled', 'canceled']) {
       const token = `--ms-status-${status.replace(/_/g, '-')}`
       expect(light[token], token).toBeTruthy()
       expect(dark[token] ?? ext[':root']?.[token], token).toBeTruthy()

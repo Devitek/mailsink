@@ -1,4 +1,8 @@
-import type { BrevoSendRequest, BrevoSendResponse } from '@mailsink/contracts'
+import type {
+  BrevoScheduledResponse,
+  BrevoSendRequest,
+  BrevoSendResponse,
+} from '@mailsink/contracts'
 import { findTemplateByExternalId, type Template } from '@mailsink/db'
 import { publishAll, type StreamFrame } from '../../events/bus'
 import { messageIdHeader } from '../../ingestion/compose-eml'
@@ -12,6 +16,7 @@ import { contactsFor } from '../../test-contacts/service'
 import { resolveBrevoAttachments } from './attachments'
 import { brevoIdempotencyPolicy, brevoStoredKey } from './idempotency'
 import { brevoFieldError, fromBrevoRequest } from './normalize'
+import { type BrevoSchedule, resolveBrevoSchedule } from './schedule'
 
 const SCOPE = 'POST /v3/smtp/email'
 
@@ -55,6 +60,7 @@ async function prepareAll(
   target: IngestTarget,
   request: BrevoSendRequest,
   options: BrevoSendOptions,
+  schedule: BrevoSchedule,
 ): Promise<PreparedEmail[]> {
   const templates = await loadTemplates(
     deps,
@@ -66,17 +72,21 @@ async function prepareAll(
     v.to[0] ? [v.to[0].email] : [],
   )
   const contacts = await contactsFor(deps.db, target.workspaceId, firsts)
-  const context = { templates, contacts, now: new Date(), timeZone: options.timeZone }
+  const now = new Date()
+  const context = { templates, contacts, now, timeZone: options.timeZone }
   const files = await resolveBrevoAttachments(
     request,
     deps.maxMessageBytes,
     deps.remoteAttachments ?? DEFAULT_REMOTE_ATTACHMENTS,
   )
   const prepared: PreparedEmail[] = []
-  for (const email of fromBrevoRequest(request, context, files)) {
-    const item = await prepareEmail(email, { maxMessageBytes: deps.maxMessageBytes })
+  const scheduled = { ...request, batchId: schedule.batchId }
+  for (const email of fromBrevoRequest(scheduled, context, files)) {
+    // One creation time per request: the entries of `emailStatus` are its sends (D303).
+    const item = await prepareEmail(email, { maxMessageBytes: deps.maxMessageBytes, now })
     // Brevo answers the Message-ID header of the sent message (D58 shape).
     item.email.providerMessageId = messageIdHeader(item.id)
+    if (schedule.at) item.email.scheduledAt = schedule.at
     prepared.push(item)
   }
   return prepared
@@ -85,7 +95,8 @@ async function prepareAll(
 /**
  * Brevo `POST /v3/smtp/email` (#29): one message per message version (or one message),
  * stored in one transaction through the shared pipeline with `source: 'brevo'`. Answers
- * 201 `{ messageId }`, or `{ messageIds }` (in version order) with `messageVersions`.
+ * 201 `{ messageId }`, or `{ messageIds }` (in version order) with `messageVersions`; a
+ * future `scheduledAt` answers 202 with the `batchId` too (#163, D303).
  * An `idempotencyKey` (read by readBrevoIdempotencyKey) is refused when reused within 30
  * minutes, whatever the body, as Brevo documents (D279).
  */
@@ -97,6 +108,7 @@ export async function sendBrevoEmail(
   options: BrevoSendOptions = {},
 ): Promise<IngestOutcome> {
   const frames: StreamFrame[] = []
+  const schedule = resolveBrevoSchedule(request, Date.now())
   const outcome = await runIdempotent(
     deps.db,
     target.workspaceId,
@@ -107,7 +119,7 @@ export async function sendBrevoEmail(
         }
       : undefined,
     {
-      prepare: () => prepareAll(deps, target, request, options),
+      prepare: () => prepareAll(deps, target, request, options, schedule),
       persist: async (tx, prepared) => {
         frames.length = 0 // a retried transaction starts over
         const stored = await persistEmails(tx, target, prepared, { idempotencyKey, frames })
@@ -115,6 +127,13 @@ export async function sendBrevoEmail(
         const body: BrevoSendResponse = request.messageVersions
           ? { messageIds: ids }
           : { messageId: ids[0] ?? '' }
+        // A scheduled send answers 202 with its batch (#163, D303).
+        if (schedule.at && schedule.batchId) {
+          return {
+            status: 202,
+            body: { ...body, batchId: schedule.batchId } satisfies BrevoScheduledResponse,
+          }
+        }
         return { status: 201, body }
       },
     },

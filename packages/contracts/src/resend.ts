@@ -99,7 +99,8 @@ export const ResendSendRequest = z
       .array(ResendTag)
       .max(RESEND_MAX_TAGS, `An email can have at most ${RESEND_MAX_TAGS} tags.`)
       .optional(),
-    scheduled_at: z.string().optional(), // accepted, not honoured (delivery is not delayed)
+    // ISO 8601 or natural language (`in 1 min`), parsed by the dialect (#163, D302).
+    scheduled_at: z.string().optional(),
     topic_id: z.string().nullable().optional(), // accepted, ignored
     template: z.unknown().optional(), // hosted Resend templates: refused below
   })
@@ -137,6 +138,16 @@ export const ResendBatchResponse = z.object({
 })
 export type ResendSendResponse = z.output<typeof ResendSendResponse>
 export type ResendBatchResponse = z.output<typeof ResendBatchResponse>
+
+/** How far ahead `scheduled_at` may be: 30 days (dashboard/emails/schedule-email). */
+export const RESEND_MAX_SCHEDULE_MS = 30 * 24 * 60 * 60 * 1000
+
+/** `PATCH /emails/:id` (update-email): reschedules a scheduled email. */
+export const ResendUpdateEmailRequest = z.object({ scheduled_at: z.string() })
+
+/** Answer of `PATCH /emails/:id` and `POST /emails/:id/cancel`. */
+export const ResendEmailRef = z.object({ object: z.literal('email'), id: z.uuid() })
+export type ResendEmailRef = z.output<typeof ResendEmailRef>
 
 export const ResendLastEvent = z.enum([
   'bounced',

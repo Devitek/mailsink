@@ -256,8 +256,17 @@ What to know when asserting:
   invalid_attachment` (Brevo: `400 invalid_parameter`). On a server without network access,
   start it with `MAILSINK_FETCH_ATTACHMENTS=false`: the send is accepted and the attachment
   is stored as an empty placeholder with its name.
-- Not emulated: hosted Resend templates (`template`) are refused, `scheduled_at` is
-  accepted but the delivery is not delayed, `text` is not generated from `html`.
+- Scheduled sends are held as with Resend: `scheduledAt` (ISO 8601 or natural language
+  such as `in 1 hour` or `tomorrow at 9am ET`, 30 days at most) captures the email at
+  once with `last_event: 'scheduled'`, fires `email.scheduled`, and runs the delivery
+  simulation (statuses, bounces, other webhooks) only at the due time.
+  `resend.emails.update({ id, scheduledAt })` reschedules, `resend.emails.cancel(id)`
+  cancels for good (`last_event: 'canceled'`). A test does not wait: `await
+  mailsink.messages.sendNow(`msg_${data.id}`)` makes the due time now, and the simulation
+  runs at the next worker tick (`mailsink.messages.cancelScheduled(id)` cancels). Brevo
+  `scheduledAt` works the same way (section 12).
+- Not emulated: hosted Resend templates (`template`) are refused, `text` is not generated
+  from `html`.
 
 ## 11. Sending over SMTP
 
@@ -366,6 +375,12 @@ The same contacts are the test list of `sendTestTemplate` and the contacts of
 body), and overrides apply to the dialect like to the native API (rate limit with
 `x-sib-ratelimit-*` headers, chaos). `tests/e2e/recipe/brevo.spec.ts` runs this flow with
 the official SDK.
+
+A `scheduledAt` ahead (72 hours at most) answers 202 with a `batchId` (generated when the
+request has none) and holds the messages until the due time, as Brevo does:
+`getScheduledEmailById` reads their state (`queued`, `inProgress`, `processed`) by
+`batchId` or `messageId`, `deleteScheduledEmailById` cancels them. In a test,
+`mailsink.messages.sendNow(id)` sends a held message at once.
 
 An application that reads back from Brevo works too (see 03-contracts, « Brevo read
 routes »): `getTransacEmailsList` lists what the connection sent (by `email`, `templateId`

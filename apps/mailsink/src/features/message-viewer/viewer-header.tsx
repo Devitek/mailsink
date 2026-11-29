@@ -7,6 +7,8 @@ import type { ReactNode } from 'react'
 import type { ViewerMessage } from '../../server-fns/messages-types'
 import { connectionOf } from '../inbox/connection-label'
 import { formatReceived } from '../inbox/format-relative'
+import { badgeStatusOf, scheduleOf } from '../inbox/schedule-state'
+import { ScheduleBar } from './schedule-bar'
 import { SimulateBar } from './simulate-bar'
 
 const address = (a: AddressOut) => (a.name ? `${a.name} <${a.email}>` : a.email)
@@ -35,12 +37,14 @@ export function ViewerHeader({
 }>) {
   const { t, i18n } = useLingui()
   const connection = connectionOf(message, connections)
+  const now = Date.now()
+  const schedule = scheduleOf(message, now)
   return (
     <>
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-0 flex-[1_1_320px]">
           <div className="mb-2 flex items-center gap-2.5">
-            <StatusBadge status={message.status} size="md" dot />
+            <StatusBadge status={badgeStatusOf(message, now)} size="md" dot />
             <span className="font-mono text-[11.5px] text-ms-text-faint">{message.id}</span>
           </div>
           <h2 className="m-0 text-[18px] leading-[1.3] font-semibold tracking-[-0.015em] text-pretty">
@@ -93,7 +97,11 @@ export function ViewerHeader({
           })}
         </ul>
       )}
-      <SimulateBar slug={slug} message={message} />
+      {schedule ? (
+        <ScheduleBar slug={slug} message={message} state={schedule} />
+      ) : (
+        <SimulateBar slug={slug} message={message} />
+      )}
     </>
   )
 }

@@ -25,6 +25,7 @@ export const UnifiedWebhookPayload = z.object({
     url: z.string().optional(),
     userAgent: z.string().optional(),
     unique: z.boolean().optional(), // first open or proxy open of the recipient (D291)
+    scheduledAt: z.string().optional(), // due time of `email.scheduled` (#163, D302)
   }),
 })
 
@@ -38,6 +39,7 @@ export const ResendWebhookPayload = z.object({
     'email.opened',
     'email.clicked',
     'email.failed',
+    'email.scheduled', // no `message_id`: not sent yet (#163, D302)
   ]),
   created_at: z.iso.datetime(),
   data: z.object({

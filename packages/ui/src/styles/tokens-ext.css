@@ -10,6 +10,11 @@
   --ms-status-queued: var(--ms-text-muted);
   --ms-status-sent: var(--ms-text-muted);
 
+  /* Scheduled sends (#163, D304): held until the due time in the accent text colour, a
+   * canceled send in the neutral grey of suppressed. */
+  --ms-status-scheduled: var(--ms-accent-text);
+  --ms-status-canceled: var(--ms-status-suppressed);
+
   /* Switch thumb: white with a shadow so it stays visible on the yellow (IMPLEMENTATION 6). */
   --ms-switch-thumb: #ffffff;
   --ms-shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.35);

@@ -46,6 +46,7 @@ export type MessageDetail = Out<typeof C.MessageDetail>
 export type MessageEvent = Out<typeof C.MessageEventView>
 export type TriggerEventInput = In<typeof C.TriggerEventRequest>
 export type TriggerEventResult = Out<typeof C.TriggerEventResponse>
+export type MessageSchedule = Out<typeof C.MessageScheduleResponse>
 export type PurgeParams = Query<typeof C.PurgeQuery>
 export type PurgeResult = Out<typeof C.PurgeResponse>
 export type SeedDemoInput = In<typeof C.SeedDemoRequest>
