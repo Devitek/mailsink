@@ -492,10 +492,10 @@ export const ResendAddressList = z.union([ResendAddress, z.array(ResendAddress)]
 export const ResendTag = z.object({ name: TAG_PART, value: TAG_PART })  // [A-Za-z0-9_-]{1,256}
 export const ResendAttachment = z.object({
   content: z.base64().optional(),                   // the SDK sends a Buffer as base64
-  path: z.string().optional(),                      // refused: Mailsink fetches nothing (D123)
+  path: z.string().optional(),                      // remote file, fetched at ingestion (D295)
   filename: z.string().optional(), content_type: z.string().optional(),
-  content_id: z.string().optional(),                // inline cid
-})
+  content_id: z.string().max(127).optional(),       // inline cid, « less than 128 characters »
+}) // + refinements: content or path, file type not in RESEND_UNSUPPORTED_EXTENSIONS
 export const ResendSendRequest = z.object({
   from: ResendAddress, to: ResendAddressList, subject: z.string(),
   cc: ResendAddressList.optional(), bcc: ResendAddressList.optional(),
@@ -503,7 +503,7 @@ export const ResendSendRequest = z.object({
   html: z.string().optional(), text: z.string().optional(),
   headers: z.record(z.string(), z.string()).optional(),
   attachments: z.array(ResendAttachment).optional(),
-  tags: z.array(ResendTag).optional(),
+  tags: z.array(ResendTag).max(75).optional(),      // « up to 75 tags per email »
   scheduled_at: z.string().optional(),              // accepted, not honoured (D123)
   topic_id: z.string().nullable().optional(),       // accepted, ignored
   template: z.unknown().optional(),                 // refused: hosted templates (D123)
@@ -558,8 +558,28 @@ Behaviour (`core/dialects/resend*.ts`, `http/dialects/resend/`):
 - Validation errors are worded as Resend: a missing `from`, `to` or `subject`, or neither
   `html` nor `text`: `422 missing_required_field` (`` Missing `to` field. ``); an invalid
   field: `400 validation_error` (`` Invalid `from` field. The email address needs to
-  follow … ``); an attachment without `content`: `422 invalid_attachment`. A message over
-  `MAILSINK_MAX_MESSAGE_BYTES`: `413 validation_error`.
+  follow … ``); an attachment without `content` or `path`, or of a file type Resend does not
+  send (`filename`, else the last segment of `path`, against the list of
+  resend.com/docs/knowledge-base/what-attachment-types-are-not-supported): `422
+  invalid_attachment`. More than 75 tags or a `content_id` of 128 characters or more:
+  `400 validation_error` (#174). A message over `MAILSINK_MAX_MESSAGE_BYTES`, or over
+  Resend's 40 MB (`RESEND_MAX_EMAIL_BYTES`, attachments after base64) when the instance cap
+  is higher: `413 validation_error` (D296).
+- Remote attachments (#161, D295, D296): a `path` is downloaded at ingestion, before the
+  transaction (http or https only, at most 5 redirects, the whole download under
+  `MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS`, 10 s by default, the body capped at the message
+  cap). Every hop goes through the webhook URL guard: with
+  `MAILSINK_WEBHOOK_BLOCK_PRIVATE=true` a private, loopback or link-local destination is
+  refused (D150, D155). The file is named `filename`, else the last segment of the URL; its
+  content type is `content_type`, else derived from that name, else the response
+  `Content-Type` when the name has no extension; `content_id` makes it inline. A failed
+  download answers `422 invalid_attachment` (`` Unable to fetch `attachments[0].path`: the
+  server answered 404. ``), an oversized file `413 validation_error` (wording to verify
+  live, #107). The message keeps `metadata.resend.remoteAttachments`
+  (`[{ url, filename, fetched, bytes }]`). With `MAILSINK_FETCH_ATTACHMENTS=false`
+  (isolated environment) nothing is fetched: the request is accepted, the attachment is
+  stored as an empty placeholder with its name and type, and `fetched: false` in the
+  metadata (D295).
 - Rate limit and chaos (D122): `INGESTION_EXTENSIONS` on the three routes (Resend's limit
   counts every request), plus `ratelimit-limit`, `ratelimit-remaining`, `ratelimit-reset`
   copied from the `X-RateLimit-*` headers (`Retry-After` is shared).
@@ -571,8 +591,8 @@ Behaviour (`core/dialects/resend*.ts`, `http/dialects/resend/`):
   `rate_limit_exceeded`, `503` `service_unavailable`, else `application_error`),
   `internal_error` `application_error` (`An unexpected error occurred.`), the rest
   `validation_error`. The body never carries `details`.
-- Not emulated (D123): hosted templates (`template`, `400 validation_error`), attachment
-  `path` URLs (`422 invalid_attachment`), the delay of `scheduled_at`, the plain text
+- Not emulated (D123): hosted templates (`template`, `400 validation_error`), the delay of
+  `scheduled_at`, the plain text
   Resend generates from `html` when `text` is absent, `topic_id`.
 
 Resend batch is all-or-nothing by default (provider parity); the native batch is partial.
@@ -588,27 +608,34 @@ Resend batch is all-or-nothing by default (provider parity); the native batch is
 
 ```ts
 export const BrevoAddress = z.object({ email: Email, name: z.string().max(70).optional() })
-const Recipients = z.array(BrevoAddress).max(99)
+const BrevoRecipient = BrevoAddress.extend({        // tracking flags validated, then dropped
+  contactPixelTrackingConsent: z.boolean().optional(), removeTrackingPixel: z.boolean().optional() })
+const Recipients = z.array(BrevoRecipient).max(99)
+export const BrevoSender = z.object({ email: Email.optional(), name: z.string().max(70).optional(),
+  id: z.int().optional() })                         // id: refused (D297); email required then
 export const BrevoMessageVersion = z.object({ to: Recipients.min(1),
   cc: Recipients.optional(), bcc: Recipients.optional(), replyTo: BrevoAddress.optional(),
   subject: z.string().max(998).optional(), htmlContent: z.string().optional(),
   textContent: z.string().optional(), params: z.record(z.string(), z.unknown()).optional() })
 export const BrevoSendRequest = z.object({
-  sender: BrevoAddress.optional(),                  // `sender.id` is not supported
+  sender: BrevoSender.optional(),
   to: Recipients.optional(), cc: Recipients.optional(), bcc: Recipients.optional(),
   replyTo: BrevoAddress.optional(), subject: z.string().max(998).optional(),
   htmlContent: z.string().optional(), textContent: z.string().optional(),
   templateId: TemplateExternalId.optional(),        // positive 32-bit integer
   params: z.record(z.string(), z.unknown()).optional(),        // {{ params.x }} injection
   headers: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional(),
+    // standard headers refused, names converted to Title-Case (brevo-rules.ts)
   attachment: z.array(z.object({ content: z.base64().optional(), url: z.url().optional(),
-    name: z.string().min(1).max(255).optional() })).max(100).optional(), // content or url
-  tags: z.array(z.string().min(1).max(256)).max(50).optional(),
+    name: z.string().min(1).max(255).optional() })).max(100).optional(), // content or url,
+    // extension in BREVO_ATTACHMENT_EXTENSIONS
+  tags: z.array(z.string()).optional(),             // no Mailsink bound (D298)
   scheduledAt: IsoDateTime.optional(),              // stored in metadata, not delayed
   batchId: z.uuid().optional(),                     // stored in metadata
   messageVersions: z.array(BrevoMessageVersion).min(1).max(1000).optional(),
 }) // refinements (stable codes): to_required (without messageVersions), content_required,
-   // sender_required, subject_required (each unless templateId), too_many_recipients (2000)
+   // sender_required, subject_required (each unless templateId), too_many_recipients (2000),
+   // params_too_large (100 KB per object, 1000 KB in total, D299)
 export const BrevoSendResponse = z.union([
   z.object({ messageId: z.string() }),              // "<msg_…@mailsink>" = Message-ID header
   z.object({ messageIds: z.array(z.string()) }),    // with messageVersions, in version order
@@ -638,9 +665,34 @@ Behaviour (#29, D125 to D127):
   `safe`. Values are HTML-escaped in the html body unless `safe`; objects print as JSON.
   Other tags (`{{ unsubscribe }}`, `{% if %}` blocks, expressions) are left verbatim.
 - Mapping: each tag string becomes the tag `{ name: 'tag', value }`; base64 attachments are
-  stored, `url` attachments are never fetched and are listed in
-  `metadata.brevo.attachmentUrls` with `scheduledAt` and `batchId`; header values are
-  stringified and kept.
+  stored; `scheduledAt` and `batchId` go to `metadata.brevo`; header values are
+  stringified and kept, their names converted to Title-Case (« Headers not in this format
+  are automatically converted »: the first letter of each hyphen-separated word is
+  upper-cased, `x-mailin-custom` becomes `X-Mailin-Custom`; `sender.ip` and
+  `idempotencyKey` keep their spelling).
+- Remote attachments (#161, D295): a `url` is downloaded once at ingestion and attached to
+  every version, with the mechanics of the Resend dialect (http or https, 5 redirects,
+  `MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS`, the webhook URL guard of D150, the message cap).
+  The file is named `name`, else the last segment of the URL, its type derived from that
+  name. A failed download answers `400 invalid_parameter` on `attachment.<i>.url`
+  (`attachment.0.url: Unable to fetch the attachment url: the server answered 404`), an
+  oversized file `400 out_of_range` (to verify live, #107). The trace goes to
+  `metadata.brevo.remoteAttachments` (`[{ url, filename, fetched, bytes }]`). With
+  `MAILSINK_FETCH_ATTACHMENTS=false` the request is accepted and the attachment stored as
+  an empty placeholder (`fetched: false`). Brevo documents no size limit: the cap is
+  `MAILSINK_MAX_MESSAGE_BYTES` (to verify live, #107).
+- Send rules (#174, send-transac-email and batch-send guide, checked 29/11/2026), all
+  `400`: an attachment extension outside Brevo's list (`name`, else the last segment of
+  `url`; no extension is refused too) is `invalid_parameter` on `attachment.<i>.name`; a
+  standard header in `headers` (`From`, `Sender`, `To`, `Cc`, `Bcc`, `Reply-To`, `Subject`,
+  `Date`, `Message-Id`, `Mime-Version`, `Content-Type`, `Content-Transfer-Encoding`,
+  `Return-Path`, any case) is `invalid_parameter` on `headers.<name>`; a tracking flag
+  (`contactPixelTrackingConsent`, `removeTrackingPixel`) of a `to`, `cc` or `bcc`
+  recipient that is not a boolean is `invalid_parameter`; a `params` object over 100 KB
+  (JSON, UTF-8) or all of them over 1000 KB is `out_of_range`; `sender.id` is
+  `invalid_parameter` (`sender.id: Sender id 3 not found: Mailsink has no sender registry,
+  send sender.email`, D297); a `sender` with neither `id` nor `email` is
+  `missing_parameter`. Tags are free strings (D298).
 - Idempotency, as Brevo documents it (« Idempotency for batch emails », checked on
   24/11/2026, D279), not the native semantics of D53: the key is the `idempotencyKey`
   entry of the `headers` body field (any case: the guide writes `idempotencyKey`, the send
@@ -664,7 +716,7 @@ absent`).
 
 | Mailsink code | Status | Brevo `code` |
 |---|---|---|
-| `validation_error` | 400 | `missing_parameter` (absent field, `*_required`), `out_of_range` (bounds, `too_many_recipients`), else `invalid_parameter` (unreadable JSON included) |
+| `validation_error` | 400 | `missing_parameter` (absent field, `*_required`), `out_of_range` (bounds, `too_many_recipients`, `params_too_large`), else `invalid_parameter` (unreadable JSON included) |
 | `unauthorized` | 401 | `unauthorized` |
 | `forbidden` | 403 | `permission_denied` |
 | `not_found` | 404 | `document_not_found` |

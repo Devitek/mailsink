@@ -40,23 +40,45 @@ const TAG_PART = z
 
 export const ResendTag = z.object({ name: TAG_PART, value: TAG_PART })
 
+/** Resend's 40 MB per email, attachments counted after base64 (dashboard/emails/attachments). */
+export const RESEND_MAX_EMAIL_BYTES = 40 * 1024 * 1024
+/** « up to 75 tags per email » (dashboard/emails/tags). */
+export const RESEND_MAX_TAGS = 75
+
+/** Extensions Resend refuses to send (knowledge-base/what-attachment-types-are-not-supported). */
+export const RESEND_UNSUPPORTED_EXTENSIONS: ReadonlySet<string> = new Set(
+  (
+    'adp app asp bas bat cer chm cmd com cpl crt csh der exe fxp gadget hlp hta inf ins isp ' +
+    'its js jse ksh lib lnk mad maf mag mam maq mar mas mat mau mav maw mda mdb mde mdt mdw ' +
+    'mdz msc msh msh1 msh2 mshxml msh1xml msh2xml msi msp mst ops pcd pif plg prf prg reg scf ' +
+    'scr sct shb shs sys ps1 ps1xml ps2 ps2xml psc1 psc2 tmp url vb vbe vbs vps vsmacros vss ' +
+    'vst vsw vxd ws wsc wsf wsh xnk'
+  ).split(' '),
+)
+
+/** Extension of the attachment name (`filename`, else the last segment of `path`). */
+function attachmentExtension(a: { filename?: string | undefined; path?: string | undefined }) {
+  const name = a.filename ?? a.path?.split(/[?#]/)[0]?.split('/').pop() ?? ''
+  return /\.([^./\\]+)$/.exec(name)?.[1]?.toLowerCase()
+}
+
 export const ResendAttachment = z
   .object({
     content: z.base64().optional(), // the SDK turns a Buffer into base64
-    path: z.string().optional(), // remote file: never fetched by Mailsink
+    path: z.string().optional(), // remote file, fetched at ingestion (#161)
     filename: z.string().optional(),
     content_type: z.string().optional(),
-    content_id: z.string().optional(),
+    content_id: z.string().max(127, 'The content id must be less than 128 characters.').optional(),
   })
   .refine(
     (a) => a.content !== undefined || a.path !== undefined,
     issue('attachment_content_required', 'Attachment must have either a `content` or `path`.'),
   )
   .refine(
-    (a) => a.content !== undefined,
+    (a) => !RESEND_UNSUPPORTED_EXTENSIONS.has(attachmentExtension(a) ?? ''),
     issue(
-      'attachment_path_unsupported',
-      'Mailsink does not fetch attachment `path` URLs: send the file as `content`.',
+      'attachment_type_unsupported',
+      'This attachment file type is not supported: see https://resend.com/docs/knowledge-base/what-attachment-types-are-not-supported.',
     ),
   )
 
@@ -73,7 +95,10 @@ export const ResendSendRequest = z
     text: z.string().optional(),
     headers: z.record(z.string(), z.string()).optional(),
     attachments: z.array(ResendAttachment).optional(),
-    tags: z.array(ResendTag).optional(),
+    tags: z
+      .array(ResendTag)
+      .max(RESEND_MAX_TAGS, `An email can have at most ${RESEND_MAX_TAGS} tags.`)
+      .optional(),
     scheduled_at: z.string().optional(), // accepted, not honoured (delivery is not delayed)
     topic_id: z.string().nullable().optional(), // accepted, ignored
     template: z.unknown().optional(), // hosted Resend templates: refused below
