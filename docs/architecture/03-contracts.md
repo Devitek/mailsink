@@ -474,7 +474,7 @@ Pipeline (`core/ingestion/`), shared by every dialect:
 HTTP behaviour of `POST /v1/emails` and `POST /v1/emails/batch`:
 
 - Any `msk_` connection key; the message records the connection and `source: 'native'`.
-- The request body is capped at `MAILSINK_MAX_MESSAGE_BYTES` (default 25 MB) before any
+- The request body is capped at `MAILSINK_MAX_MESSAGE_BYTES` (default 40 MiB, D300) before any
   parsing (`defineApi` option `maxBodyBytes`): `413 payload_too_large`. A batch is capped as
   a whole; each composed message is capped again (a batch item over the cap fails its slot).
 - Batch: the envelope is validated as a whole (`422` when it is not an array of 1 to 100),
@@ -1816,8 +1816,8 @@ answer `413 payload_too_large` with `details: { maxBytes }`. The cap is 1 MiB
 default (their bodies are small JSON documents); ingestion routes (`POST /v1/emails`,
 `POST /v1/emails/batch`, Resend `POST /emails` and `/emails/batch`; Brevo
 `POST /v3/smtp/email` reads its body under the same cap itself) set
-`maxBodyBytes: 'message'`, which resolves to `MAILSINK_MAX_MESSAGE_BYTES` (25 MiB by
-default). A number sets a route-specific cap in bytes.
+`maxBodyBytes: 'message'`, which resolves to `MAILSINK_MAX_MESSAGE_BYTES` (40 MiB by
+default, D300). A number sets a route-specific cap in bytes.
 
 `details` of a `validation_error` (`http/validation.ts`):
 
