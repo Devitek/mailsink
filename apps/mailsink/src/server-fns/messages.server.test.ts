@@ -64,7 +64,7 @@ describeDb('UI inbox server functions', (ctx) => {
       'Booking confirmed',
     ])
     expect(await readPreviews(runtime, ws.slug, [booking.id])).toEqual({
-      [booking.id]: 'See you at 18:00',
+      [booking.id]: { preview: 'See you at 18:00', unfetchedAttachments: false },
     })
 
     const facets = await readFacets(runtime, ws.slug)

@@ -345,6 +345,10 @@ export const messages = pgTable('messages', {
   index('messages_ws_created_idx').on(t.workspaceId, t.createdAt, t.id),
   index('messages_ws_status_idx').on(t.workspaceId, t.status),
   index('messages_ws_connection_idx').on(t.workspaceId, t.connectionId, t.createdAt.desc()),
+  // Brevo batch lookups (D303), scheduled messages only (migration 0010, D325).
+  index('messages_brevo_batch_idx')
+    .on(t.workspaceId, t.connectionId, sql`(${t.metadata}->'brevo'->>'batchId')`)
+    .where(sql`${t.scheduledAt} is not null`),
   index('messages_tags_gin').using('gin', t.tags),
   // Capture full text: the very expression of search-document.ts (D69).
   index('messages_search_gin').using('gin', searchDocument(t)),
@@ -535,7 +539,7 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   `messages.scheduled_at`, `messages.canceled_at` (D301). No index: the Brevo lookups by
   `batchId` (`metadata->'brevo'->>'batchId'`) and `messageId` are scoped to one workspace
   and connection, and the pending job of a message is found by `payload->>'messageId'` on
-  the small `jobs` table.
+  the small `jobs` table. Amended by D325 (migration 0010).
 - Migration 0008 (#172): creates `blocked_domains` (D307), no data written.
 - Migration 0009 (#190): adds the suppression reason `unsubscribed` (plain `ADD VALUE`,
   D311), the endpoint state columns `disabled_at`, `disabled_reason`, `failing_since`,
@@ -544,6 +548,13 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   reason. The auto-disable clock reads the attempts after the last success and after
   `reenabled_at`; `disabled_reason`, `failing_since` and `paused_until` are cleared on
   re-enable.
+- Migration 0010 (#195, D325): the partial index `messages_brevo_batch_idx` on
+  `(workspace_id, connection_id, metadata->'brevo'->>'batchId') where scheduled_at is not
+  null`. On 200k messages of one connection (1 % scheduled), `GET /v3/smtp/emailStatus/
+  {batchId}` went from a 97 ms sequential scan to a 0.1 ms index scan, the batch listing
+  from 38 ms to 6 ms; the index weighs 48 kB per 2,000 scheduled messages. No index on
+  `jobs.payload->>'messageId'`: the queue only holds pending jobs (a done job is deleted),
+  and deleting the job of a message scans 12k pending jobs in 3.7 ms. No data written.
 - `webhook_attempts.created_at` is written with the attempt clock, so the Resend
   auto-disable (D294) reads the failing period from the attempts of the endpoint.
 - A delivery row is inserted with its serialized `body` in the same transaction as its

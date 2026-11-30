@@ -57,11 +57,11 @@ export interface ScheduledLookup {
   sort?: 'asc' | 'desc'
 }
 
-/** Messages of a connection with a due time, by Brevo `messageId` or `batchId`. */
-export async function listScheduledMessages(
-  db: Executor,
-  lookup: ScheduledLookup,
-): Promise<ScheduledMessageRow[]> {
+/**
+ * The query of `listScheduledMessages`, unexecuted (the index test explains it): served by
+ * the partial `messages_brevo_batch_idx` (D325).
+ */
+export function scheduledMessagesQuery(db: Executor, lookup: ScheduledLookup) {
   const filters: (SQL | undefined)[] = [
     eq(messages.workspaceId, lookup.workspaceId),
     eq(messages.connectionId, lookup.connectionId),
@@ -83,4 +83,12 @@ export async function listScheduledMessages(
     .from(messages)
     .where(and(...filters))
     .orderBy(order(messages.createdAt), order(messages.id))
+}
+
+/** Messages of a connection with a due time, by Brevo `messageId` or `batchId`. */
+export async function listScheduledMessages(
+  db: Executor,
+  lookup: ScheduledLookup,
+): Promise<ScheduledMessageRow[]> {
+  return scheduledMessagesQuery(db, lookup)
 }

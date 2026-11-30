@@ -2,6 +2,7 @@ import { attachments, messages } from '@mailsink/db'
 import { describeDb } from '@mailsink/db/testing'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, it } from 'vitest'
+import { getCapturedMessage } from '../capture/service'
 import { isDomainError } from '../errors'
 import type { IngestTarget } from '../ingestion/normalize'
 import { DEFAULT_REMOTE_ATTACHMENTS } from '../ingestion/remote-fetch'
@@ -126,5 +127,7 @@ describeDb('Resend path attachments (#161)', (ctx) => {
         ],
       },
     })
+    const detail = await getCapturedMessage(ctx.db, target.workspaceId, message?.id ?? '')
+    expect(detail.attachments.map((a) => [a.filename, a.fetched])).toEqual([['report.pdf', false]])
   })
 })

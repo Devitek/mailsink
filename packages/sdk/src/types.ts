@@ -1140,6 +1140,7 @@ export type ListMessagesParams = {
         | 'suppressed'
       )[]
     | undefined
+  schedule?: ('canceled' | 'scheduled')[] | undefined
   connectionId?: string | undefined
   since?: string | Date | undefined
   until?: string | Date | undefined
@@ -1279,6 +1280,7 @@ export type MessageDetail = {
     contentId: string | null
     sizeBytes: number
     inline: boolean
+    fetched: boolean
     downloadUrl: string
   }[]
   recipients: {

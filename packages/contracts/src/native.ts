@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { Address, AddressList } from './address'
-import { issue, Tag } from './common'
+import { IsoDateTime, issue, Tag } from './common'
 import { ApiError } from './errors'
 import { MessageId } from './ids'
 import { DeliveryStatus } from './status'
 
 export const MAX_RECIPIENTS = 50
 export const MAX_BATCH_SIZE = 100
+/** Native scheduled sends (D321): at most 30 days ahead, Resend's horizon. */
+export const NATIVE_MAX_SCHEDULE_MS = 30 * 24 * 60 * 60 * 1000
 
 export const AttachmentInput = z.object({
   filename: z.string().min(1).max(255),
@@ -29,6 +31,9 @@ export const SendEmailRequest = z
     tags: z.array(Tag).max(50).optional(),
     attachments: z.array(AttachmentInput).max(100).optional(),
     metadata: z.record(z.string(), z.unknown()).optional(),
+    // Scheduled send (D321, mechanics of D301): ISO 8601 with an offset; a date not ahead
+    // sends at once.
+    scheduledAt: IsoDateTime.optional(),
   })
   .refine((e) => e.to.length > 0, issue('to_required', 'At least one "to" recipient', ['to']))
   .refine(
@@ -38,6 +43,10 @@ export const SendEmailRequest = z
   .refine(
     (e) => e.to.length + (e.cc?.length ?? 0) + (e.bcc?.length ?? 0) <= MAX_RECIPIENTS,
     issue('too_many_recipients', `At most ${MAX_RECIPIENTS} recipients (to + cc + bcc)`, ['to']),
+  )
+  .refine(
+    (e) => !e.scheduledAt || Date.parse(e.scheduledAt) - Date.now() <= NATIVE_MAX_SCHEDULE_MS,
+    issue('schedule_too_far', 'scheduledAt can be at most 30 days ahead', ['scheduledAt']),
   )
 
 export const SendEmailResponse = z.object({ id: MessageId, status: DeliveryStatus })

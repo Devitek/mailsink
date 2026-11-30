@@ -44,3 +44,22 @@ test('a canceled scheduled message is never sent', async ({ page, inbox }) => {
   await page.getByRole('tab', { name: /History/ }).click()
   await expect(page.getByText('canceled', { exact: true }).first()).toBeVisible()
 })
+
+test('the schedule chips filter the held and canceled messages (D323)', async ({ page, inbox }) => {
+  const ws = await inbox()
+  await ws.send({ ...booking, subject: 'Sent at once' })
+  await ws.send({
+    ...booking,
+    subject: 'Held by the native API',
+    scheduledAt: new Date(Date.now() + 3_600_000).toISOString(),
+  })
+  await signIn(page)
+  await gotoHydrated(page, `/w/${ws.slug}`)
+  const list = page.getByRole('list', { name: 'Messages' })
+  await expect(list.getByRole('link')).toHaveCount(2)
+  await page.getByRole('button', { name: 'scheduled', exact: true }).click()
+  await expect(page).toHaveURL(/schedule=scheduled/)
+  await expect(list.getByRole('link')).toHaveCount(1)
+  await expect(list.getByRole('link', { name: 'Held by the native API' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'canceled', exact: true })).toHaveCount(0)
+})

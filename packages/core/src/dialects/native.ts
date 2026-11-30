@@ -1,8 +1,15 @@
 import type { SendEmailRequest } from '@mailsink/contracts'
 import type { NormalizedEmail } from '../ingestion/normalize'
 
-/** Native API request (already validated by SendEmailRequest) to NormalizedEmail. */
-export function fromNativeRequest(request: SendEmailRequest): NormalizedEmail {
+/**
+ * Native API request (already validated by SendEmailRequest) to NormalizedEmail. A
+ * `scheduledAt` ahead of `now` holds the send (D321); one not ahead sends at once.
+ */
+export function fromNativeRequest(
+  request: SendEmailRequest,
+  now: number = Date.now(),
+): NormalizedEmail {
+  const due = request.scheduledAt ? Date.parse(request.scheduledAt) : Number.NaN
   return {
     from: request.from,
     to: request.to,
@@ -21,5 +28,6 @@ export function fromNativeRequest(request: SendEmailRequest): NormalizedEmail {
       ...(a.contentType ? { contentType: a.contentType } : {}),
       ...(a.contentId ? { contentId: a.contentId } : {}),
     })),
+    ...(due > now ? { scheduledAt: new Date(due) } : {}),
   }
 }

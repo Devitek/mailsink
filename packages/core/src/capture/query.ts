@@ -20,6 +20,7 @@ export function toMessageSearch(workspaceId: string, query: ListMessagesQuery): 
     subject: query.subject || undefined,
     tag: query.tag ? parseTagFilter(query.tag) : undefined,
     statuses: query.status,
+    schedule: query.schedule,
     connectionId: query.connectionId,
     since: query.since ? new Date(query.since) : undefined,
     until: query.until ? new Date(query.until) : undefined,

@@ -1,8 +1,8 @@
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Button, buttonVariants } from '@mailsink/ui'
+import { Button } from '@mailsink/ui'
 import type { ReactNode } from 'react'
 import type { ViewerMessage } from '../../server-fns/messages-types'
-import { formatBytes } from '../inbox/format-relative'
+import { AttachmentsSection } from './attachments-section'
 import { useSimulate } from './use-simulate'
 
 export function SectionTitle({ children }: Readonly<{ children: ReactNode }>) {
@@ -13,12 +13,10 @@ export function SectionTitle({ children }: Readonly<{ children: ReactNode }>) {
   )
 }
 
-const extension = (name: string | null) => name?.split('.').pop()?.slice(0, 4).toUpperCase() ?? '?'
-
 // Links found in the HTML (click simulation per link, or open it outside the app) and the
 // attachments (downloads through the session route).
 export function LinksTab({ slug, message }: Readonly<{ slug: string; message: ViewerMessage }>) {
-  const { t, i18n } = useLingui()
+  const { t } = useLingui()
   const { simulate, pending, feedback, failed } = useSimulate(slug, message.id)
   const files = message.attachments.filter((a) => !a.inline)
   return (
@@ -71,44 +69,7 @@ export function LinksTab({ slug, message }: Readonly<{ slug: string; message: Vi
           </output>
         )}
       </section>
-      <section>
-        <SectionTitle>
-          <Trans>Attachments · {files.length}</Trans>
-        </SectionTitle>
-        {files.length === 0 ? (
-          <p className="rounded-md border border-dashed border-ms-border-strong p-[19px] text-sm text-ms-text-faint">
-            <Trans>No attachment.</Trans>
-          </p>
-        ) : (
-          <ul className="flex flex-wrap gap-2.5">
-            {files.map((file) => (
-              <li
-                key={file.id}
-                className="flex min-w-[260px] items-center gap-[13px] rounded-md border border-ms-border bg-ms-panel px-4 py-3.5"
-              >
-                <span className="grid h-9 w-[30px] place-items-center rounded-xs border border-ms-border-strong bg-ms-raised font-mono text-[8.5px] font-semibold text-ms-text-muted">
-                  {extension(file.filename)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-mono text-xs">
-                    {file.filename ?? file.id}
-                  </span>
-                  <span className="block text-[11.5px] text-ms-text-faint">
-                    {file.contentType} · {formatBytes(file.sizeBytes, i18n.locale)}
-                  </span>
-                </span>
-                <a
-                  href={file.downloadUrl}
-                  download={file.filename ?? true}
-                  className={buttonVariants({ size: 'sm' })}
-                >
-                  <Trans>Download</Trans>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <AttachmentsSection files={files} />
     </div>
   )
 }

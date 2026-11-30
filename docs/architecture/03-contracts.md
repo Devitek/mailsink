@@ -441,6 +441,7 @@ export const SendEmailRequest = z.object({
   tags: z.array(Tag).max(50).optional(),
   attachments: z.array(AttachmentInput).max(100).optional(),
   metadata: z.record(z.string(), z.unknown()).optional(),
+  scheduledAt: IsoDateTime.optional(),              // held until then (D321), 30 days max
 }).refine((e) => e.to.length > 0, issue('to_required', …, ['to']))
   .refine((e) => Boolean(e.html || e.text), issue('html_or_text_required', …, ['html']))
   .refine((e) => e.to.length + (e.cc?.length ?? 0) + (e.bcc?.length ?? 0) <= 50,
@@ -475,13 +476,19 @@ Pipeline (`core/ingestion/`), shared by every dialect:
    (database driver, deduplicated by sha256 per workspace, D8); the message, one recipient
    row per address (D10, an address listed twice keeps its first kind, to > cc > bcc), its
    attachments and an `accepted` event (origin `simulation`) are inserted. A recipient on
-   the workspace suppression list is stored `suppressed` with a `suppressed` event. The
+   the workspace suppression list (or of a blocked domain) is stored `suppressed` with a
+   `suppressed` event; a scheduled send checks both at its due time instead (D322). The
    message is `queued` and one `simulate_delivery` job `{ messageId }` is enqueued in the
    same transaction, unless every recipient is suppressed (message `suppressed`, no job).
 
 HTTP behaviour of `POST /v1/emails` and `POST /v1/emails/batch`:
 
 - Any `msk_` connection key; the message records the connection and `source: 'native'`.
+- `scheduledAt` (D321, the mechanics of D301): ISO 8601 with an offset, at most 30 days
+  ahead (else `422 validation_error`, code `schedule_too_far`; a batch item fails its own
+  slot). Ahead, the message is stored at once (`accepted` then `scheduled`, status
+  `queued`) and simulated at the due time; not ahead, it is sent at once. Capture
+  `send-now` and `cancel` apply as for the dialects.
 - The request body is capped at `MAILSINK_MAX_MESSAGE_BYTES` (default 40 MiB, D300) before any
   parsing (`defineApi` option `maxBodyBytes`): `413 payload_too_large`. A batch is capped as
   a whole; each composed message is capped again (a batch item over the cap fails its slot).
@@ -569,12 +576,19 @@ Behaviour (`core/dialects/resend*.ts`, `http/dialects/resend/`):
   scheduled email in the `created_at` format, kept once sent, else `null`.
 - Scheduled sends (#163, D301, D302, resend.com/docs/dashboard/emails/schedule-email):
   `scheduled_at` on `POST /emails` and on each batch email is ISO 8601 (`Z`, `+02:00`,
-  `+0200` or no offset, read as UTC; a space may replace `T`) or natural language from a
-  documented subset: `in <n|a|an> <unit>` (s/sec/second, m/min/minute, h/hr/hour, d/day,
-  w/week, plural too), `now`, and `[today|tomorrow|<weekday>|next <weekday>] [at] <time>
-  [<zone>]` (time `9am`, `9:30 pm`, `15:00`, `noon`, `midnight`; a day alone is noon; a time
-  alone is its next occurrence; zones UTC, GMT, ET/EST/EDT, CT, MT, PT, CET/CEST, BST,
-  else UTC). A date that does not parse or is more than 30 days ahead: `400
+  `+0200` or no offset, read as UTC; a space may replace `T`) or natural language
+  (`core/scheduling/natural-date.ts`, D302 widened by D321; case-insensitive, commas and
+  periods ignored): `now`, `in <n> <unit> [[and] <n> <unit>]…` and `<n> <unit> from now`
+  (s/sec/second, m/min/minute, h/hr/hour, d/day, w/week, plural too, `a`/`an`/`one`), and
+  a day and/or a time in either order joined by `at` or `on`: days `today`, `tomorrow`,
+  `[the] next day`, `[on|this|next] <weekday>`, a date in words (`December 5`, `Dec 5th
+  2026`, `5 December`, `the 1st of December`; without a year the next one), times `9am`,
+  `9 a.m.`, `9:30 pm`, `15:00`, `noon`, `midnight` (a day alone is noon, a time alone its
+  next occurrence), then an optional zone: an abbreviation (UTC, GMT, ET/EST/EDT, CT, MT,
+  PT, AKST, HST, BRT, WET, BST, CET/CEST, EET, MSK, IST (India), SGT, HKT, JST, KST, AWST,
+  ACST, AEST/AEDT, NZST/NZDT; daylight saving follows the date), `UTC+2`, `GMT-05:30` or an
+  IANA name (`Europe/Paris`), else UTC. Anything else (`tomorrow morning`, `next month`)
+  is refused. A date that does not parse or is more than 30 days ahead: `400
   validation_error` (`` Invalid `scheduled_at` field. … ``); a date not ahead sends at
   once with `scheduled_at: null` (à vérifier en réel, #107). The email is captured at once
   with `last_event` `scheduled` and `email.scheduled` fires to the subscribed endpoints;
@@ -1179,6 +1193,9 @@ export const ListMessagesQuery = z.object({
   // "delivered", "delivered,failed" or a repeated ?status= -> always an array
   status: z.preprocess((v) => (typeof v === 'string' ? v.split(',') : v),
     z.array(DeliveryStatus)).optional(),
+  // "scheduled", "canceled" or both (D323): the derived schedule state, not a status
+  schedule: z.preprocess((v) => (typeof v === 'string' ? v.split(',') : v),
+    z.array(ScheduleState)).optional(),
   connectionId: ConnectionId.optional(),
   since: IsoDateTime.optional(), until: IsoDateTime.optional(),
   q: z.string().optional(),                                    // full text (subject, body)
@@ -1214,7 +1231,9 @@ export const MessageDetail = MessageSummary.extend({
   links: z.array(z.object({ url: z.string(), text: z.string().optional() })),
   attachments: z.array(z.object({ id: AttachmentId, filename: z.string().nullable(),
     contentType: z.string(), contentId: z.string().nullable(), sizeBytes: z.number().int(),
-    inline: z.boolean(), downloadUrl: z.string() })),
+    inline: z.boolean(),
+    fetched: z.boolean(),      // false: empty placeholder of a remote attachment (D324)
+    downloadUrl: z.string() })),
   recipients: z.array(z.object({ email: z.string(), name: z.string().nullable(),
     kind: RecipientKind, status: DeliveryStatus, reason: z.string().nullable() })),
   events: z.array(MessageEventView),
@@ -1324,6 +1343,13 @@ the accelerated path of e2e suites, SDK `messages.sendNow`); `POST …/cancel` s
 `messages.cancelScheduled`). Both answer `200 MessageScheduleResponse`, `409 conflict` when
 the message is not scheduled, `404` when unknown. `POST …/events` on a scheduled or
 canceled message answers `409 conflict` (nothing happens before the due time).
+`GET /capture/messages?schedule=scheduled|canceled` (comma-separated or repeated, any of
+them, D323) lists the held or canceled messages; a canceled message has no status of its
+own (it stays `queued` for `?status=`, as D301 decided). The suppression list and blocked
+domains of a scheduled send are checked at the due time, not at acceptance (D322): a
+recipient listed by then becomes `suppressed` (event, `email.suppressed` / Brevo `blocked`
+webhook) in the run of its due time, and a message whose every recipient is listed ends
+`suppressed`.
 
 Capture behaviour (#15, owner decisions D59 to D61 of 23/11):
 - Isolation: every query is scoped to the authenticated workspace (D12, D41). A message or

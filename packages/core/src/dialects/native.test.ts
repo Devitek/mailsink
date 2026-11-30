@@ -39,4 +39,20 @@ describe('fromNativeRequest', () => {
     expect(email.attachments[1]).toMatchObject({ contentType: 'image/png', contentId: 'logo' })
     expect([...(email.attachments[1]?.content ?? [])]).toEqual([0, 1, 2])
   })
+
+  it('holds a send whose scheduledAt is ahead, sends one not ahead at once (D321)', () => {
+    const now = Date.parse('2026-11-25T10:00:00Z')
+    const request = (scheduledAt: string) =>
+      SendEmailRequest.parse({
+        from: 'a@x.io',
+        to: 'b@x.io',
+        subject: 'Hi',
+        text: 'x',
+        scheduledAt,
+      })
+    expect(fromNativeRequest(request('2026-11-25T12:00:00+01:00'), now).scheduledAt).toEqual(
+      new Date('2026-11-25T11:00:00Z'),
+    )
+    expect(fromNativeRequest(request('2026-11-25T09:00:00Z'), now).scheduledAt).toBeUndefined()
+  })
 })

@@ -14,6 +14,13 @@ import { WebhookDeliveryView } from './webhook-delivery'
 
 export const WAIT_TIMEOUT_MAX_MS = 30_000
 
+/**
+ * Schedule state of a message (#163, D301, D323): `scheduled` while held before a due time
+ * still ahead, `canceled` once canceled. Derived, never a delivery status (both stay
+ * `queued`).
+ */
+export const ScheduleState = z.enum(['scheduled', 'canceled'])
+
 export const ListMessagesQuery = z
   .object({
     to: z.string().optional(), // substring, case-insensitive
@@ -23,6 +30,10 @@ export const ListMessagesQuery = z
     // "delivered", "delivered,failed" or repeated ?status= -> array
     status: z
       .preprocess((v) => (typeof v === 'string' ? v.split(',') : v), z.array(DeliveryStatus))
+      .optional(),
+    // "scheduled", "scheduled,canceled" or repeated ?schedule= (D323)
+    schedule: z
+      .preprocess((v) => (typeof v === 'string' ? v.split(',') : v), z.array(ScheduleState))
       .optional(),
     connectionId: ConnectionId.optional(),
     since: IsoDateTime.optional(),
@@ -82,6 +93,9 @@ export const AttachmentView = z.object({
   contentId: z.string().nullable(),
   sizeBytes: z.number().int(),
   inline: z.boolean(),
+  // False for the empty placeholder of a remote attachment (Resend `path`, Brevo `url`) not
+  // downloaded because `MAILSINK_FETCH_ATTACHMENTS=false` (D295, D324).
+  fetched: z.boolean(),
   downloadUrl: z.string(),
 })
 
@@ -168,6 +182,7 @@ export const PurgeQuery = z.object({
 
 export const PurgeResponse = z.object({ count: z.number().int().min(0) })
 
+export type ScheduleState = z.output<typeof ScheduleState>
 export type ListMessagesQuery = z.output<typeof ListMessagesQuery>
 export type MessageSummary = z.output<typeof MessageSummary>
 export type MessageEventView = z.output<typeof MessageEventView>
