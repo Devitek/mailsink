@@ -19,8 +19,9 @@ export function registerMessageTools(server: McpServer, ctx: McpContext): void {
       title: 'List captured emails',
       description:
         'Search the emails captured in this workspace, newest first. Filters: to, from, subject ' +
-        '(substrings), tag ("name" or "name:value"), status, connectionId, since, until, q ' +
-        '(full text). Paginate with limit and the nextCursor of the previous page.',
+        '(substrings), tag ("name" or "name:value"), status, schedule (scheduled, canceled), ' +
+        'connectionId, since, until, q (full text). Paginate with limit and the nextCursor of ' +
+        'the previous page.',
       inputSchema: ListEmailsInput,
       annotations: READ_ONLY,
     },
