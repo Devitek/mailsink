@@ -39,7 +39,7 @@ export const BREVO_TEMPLATE_ROUTES: RouteSpec[] = [
     path: '/v3/smtp/templates',
     summary: 'Brevo: create a template',
     description:
-      'Inactive unless `isActive: true`; `htmlContent` must have more than 10 characters (`htmlUrl` is not supported).',
+      'Inactive unless `isActive: true`; `htmlContent` must have more than 10 characters, else `htmlUrl` is downloaded once (400 when it cannot be). `attachmentUrl` is attached to every send of the template, `toField` names the `to` recipients.',
     body: BrevoCreateTemplateRequest,
     success: [{ status: 201, description: 'Created.', schema: BrevoCreateTemplateResponse }],
   },
@@ -82,7 +82,7 @@ export const BREVO_TEMPLATE_ROUTES: RouteSpec[] = [
     path: '/v3/smtp/templates/{templateId}/sendTest',
     summary: 'Brevo: send a template to test contacts',
     description:
-      'One message per `emailTo` address, each a test contact of the workspace (else 400 with `unexistingEmails`), or to every test contact (at most 50) when `emailTo` is empty.',
+      'One message per `emailTo` address, each a test contact of the workspace (else 400 with `unexistingEmails`), or to every test contact (at most 50) when `emailTo` is empty. At most 50 test emails per connection and day (workspace time zone): past it, 400 and nothing is sent.',
     params: BrevoNumericTemplateParams,
     body: BrevoSendTestRequest,
     bodyOptional: true,

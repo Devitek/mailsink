@@ -836,8 +836,12 @@ tree and renders it without evaluating any code.
   (`true`/`True`) and `nil` literals, list literals, `not`, `and`/`or` (`&&`, `||`),
   `==`, `!=`, `<`, `>`, `<=`, `>=`, `in`, `not in`, `+ - * / %`, parentheses, filter chains
   `|name:arg`. Variables read own properties of plain objects and array indexes only.
-  Unknown variables render empty; `{{ mirror }}`, `{{ unsubscribe }}`,
-  `{{ update_profile }}` and `{{ doubleoptin }}` stay verbatim (no such page here). Booleans
+  Unknown variables render empty. Link variables (D317): `{{ mirror }}` prints the message
+  page of the Mailsink UI (`<MAILSINK_PUBLIC_URL>/w/<slug>?m=<msg_id>`, the `mirror_link`
+  of D292), `{{ unsubscribe }}`, `{{ update_profile }}` and `{{ doubleoptin }}` the same
+  page with `#unsubscribe`, `#update_profile`, `#doubleoptin` (Mailsink has no such page:
+  visiting them fires nothing); they stay verbatim where no message exists (the template
+  preview). Booleans
   print `True`/`False` (Go), lists and maps as JSON (D126), times Go style
   (`2025-03-11 15:10:20.823 +0100 CET`).
 - Tags: `if`/`elif`/`else`, `for x in …` (and `for k, v in map`) with `reversed`, `sorted`,
@@ -857,7 +861,8 @@ tree and renders it without evaluating any code.
   `time_add_duration`, `time_in_location`, `time_unix`, `time_unix_nano`,
   `base64_encode`/`base64_decode` (`std`, `raw_std`, `url`, `raw_url`) and the `hash_*`
   filters. Dates use Go reference layouts (`Monday, Jan 2, 2006`). Not emulated: `aes_*`
-  (undocumented output format) and data feeds (`feed.*` renders empty).
+  (Brevo documents neither the key derivation, the mode nor the output encoding: accepted
+  as is, D317, the tag stays verbatim) and data feeds (`feed.*` renders empty).
 - Escaping: html bodies escape inserted values unless `safe`, `escape` (or another html
   filter) marked them or `{% autoescape off %}` is open; subject and text are not escaped.
 - Never refused: an output tag that does not parse, an unknown tag or filter, a block
@@ -877,12 +882,14 @@ templates table of the Admin API below (D128): `id` is the `externalId`.
 export const BrevoListTemplatesQuery = z.object({ templateStatus: 'true' | 'false',
   limit: z.coerce.number().int().min(0).max(1000).default(50),
   offset: z.coerce.number().int().min(0).default(0), sort: z.enum(['asc','desc']).default('desc'),
-  editorType: z.enum(['richTextEditor']).optional() })   // accepted, filters nothing
+  editorType: z.enum(['richTextEditor']).optional() })   // accepted, filters nothing (D316)
 export const BrevoCreateTemplateRequest = z.object({ templateName, subject,
   sender: { email, name? },                  // sender.id: 400 sender_id_unsupported
-  htmlContent: z.string() /* > 10 characters: html_too_short */, htmlUrl /* refused */,
-  attachmentUrl /* accepted, not applied */, isActive, replyTo: Email, tag, toField })
-  // html_content_required (no htmlContent), html_url_unsupported
+  htmlContent: z.string() /* > 10 characters: html_too_short */,
+  htmlUrl: z.url() /* http(s), downloaded once, D316 */,
+  attachmentUrl: z.url() /* extension of create-smtp-template: attachment_extension_unsupported */,
+  isActive, replyTo: Email, tag, toField })
+  // html_content_required (neither htmlContent nor htmlUrl)
 export const BrevoUpdateTemplateRequest = /* same fields, all optional */
 export const BrevoTemplateOverview = z.object({ id, name, subject, isActive, testSent,
   sender: { name?, email? }, replyTo, toField, tag, htmlContent, createdAt, modifiedAt,
@@ -899,6 +906,17 @@ export const BrevoPreviewResponse = z.object({ fromEmail?, fromName?, html?, sub
   empty when unset.
 - `POST /v3/smtp/templates`: 201 `{ id }`, the next free id of the workspace; the template
   is **inactive** unless `isActive: true`, as at Brevo. It has no text body.
+- Template fields (D316): `htmlUrl` is downloaded by the create or update with the remote
+  attachment mechanics (D296: URL guard, 5 redirects, timeout, message cap) and stored as
+  the html, read as UTF-8; `htmlContent` wins when both are sent; a failed download is 400
+  `invalid_parameter` `htmlUrl: Unable to fetch htmlUrl: …`; with
+  `MAILSINK_FETCH_ATTACHMENTS=false` the html is a placeholder comment (D295).
+  `attachmentUrl` (migration 0011) is downloaded at each send of the template (each
+  version with its own template) and attached after the request attachments, traced in
+  `metadata.brevo.remoteAttachments`; a failed download is 400 on `templateId`. `toField`
+  names each `to` recipient the request leaves unnamed: `{FNAME}` placeholders and the
+  template language, with the test contact of that recipient (empty result: no name).
+  `editorType=richTextEditor` filters nothing: no Mailsink template comes from an editor.
 - `GET /v3/smtp/templates/{templateId}`: by numeric id or `customTemplateId` (a letter, then
   letters, digits, `-`, `_`, at most 64; set through the Admin API); `doiTemplate` is true
   when the html holds `{{ doubleoptin }}`. Unknown: 404 `document_not_found`
@@ -911,7 +929,10 @@ export const BrevoPreviewResponse = z.object({ fromEmail?, fromName?, html?, sub
   templates included, `testSent` set). Each address must be a test contact of the workspace
   (below), else 400 `invalid_parameter` « Test email could not be sent to the following email
   addresses » with `unexistingEmails`; an empty `emailTo` sends to every test contact (at
-  most 50), none at all is the same 400 with an empty list. 204.
+  most 50), none at all is the same 400 with an empty list. 204. Daily cap (D318): at most
+  50 test emails per connection over the calendar day of the workspace timezone (the
+  messages marked `metadata.brevo.test`); a request that would pass it sends nothing and
+  answers 400 `invalid_parameter` « You can not send more than 50 test emails per day ».
 - `POST /v3/smtp/template/preview` (D288): `{ fromEmail, fromName, subject, html }` of the
   template rendered with `params` and the attributes of the test contact `email` (400
   `Contact email not found` when it is not one). No `previewText` nor `usedFeedNames`.

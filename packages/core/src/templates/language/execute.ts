@@ -14,7 +14,7 @@ export const MAX_OUTPUT = 10_000_000
 
 export class RenderLimitError extends Error {}
 
-/** Link variables Brevo fills at send time; Mailsink has no such page, they stay verbatim. */
+/** Link variables Brevo fills at send time: verbatim unless the render sets them (D317). */
 const LINK_VARIABLES = new Set(['mirror', 'unsubscribe', 'update_profile', 'doubleoptin'])
 
 type Loop = { vars: Record<string, unknown>; changed: Map<Node, string> }

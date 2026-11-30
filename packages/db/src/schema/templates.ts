@@ -24,6 +24,8 @@ export const templates = pgTable(
     replyTo: text('reply_to'),
     tag: text('tag'),
     toField: text('to_field'),
+    // Brevo `attachmentUrl` (#190, D316): fetched and attached to every send of the template.
+    attachmentUrl: text('attachment_url'),
     testSent: boolean('test_sent').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: createdAt('updated_at'),

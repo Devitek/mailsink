@@ -62,7 +62,7 @@ test('pages, filters, removes and resets the suppression list', async ({ page, p
 })
 
 // Blocked domains (#172, D307): added and removed on the same page; a send to the domain is
-// stored suppressed without drawing a status.
+// stored suppressed without drawing a status. The Capture API reads and writes the same list.
 test('blocks and unblocks a domain from the suppression list page', async ({
   page,
   playwright,
@@ -88,9 +88,17 @@ test('blocks and unblocks a domain from the suppression list page', async ({
     data: { from: 'app@example.test', to: 'ann@blocked.example.test', subject: 'Hi', text: 'x' },
   })
   expect(await sent.json()).toMatchObject({ status: 'suppressed' })
+  // The same list on the Capture API (#195, D319).
+  expect((await ws.sink.blockedDomains.list()).data).toMatchObject([
+    { domain: 'blocked.example.test' },
+  ])
 
   await page.getByRole('button', { name: 'Unblock blocked.example.test' }).click()
   await expect(page.getByText('No blocked domain.')).toBeVisible()
+  expect((await ws.sink.blockedDomains.list()).data).toEqual([])
+  await ws.sink.blockedDomains.add('other.example.test')
+  await page.reload()
+  await expect(page.getByTestId('blocked-domain-row')).toHaveText(/other\.example\.test/)
   await ingest.dispose()
   await ws.dispose()
 })

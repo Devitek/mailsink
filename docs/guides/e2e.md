@@ -350,10 +350,15 @@ await brevo.transactionalEmails.sendTransacEmail({
 The captured message has the rendered subject and bodies (`Reset for Jane`), its links
 (`https://app.acme.test/reset?t=1`, ready for `openLink`) and `source: 'brevo'`.
 `messageVersions` store one message per version, each with its own `templateId` when the
-request has a global one. Templates can also be managed after provisioning with
+request has a global one. The official SDK (`@getbrevo/brevo` 6.2) does not type
+`messageVersions[].templateId`, which Brevo documents, so a TypeScript client casts the
+version, for instance `{ to, templateId: 12 } as Brevo.SendTransacEmailRequest.MessageVersions.Item`.
+Templates can also be managed after provisioning with
 `mailsinkWorkspace.admin.admin.templates`, or by the application itself through the Brevo
 routes (`createSmtpTemplate`, `updateSmtpTemplate`…, created inactive as at Brevo: an
-inactive template refuses sends); see 03-contracts, « Brevo templates » and « Brevo
+inactive template refuses sends); `htmlUrl` is downloaded when the template is saved,
+`attachmentUrl` is attached to every send and `toField` (`{FNAME} {LNAME}`) names the
+recipients from their test contacts; see 03-contracts, « Brevo templates » and « Brevo
 template routes ».
 
 Templates use the full Brevo Template Language (`{% if %}`, `{% for %}`, filters such as
@@ -370,8 +375,9 @@ test.use({
 })
 ```
 
-The same contacts are the test list of `sendTestTemplate` and the contacts of
-`postPreviewSmtpEmailTemplates`. Brevo errors keep Brevo's shape (`{ code, message }`, 400 for an invalid
+The same contacts are the test list of `sendTestTemplate` (at most 50 test emails per
+connection and day, as at Brevo) and the contacts of `postPreviewSmtpEmailTemplates`.
+`{{ mirror }}` links to the message in the Mailsink UI. Brevo errors keep Brevo's shape (`{ code, message }`, 400 for an invalid
 body), and overrides apply to the dialect like to the native API (rate limit with
 `x-sib-ratelimit-*` headers, chaos). `tests/e2e/recipe/brevo.spec.ts` runs this flow with
 the official SDK.
@@ -387,7 +393,9 @@ routes »): `getTransacEmailsList` lists what the connection sent (by `email`, `
 or `messageId`), `getTransacBlockedContacts` reads the suppression list of the workspace
 (hard bounces and complaints of the simulation, for instance from a recipient rule such as
 `{ match: '*+bounce@*', status: 'hard_bounce' }`) and
-`unblockOrResubscribeATransactionalContact` removes an address from it.
+`unblockOrResubscribeATransactionalContact` removes an address from it. Blocked domains (`blockNewDomain`,
+`getBlockedDomains`) are the workspace list the test can also set up or clear with
+`mailsink.blockedDomains.add('acme.test')` and `mailsink.blockedDomains.clear()`.
 
 For Brevo webhooks, point the endpoint at the application like in production: the
 `X-Mailin-custom` header given in `headers` comes back in every event, a simulated

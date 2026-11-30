@@ -94,6 +94,7 @@ mailsink/
 │   │   │   │                             # core purgeAndPublish), download.ts (raw EML,
 │   │   │   │                             # attachments, D60), override.ts (GET, activate, reset
 │   │   │   │                             # through core, override.changed, D96), suppressions.ts (D75),
+│   │   │   │                             # blocked-domains.ts (list, add, remove, D319),
 │   │   │   │                             # schedule.ts (send-now, cancel, #163),
 │   │   │   │                             # stream.ts (GET /capture/stream), stream-sse.ts
 │   │   │   │                             # (ReadableStream SSE: heartbeat, Last-Event-ID
@@ -166,6 +167,7 @@ mailsink/
 │   │   │   │   ├── capture.override.ts               # GET current, POST activate
 │   │   │   │   ├── capture.override.reset.ts
 │   │   │   │   ├── capture.suppressions.ts           # GET, DELETE (reset)
+│   │   │   │   ├── capture.blocked-domains.ts        # GET, POST, DELETE (D319)
 │   │   │   │   ├── capture.demo.ts                   # POST: demo messages (#62)
 │   │   │   │   ├── capture.logs.api.ts               # GET API logs (filters, pages)
 │   │   │   │   ├── capture.logs.api.$id.ts           # GET one API log (headers, bodies)
@@ -415,6 +417,8 @@ mailsink/
 │   │       │                 brevo/{normalize,send,read,days}.ts (read: #149; days:
 │   │       │                 calendar days of the workspace timezone, D284)
 │   │       │                 brevo/{templates,template-actions}.ts (#170, D285, D288)
+│       │                 brevo/{template-remote,to-field,send-templates}.ts (htmlUrl,
+│       │                 attachmentUrl, toField, templates of a send, D316)
 │   │       ├── templates/    render.ts service.ts views.ts         # Brevo templates, #30
 │   │       │   └── language/ lexer, parser, expression, evaluate, execute, filters-*,
 │   │       │                 go-time(-parse), zones: Brevo Template Language (D286)
@@ -430,6 +434,7 @@ mailsink/
 │   │       ├── logs/         writer.ts (createLogWriter, recordSmtpSession) sanitize.ts
 │   │       │                 transcript.ts query.ts views.ts       # #35, D145 to D147
 │   │       ├── suppression/  service.ts (pages with total and connection, D214)
+│       │                 blocked-domains.ts (Capture view of the blocked domains, D319)
 │   │       ├── overrides/    service.ts views.ts expiry.ts publish.ts (override.changed, D96;
 │   │       │                 activate / reset and publish, D180)
 │   │       ├── events/       bus.ts frames.ts filter.ts replay.ts  # D6, D80 to D84
@@ -465,7 +470,7 @@ mailsink/
 │   ├── mcp/                               # McpServer factory + tools, transport-agnostic
 │   │   └── src/ server.ts (factory, serverInfo version D181) http.ts (stateless Streamable
 │   │            HTTP, D165, D169) context.ts result.ts schemas.ts urls.ts (absolute URLs)
-│   │            tools/{messages,content,actions,override,logs}.ts testing.ts
+│   │            tools/{messages,content,actions,override,logs,blocked-domains}.ts testing.ts
 │   ├── ui/                                # shadcn/ui on Base UI + design tokens
 │   │   └── src/ index.ts  components/ (brand, button, card, data-table (+ data-table-rows:
 │   │            virtual rows, hidden columns, row labels, D216), data-table-facet,
@@ -481,7 +486,7 @@ mailsink/
 │   │   ├── src/                           # client.ts (Mailsink interface, now()), http.ts
 │   │   │                                  # (transport, server clock D261), admin/,
 │   │   │                                  # capture/ (messages, waitFor, overrides, webhooks,
-│   │   │                                  # logs), stream/ (SSE), helpers/ (links, codes),
+│   │   │                                  # logs, suppressions, blocked domains), stream/ (SSE), helpers/ (links, codes),
 │   │   │                                  # contract-types.ts (Zod-derived types, source) and
 │   │   │                                  # types.ts (plain types generated from it, D260)
 │   │   ├── scripts/generate-types.ts      # `generate:types`: writes types.ts and

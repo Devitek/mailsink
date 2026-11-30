@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { brevoAttachmentExtension } from './brevo-rules'
 import { Email, issue } from './common'
 import { CustomTemplateId, TemplateExternalId } from './templates'
 
@@ -28,7 +29,9 @@ export const BrevoListTemplatesQuery = z.object({
   limit: z.coerce.number().int().min(0).max(1000).default(50),
   offset: z.coerce.number().int().min(0).default(0),
   sort: z.enum(['asc', 'desc']).default('desc'),
-  editorType: z.enum(['richTextEditor']).optional(), // accepted, filters nothing (D285)
+  // Accepted, filters nothing: every Mailsink template is html code, none was made with an
+  // editor (D285, D316).
+  editorType: z.enum(['richTextEditor']).optional(),
 })
 
 /** `sender` of create and update: an email (and name); a sender `id` is not supported. */
@@ -54,20 +57,37 @@ const HtmlContent = z
     issue('html_too_short', 'htmlContent must have more than 10 characters'),
   )
 
+/** Extensions create-smtp-template allows for `attachmentUrl` (checked 30/11/2026). */
+export const BREVO_TEMPLATE_ATTACHMENT_EXTENSIONS: ReadonlySet<string> = new Set(
+  (
+    'xlsx xls ods docx docm doc csv pdf txt gif jpg jpeg png tif tiff rtf bmp cgm css shtml ' +
+    'html htm zip xml ppt pptx tar ez ics mobi msg pub eps'
+  ).split(' '),
+)
+
+/** An absolute http(s) URL whose last segment has an allowed extension (D316). */
+const AttachmentUrl = z
+  .url({ protocol: /^https?$/ })
+  .refine(
+    (url) => BREVO_TEMPLATE_ATTACHMENT_EXTENSIONS.has(brevoAttachmentExtension({ url }) ?? ''),
+    issue(
+      'attachment_extension_unsupported',
+      'Unsupported file extension: see the supported extensions of attachmentUrl',
+    ),
+  )
+
 const Fields = {
   htmlContent: HtmlContent.optional(),
-  /** Mailsink fetches nothing (D123): an `htmlUrl` is refused, send `htmlContent`. */
-  htmlUrl: z.url().optional(),
-  attachmentUrl: z.url().optional(), // accepted, not applied (D285)
+  /** Downloaded once by the create or update (D316); `htmlContent` wins when both are sent. */
+  htmlUrl: z.url({ protocol: /^https?$/ }).optional(),
+  /** Downloaded and attached to every send of the template (D316). */
+  attachmentUrl: AttachmentUrl.optional(),
   isActive: z.boolean().optional(),
   replyTo: Email.optional(),
   tag: z.string().max(256).optional(),
+  /** Display name of the `to` recipients: `{FNAME}` or `{{ contact.FNAME }}` (D316). */
   toField: z.string().max(998).optional(),
 }
-
-const noHtmlUrl = issue('html_url_unsupported', 'htmlUrl is not supported, send htmlContent', [
-  'htmlUrl',
-])
 
 export const BrevoCreateTemplateRequest = z
   .object({
@@ -76,20 +96,17 @@ export const BrevoCreateTemplateRequest = z
     sender: BrevoTemplateSender,
     ...Fields,
   })
-  .refine((b) => b.htmlUrl === undefined, noHtmlUrl)
   .refine(
-    (b) => b.htmlContent !== undefined,
+    (b) => b.htmlContent !== undefined || b.htmlUrl !== undefined,
     issue('html_content_required', 'htmlContent or htmlUrl is required', ['htmlContent']),
   )
 
-export const BrevoUpdateTemplateRequest = z
-  .object({
-    templateName: z.string().trim().min(1).max(200).optional(),
-    subject: z.string().min(1).max(998).optional(),
-    sender: BrevoTemplateSender.optional(),
-    ...Fields,
-  })
-  .refine((b) => b.htmlUrl === undefined, noHtmlUrl)
+export const BrevoUpdateTemplateRequest = z.object({
+  templateName: z.string().trim().min(1).max(200).optional(),
+  subject: z.string().min(1).max(998).optional(),
+  sender: BrevoTemplateSender.optional(),
+  ...Fields,
+})
 
 export const BrevoCreateTemplateResponse = z.object({ id: z.number().int() })
 

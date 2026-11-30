@@ -13,7 +13,7 @@ import { isKnownZone } from './language/zones'
  * `params`, `contact`, `time_now` and loop variables, reading only own properties of plain
  * objects and array indexes, so `constructor` or `__proto__` resolve to nothing. An unknown
  * variable renders empty, as Brevo does; `{{ mirror }}`, `{{ unsubscribe }}`,
- * `{{ update_profile }}` and `{{ doubleoptin }}` stay verbatim (no such page here). A tag
+ * `{{ update_profile }}` and `{{ doubleoptin }}` print `links` (D317), verbatim without. A tag
  * that does not parse (unknown tag or filter, block without its end) or a filter that
  * cannot apply is left verbatim. Html bodies escape inserted values unless `safe` (or
  * `{% autoescape off %}`) says otherwise. A render past the step or size bounds returns
@@ -23,9 +23,11 @@ export interface RenderContext {
   params: Record<string, unknown>
   contact: Record<string, unknown>
   /** `time_now`: the send time, default now. */
-  now?: Date
+  now?: Date | undefined
   /** Zone of `time_now` (the workspace timezone, D23); UTC when absent or unknown. */
-  timeZone?: string
+  timeZone?: string | undefined
+  /** Values of the link variables (`mirror`, `unsubscribe`…), absent: left verbatim (D317). */
+  links?: Readonly<Record<string, string>> | undefined
 }
 
 export interface RenderOptions {
@@ -59,6 +61,7 @@ export function renderTemplate(
   scope.set('params', context.params)
   scope.set('contact', context.contact)
   scope.set('time_now', now)
+  for (const [name, url] of Object.entries(context.links ?? {})) scope.set(name, url)
   try {
     return renderNodes(parsed(source), new Scope(scope), {
       env: { now, zone, random: Math.random },

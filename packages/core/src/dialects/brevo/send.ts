@@ -3,7 +3,7 @@ import type {
   BrevoSendRequest,
   BrevoSendResponse,
 } from '@mailsink/contracts'
-import { findTemplateByExternalId, type Template } from '@mailsink/db'
+import { newId } from '@mailsink/db'
 import { publishAll, type StreamFrame } from '../../events/bus'
 import { messageIdHeader } from '../../ingestion/compose-eml'
 import { hashRequest, runIdempotent } from '../../ingestion/idempotency'
@@ -13,10 +13,13 @@ import { persistEmails } from '../../ingestion/pipeline'
 import { type PreparedEmail, prepareEmail } from '../../ingestion/prepare'
 import { DEFAULT_REMOTE_ATTACHMENTS } from '../../ingestion/remote-fetch'
 import { contactsFor } from '../../test-contacts/service'
+import { webhookEnvironment } from '../../webhooks/environment'
 import { resolveBrevoAttachments } from './attachments'
 import { brevoIdempotencyPolicy, brevoStoredKey } from './idempotency'
-import { brevoFieldError, fromBrevoRequest } from './normalize'
+import { fromBrevoRequest } from './normalize'
 import { type BrevoSchedule, resolveBrevoSchedule } from './schedule'
+import { loadTemplates } from './send-templates'
+import { loadTemplateAttachments } from './template-remote'
 
 const SCOPE = 'POST /v3/smtp/email'
 
@@ -25,34 +28,16 @@ export interface BrevoSendOptions {
   timeZone?: string
   /** `sendTest` sends inactive templates too (D288). */
   allowInactive?: boolean
+  /** Slug of the workspace: the link variables point at its UI page (D317). */
+  workspaceSlug?: string
+  /** A `sendTest` send, marked `metadata.brevo.test` and counted by the daily cap (D318). */
+  test?: boolean
 }
 
-/**
- * The templates of the global and per-version `templateId`s: an unknown one is a 400
- * `invalid_parameter`, an inactive one too unless `allowInactive` (D285, à vérifier).
- */
-async function loadTemplates(
-  deps: IngestDeps,
-  workspaceId: string,
-  request: BrevoSendRequest,
-  allowInactive: boolean,
-): Promise<Map<number, Template>> {
-  const ids = new Set<number>()
-  if (request.templateId !== undefined) ids.add(request.templateId)
-  for (const v of request.messageVersions ?? [])
-    if (v.templateId !== undefined) ids.add(v.templateId)
-  const templates = new Map<number, Template>()
-  for (const id of ids) {
-    const template = await findTemplateByExternalId(deps.db, workspaceId, id)
-    if (!template) {
-      throw brevoFieldError('templateId', 'template_not_found', `Template ID ${id} does not exist`)
-    }
-    if (!template.isActive && !allowInactive) {
-      throw brevoFieldError('templateId', 'template_inactive', `Template ID ${id} is not active`)
-    }
-    templates.set(id, template)
-  }
-  return templates
+/** `metadata.brevo.test`: the mark of a `sendTest` message (D318). */
+function markTest(metadata: Record<string, unknown> | null): Record<string, unknown> {
+  const brevo = (metadata?.brevo ?? {}) as Record<string, unknown>
+  return { ...metadata, brevo: { ...brevo, test: true } }
 }
 
 async function prepareAll(
@@ -68,22 +53,32 @@ async function prepareAll(
     request,
     options.allowInactive ?? false,
   )
-  const firsts = (request.messageVersions ?? [{ to: request.to ?? [] }]).flatMap((v) =>
-    v.to[0] ? [v.to[0].email] : [],
-  )
-  const contacts = await contactsFor(deps.db, target.workspaceId, firsts)
+  const versions = request.messageVersions ?? [{ to: request.to ?? [] }]
+  const recipients = versions.flatMap((v) => v.to.map((r) => r.email))
+  const contacts = await contactsFor(deps.db, target.workspaceId, recipients)
   const now = new Date()
-  const context = { templates, contacts, now, timeZone: options.timeZone }
-  const files = await resolveBrevoAttachments(
-    request,
-    deps.maxMessageBytes,
-    deps.remoteAttachments ?? DEFAULT_REMOTE_ATTACHMENTS,
-  )
+  const remote = deps.remoteAttachments ?? DEFAULT_REMOTE_ATTACHMENTS
+  const files = await resolveBrevoAttachments(request, deps.maxMessageBytes, remote)
+  const templateAttachments = await loadTemplateAttachments(templates, deps.maxMessageBytes, remote)
+  const messageIds = versions.map(() => newId('msg', now.getTime()))
+  const context = {
+    templates,
+    contacts,
+    now,
+    timeZone: options.timeZone,
+    templateAttachments,
+    messageIds,
+    ...(options.workspaceSlug
+      ? { linkBase: `${webhookEnvironment().publicUrl}/w/${options.workspaceSlug}` }
+      : {}),
+  }
   const prepared: PreparedEmail[] = []
   const scheduled = { ...request, batchId: schedule.batchId }
-  for (const email of fromBrevoRequest(scheduled, context, files)) {
+  for (const [index, email] of fromBrevoRequest(scheduled, context, files).entries()) {
+    if (options.test) email.metadata = markTest(email.metadata)
     // One creation time per request: the entries of `emailStatus` are its sends (D303).
-    const item = await prepareEmail(email, { maxMessageBytes: deps.maxMessageBytes, now })
+    const id = messageIds[index]
+    const item = await prepareEmail(email, { maxMessageBytes: deps.maxMessageBytes, now, id })
     // Brevo answers the Message-ID header of the sent message (D58 shape).
     item.email.providerMessageId = messageIdHeader(item.id)
     if (schedule.at) item.email.scheduledAt = schedule.at

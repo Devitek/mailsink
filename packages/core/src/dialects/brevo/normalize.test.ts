@@ -3,6 +3,7 @@ import type { Template } from '@mailsink/db'
 import { describe, expect, it } from 'vitest'
 import { isDomainError } from '../../errors'
 import { fromBrevoRequest } from './normalize'
+import { brevoTemplate as template } from './testing'
 
 const request = (patch: Partial<BrevoSendRequestInput> = {}) =>
   BrevoSendRequest.parse({
@@ -17,26 +18,6 @@ const request = (patch: Partial<BrevoSendRequestInput> = {}) =>
 const none = { templates: new Map<number, Template>() }
 const withTemplates = (...list: Template[]) => ({
   templates: new Map(list.map((t) => [t.externalId, t])),
-})
-
-const template = (patch: Partial<Template> = {}): Template => ({
-  id: 'tpl_1',
-  workspaceId: 'ws_1',
-  externalId: 7,
-  name: 'Welcome',
-  subject: 'Welcome {{ params.name }}',
-  html: '<h1>{{ params.name }}</h1>',
-  text: 'Welcome {{ params.name }}',
-  sender: { email: 'tpl@example.com', name: 'Template' },
-  isActive: true,
-  customId: null,
-  replyTo: null,
-  tag: null,
-  toField: null,
-  testSent: false,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-  ...patch,
 })
 
 describe('fromBrevoRequest', () => {

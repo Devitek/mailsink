@@ -9,6 +9,7 @@ import {
 } from '@mailsink/contracts'
 import {
   createBrevoTemplate,
+  DEFAULT_REMOTE_ATTACHMENTS,
   deleteBrevoTemplate,
   getBrevoTemplate,
   listBrevoTemplates,
@@ -17,9 +18,11 @@ import {
   updateBrevoTemplate,
 } from '@mailsink/core'
 import { z } from 'zod'
+import type { Runtime } from '../../../runtime/container'
 import { limitBody } from '../../body-limit'
 import { defineApi } from '../../handler'
 import { queryObject, readJsonBody } from '../../validation'
+import { dialectIngestDeps } from '../ingest-deps'
 import { asBrevoStatus, brevoErrorBody } from './errors'
 import { BREVO_EXTENSIONS, parseBrevoInput } from './route'
 
@@ -46,6 +49,15 @@ const rethrow = (error: unknown): never => {
   throw asBrevoStatus(error)
 }
 
+/** `htmlUrl` downloads: the remote attachment settings and the message cap (D316). */
+const templateFetch = (runtime: Runtime) => {
+  const deps = dialectIngestDeps(runtime)
+  return {
+    maxBytes: deps.maxMessageBytes,
+    remote: deps.remoteAttachments ?? DEFAULT_REMOTE_ATTACHMENTS,
+  }
+}
+
 const refOf = (templateId: string) =>
   parseBrevoInput(z.object({ templateId: BrevoTemplateRef }), { templateId }, 'params')
 const idOf = (templateId: string) =>
@@ -67,9 +79,13 @@ export const postBrevoTemplate = defineApi({
   ...common,
   handler: async ({ request, runtime, auth }) => {
     const body = await bodyOf(BrevoCreateTemplateRequest, request, runtime.config.maxMessageBytes)
-    return Response.json(await createBrevoTemplate(runtime.db.db, auth.workspace.id, body), {
-      status: 201,
-    })
+    const created = await createBrevoTemplate(
+      runtime.db.db,
+      auth.workspace.id,
+      body,
+      templateFetch(runtime),
+    ).catch(rethrow)
+    return Response.json(created, { status: 201 })
   },
 })
 
@@ -88,7 +104,13 @@ export const putBrevoTemplate = defineApi({
   handler: async ({ request, runtime, auth, params }) => {
     const { templateId } = await refOf(params.templateId)
     const body = await bodyOf(BrevoUpdateTemplateRequest, request, runtime.config.maxMessageBytes)
-    await updateBrevoTemplate(runtime.db.db, auth.workspace.id, templateId, body)
+    await updateBrevoTemplate(
+      runtime.db.db,
+      auth.workspace.id,
+      templateId,
+      body,
+      templateFetch(runtime),
+    ).catch(rethrow)
     return new Response(null, { status: 204 })
   },
 })
@@ -112,11 +134,11 @@ export const postBrevoTemplateTest = defineApi({
     const { templateId } = await idOf(params.templateId)
     const body = await bodyOf(BrevoSendTestRequest, request, runtime.config.maxMessageBytes)
     await sendBrevoTemplateTest(
-      { db: runtime.db.db, maxMessageBytes: runtime.config.maxMessageBytes, bus: runtime.bus },
+      dialectIngestDeps(runtime),
       { workspaceId: auth.workspace.id, connectionId: auth.connection.id, source: 'brevo' },
       templateId,
       body,
-      auth.workspace.timezone,
+      { timeZone: auth.workspace.timezone, workspaceSlug: auth.workspace.slug },
     ).catch(rethrow)
     return new Response(null, { status: 204 })
   },
