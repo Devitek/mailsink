@@ -4,6 +4,7 @@ import { useId } from 'react'
 import type { SettingsPage } from '../../server-fns/settings-types'
 import type { EndpointRow } from '../../server-fns/webhooks-types'
 import { ConfirmDialog } from '../workspaces/confirm-dialog'
+import { DisabledNotice } from './disabled-notice'
 import { EndpointDialog } from './endpoint-dialog'
 import { EventList } from './event-list'
 import { FORMATS, hasSigningSecret } from './formats'
@@ -21,7 +22,8 @@ type EndpointCardProps = {
 }
 
 // One endpoint of the prototype list: enable switch, URL, « Test send », then scope and
-// format, subscribed events in the format's dialect, secret or Brevo auth, last delivery.
+// format, why it is disabled (D310), subscribed events in the format's dialect, secret or
+// Brevo auth, last delivery.
 export function EndpointCard({ page, endpoint, freshSecret, onSecret }: EndpointCardProps) {
   const { t } = useLingui()
   const switchId = useId()
@@ -95,6 +97,7 @@ export function EndpointCard({ page, endpoint, freshSecret, onSecret }: Endpoint
           </Trans>
         </span>
       </div>
+      <DisabledNotice endpoint={endpoint} />
       <EventList names={endpoint.events} unsupported={endpoint.unsupportedEvents} />
       <div className="flex flex-wrap items-center gap-[13px] text-xs text-ms-text-faint">
         {hasSigningSecret(endpoint.payloadFormat) ? (

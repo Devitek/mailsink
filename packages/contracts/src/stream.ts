@@ -4,6 +4,7 @@ import { ConnectionId, MessageId, WorkspaceId } from './ids'
 import { ApiLogSummary, SmtpSessionSummary } from './logs'
 import { OverrideState } from './override'
 import { DeliveryStatus } from './status'
+import { WebhookEndpointView } from './webhook'
 import { WebhookDeliveryView } from './webhook-delivery'
 
 // `GET /capture/stream` (03-contracts, « Stream »).
@@ -18,6 +19,8 @@ export const StreamEvent = z.discriminatedUnion('type', [
   // `messageId`: the message the event belongs to, so a client refreshes only its view.
   z.object({ type: z.literal('message.event'), messageId: MessageId, event: MessageEventView }),
   z.object({ type: z.literal('webhook.delivery'), delivery: WebhookDeliveryView }),
+  // Mailsink's counterpart of the Resend team email (D310): an endpoint auto-disabled.
+  z.object({ type: z.literal('webhook.endpoint_disabled'), endpoint: WebhookEndpointView }),
   z.object({ type: z.literal('log.api'), log: ApiLogSummary }),
   z.object({ type: z.literal('log.smtp'), session: SmtpSessionSummary }),
   z.object({ type: z.literal('override.changed'), state: OverrideState }),
@@ -31,6 +34,7 @@ export const StreamEventType = z.enum([
   'message.status',
   'message.event',
   'webhook.delivery',
+  'webhook.endpoint_disabled',
   'log.api',
   'log.smtp',
   'override.changed',

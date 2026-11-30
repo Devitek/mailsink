@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { migrate } from '../src/migrate'
-import { createTestWorkspace, describeDb } from '../src/testing'
-import { migrationsUpTo } from './journal'
+import { describeDb } from '../src/testing'
+import { insertLegacyWorkspace, migrationsUpTo } from './journal'
 
 type Row = {
   id: string
@@ -24,7 +24,7 @@ describeDb(
     beforeAll(async () => {
       legacy = await migrationsUpTo('0003_api_log_response_headers')
       await migrate(ctx.handle, { migrationsFolder: legacy.folder })
-      const ws = await createTestWorkspace(ctx.db)
+      const ws = await insertLegacyWorkspace(ctx.db)
       const endpoint = (
         id: string,
         format: string,

@@ -5,7 +5,7 @@ import { ConnectionId, MessageId, prefixedId } from './ids'
 export const SuppressionId = prefixedId('sup')
 
 /** Mirrors the pg enum `suppression_reason`. */
-export const SuppressionReason = z.enum(['hard_bounce', 'complained', 'manual'])
+export const SuppressionReason = z.enum(['hard_bounce', 'complained', 'manual', 'unsubscribed'])
 
 /** `GET /capture/suppressions`: newest first, keyset cursor (the id of the last row). */
 export const ListSuppressionsQuery = z.object({

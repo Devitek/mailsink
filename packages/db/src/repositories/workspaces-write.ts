@@ -14,6 +14,7 @@ export type WorkspacePatch = Partial<
     | 'maxMessages'
     | 'simulation'
     | 'timezone'
+    | 'webhookRetryScale'
   >
 >
 

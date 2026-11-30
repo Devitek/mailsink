@@ -5,19 +5,21 @@ import {
   findWebhookAttempt,
   insertWebhookAttempt,
   newId,
+  pauseWebhookEndpoint,
   updateWebhookDelivery,
   type WebhookAttempt,
   type WebhookDelivery,
   type WebhookEndpoint,
 } from '@mailsink/db'
 import type { Random } from '../simulation/rng'
+import { activePause, pauseAfter, postpone, stopDisabled } from './attempt-gate'
 import { disableFailingEndpoint } from './auto-disable'
 import { endpointSecrets } from './context'
 import { formatters } from './formatters'
 import { type DeliverWebhookPayload, deliverWebhookJob } from './jobs'
 import { RETRY_POLICIES, scaleDelay } from './retry'
 import { type FetchLike, isSuccess, type SendResult, sendWebhook } from './send'
-import type { UrlGuard } from './url-guard'
+import { guardRequest, type UrlGuard } from './url-guard'
 
 export interface AttemptOptions {
   fetch?: FetchLike
@@ -27,7 +29,10 @@ export interface AttemptOptions {
   timeoutMs?: number
   /** Overrides the attempts of the format's schedule (tests). */
   maxAttempts?: number
-  /** Accelerated mode (D294): every retry delay is multiplied by it; default 1. */
+  /**
+   * Accelerated mode (D294): every retry delay is multiplied by it; default 1. The
+   * workspace's own scale wins when set (D313).
+   */
   retryScale?: number
   /** false: a failed attempt is final (test send). */
   retry?: boolean
@@ -39,6 +44,8 @@ export interface AttemptOutcome {
   delivery: WebhookDelivery
   endpoint: WebhookEndpoint
   attempt: WebhookAttempt
+  /** True when this attempt made the endpoint disabled (Resend auto-disable, D310). */
+  disabledEndpoint?: boolean
 }
 
 /** Id the receiver sees (svix-id, X-Mailsink-Delivery-Id): a replay keeps the original's. */
@@ -48,8 +55,10 @@ export const signingId = (d: Pick<WebhookDelivery, 'id' | 'replayOf'>) => d.repl
  * One attempt (D24, step 3): signs the stored body with this attempt's timestamp (or, for
  * an `exact` replay, reuses the copied headers), POSTs it, stores the exact headers sent,
  * then marks the delivery succeeded, failed, or retrying with its next job, on the schedule
- * of its format (D294). A Resend endpoint failing for 5 days is disabled. Returns null
- * when the attempt was already made (job replayed) or the delivery is gone.
+ * of its format (D294). A Resend endpoint failing for 5 days is disabled; a disabled
+ * endpoint stops the delivery and a paused Brevo endpoint postpones it (D310, D312), test
+ * sends (`retry: false`) aside. Returns null when the attempt was already made (job
+ * replayed), postponed, or the delivery is gone.
  */
 export async function runAttempt(
   db: Database,
@@ -63,6 +72,16 @@ export async function runAttempt(
   if (delivery.attemptCount >= payload.attemptNo) return null
 
   const now = (options.now ?? Date.now)()
+  const scale = found.retryScale ?? options.retryScale
+  const gated = options.retry !== false
+  if (gated && !endpoint.enabled) {
+    return { ...(await stopDisabled(db, delivery, payload, now)), endpoint }
+  }
+  const pause = gated ? activePause(endpoint, now) : null
+  if (pause) {
+    await postpone(db, delivery, payload, pause)
+    return null
+  }
   let headers: Record<string, string>
   let signedAt: number | null = Math.floor(now / 1000)
   let signError: string | null = null
@@ -86,18 +105,23 @@ export async function runAttempt(
       signError = error instanceof Error ? error.message : String(error)
     }
   }
-  const refused = signError ? null : ((await options.urlGuard?.(endpoint.url)) ?? null)
+  const guarded = signError ? null : await guardRequest(options.urlGuard, endpoint.url)
+  const refused = guarded?.refused ?? null
   const failure = signError ?? refused
   const sent: SendResult = failure
     ? { status: null, body: null, durationMs: 0, error: failure }
-    : await sendWebhook(endpoint.url, headers, delivery.body, options)
+    : await sendWebhook(endpoint.url, headers, delivery.body, {
+        ...options,
+        fetch: options.fetch ?? guarded?.fetch,
+      })
 
   const policy = RETRY_POLICIES[delivery.payloadFormat]
   const maxAttempts = options.retry === false ? 1 : (options.maxAttempts ?? policy.maxAttempts)
   const ok = isSuccess(sent.status)
   const final = ok || refused !== null || payload.attemptNo >= maxAttempts || !policy.retries(sent)
   const delay = policy.delayMs(payload.attemptNo, options.random)
-  const nextAt = final ? null : new Date(now + scaleDelay(delay, options.retryScale))
+  const nextAt = final ? null : new Date(now + scaleDelay(delay, scale))
+  const pauseUntil = gated ? pauseAfter(delivery, sent, failure !== null, now, scale) : null
   return db.transaction(async (tx) => {
     const attempt = await insertWebhookAttempt(tx, {
       id: newId('wha'),
@@ -117,6 +141,7 @@ export async function runAttempt(
       status: ok ? 'succeeded' : final ? 'failed' : 'retrying',
       nextAttemptAt: nextAt,
     })
+    if (pauseUntil) await pauseWebhookEndpoint(tx, endpoint.id, pauseUntil)
     if (nextAt) {
       await enqueueJobs(tx, [
         deliverWebhookJob(delivery, {
@@ -127,14 +152,12 @@ export async function runAttempt(
       ])
     }
     const disabled =
-      !ok &&
-      final &&
-      options.retry !== false &&
-      (await disableFailingEndpoint(tx, endpoint, now, options.retryScale))
+      !ok && final && gated ? await disableFailingEndpoint(tx, endpoint, now, scale) : undefined
     return {
       delivery: updated ?? delivery,
-      endpoint: disabled ? { ...endpoint, enabled: false } : endpoint,
+      endpoint: disabled ?? endpoint,
       attempt,
+      ...(disabled ? { disabledEndpoint: true } : {}),
     }
   })
 }

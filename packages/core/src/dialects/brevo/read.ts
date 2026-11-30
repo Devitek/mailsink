@@ -82,6 +82,8 @@ const REASONS: Record<SuppressionPageRow['reason'], BrevoBlockedContact['reason'
   hard_bounce: { code: 'hardBounce', message: 'Hard bounce' },
   complained: { code: 'contactFlaggedAsSpam', message: 'Contact flagged as spam' },
   manual: { code: 'adminBlocked', message: 'Admin blocked' },
+  // The recipient unsubscribed from the message (D311; Brevo's wording to verify live).
+  unsubscribed: { code: 'unsubscribedViaEmail', message: 'Unsubscribed via email' },
 }
 
 /**

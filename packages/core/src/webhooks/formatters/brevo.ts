@@ -55,6 +55,24 @@ function mailinCustom(message: MessageForWebhook): string | undefined {
 
 const WITH_REASON = new Set(['soft_bounce', 'hard_bounce', 'deferred', 'blocked'])
 
+/**
+ * Brevo's examples of these events carry `tag` as a JSON string of the tags
+ * (`"[\"a\", \"b\"]"`); `unique_proxy_open` adds the `tags` array, the two others carry
+ * none (transactional-webhooks, D315). Every other event: `tags`, and `tag` the first tag.
+ */
+const JSON_STRING_TAG = new Set<BrevoEvent>(['unsubscribed', 'proxy_open', 'unique_proxy_open'])
+
+/** The tags as Brevo writes them in a JSON string: `["a", "b"]`. */
+export const jsonStringTag = (tags: readonly string[]) =>
+  `[${tags.map((t) => JSON.stringify(t)).join(', ')}]`
+
+function tagFields(name: BrevoEvent, tags: string[]): Partial<BrevoWebhookPayload> {
+  if (tags.length === 0) return {}
+  if (!JSON_STRING_TAG.has(name)) return { tag: tags[0], tags }
+  const tag = jsonStringTag(tags)
+  return name === 'unique_proxy_open' ? { tags, tag } : { tag }
+}
+
 export const brevoFormatter: WebhookFormatter = {
   format: 'brevo',
   eventName: (canonical) => toDialect('brevo', canonical),
@@ -76,10 +94,7 @@ export const brevoFormatter: WebhookFormatter = {
       'message-id': brevoMessageId(message),
       subject: message.subject,
     }
-    if (tags.length > 0) {
-      payload.tag = tags[0]
-      payload.tags = tags
-    }
+    Object.assign(payload, tagFields(name, tags))
     if (message.templateId !== null) payload.template_id = message.templateId
     const custom = mailinCustom(message)
     if (custom !== undefined) payload['X-Mailin-custom'] = custom

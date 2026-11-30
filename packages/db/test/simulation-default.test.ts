@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { migrate } from '../src/migrate'
 import { DEFAULT_SIMULATION_SETTINGS, workspaces } from '../src/schema'
 import { createTestWorkspace, describeDb } from '../src/testing'
-import { migrationsUpTo } from './journal'
+import { insertLegacyWorkspace, migrationsUpTo } from './journal'
 
 it('stores the defaults of the SimulationSettings contract', () => {
   expect(DEFAULT_SIMULATION_SETTINGS).toEqual(SimulationSettings.parse({}))
@@ -20,9 +20,9 @@ describeDb(
       // Database as 0000 left it: its column default stored `rates` only.
       legacy = await migrationsUpTo('0000_init')
       await migrate(ctx.handle, { migrationsFolder: legacy.folder })
-      ids.untouched = (await createTestWorkspace(ctx.db)).id
+      ids.untouched = (await insertLegacyWorkspace(ctx.db)).id
       const partial = { rates: { hard_bounce: 10 }, openRate: 5 } as SimulationSettings
-      ids.custom = (await createTestWorkspace(ctx.db, { simulation: partial })).id
+      ids.custom = (await insertLegacyWorkspace(ctx.db, { simulation: partial })).id
       await migrate(ctx.handle)
     }, 60_000)
     afterAll(() => legacy?.dispose())

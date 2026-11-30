@@ -26,6 +26,16 @@ export async function workspaceCommand(argv: string[], env: Env, io: Io): Promis
   }
 }
 
+/** `--webhook-retry-scale`: above 0, at most 1 (D313); the server validates it too. */
+function retryScale(raw: string | undefined): number | undefined {
+  if (raw === undefined) return undefined
+  const value = Number(raw)
+  if (!Number.isFinite(value) || value <= 0 || value > 1) {
+    throw new UsageError('--webhook-retry-scale: expected a number above 0, at most 1')
+  }
+  return value
+}
+
 async function create(args: string[], env: Env, io: Io): Promise<void> {
   const { values } = parseArgs({
     args,
@@ -37,6 +47,7 @@ async function create(args: string[], env: Env, io: Io): Promise<void> {
       ttl: { type: 'string' },
       retention: { type: 'string' },
       timezone: { type: 'string' },
+      'webhook-retry-scale': { type: 'string' },
       connection: { type: 'string', multiple: true, default: [] },
     },
     strict: true,
@@ -55,6 +66,7 @@ async function create(args: string[], env: Env, io: Io): Promise<void> {
         ? undefined
         : parseDurationSeconds(values.retention, 'retention'),
     timezone: values.timezone,
+    webhookRetryScale: retryScale(values['webhook-retry-scale']),
     connections: values.connection.map(parseConnection),
   })
   if (values.json) return printJson(io, created)

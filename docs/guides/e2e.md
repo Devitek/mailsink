@@ -205,7 +205,8 @@ the same by hand.
 
 `mailsink.stream.subscribe(handler, { types?, connectionId? })` reads `GET /capture/stream`
 (Server-Sent Events): `message.created`, `message.event` (replayable with `Last-Event-ID`,
-which the SDK sends when it reconnects), `message.status`, `webhook.delivery` (section 13),
+which the SDK sends when it reconnects), `message.status`, `webhook.delivery` and
+`webhook.endpoint_disabled` (section 13),
 `log.api` and `log.smtp` (section 14), `override.changed`, `messages.purged` and
 `workspace.deleted` (last frame). `expectEmail` covers most assertions; the stream suits
 tests about live UI updates. `tests/e2e/recipe/realtime.spec.ts` reads it.
@@ -435,8 +436,15 @@ const endpoint = await mailsink.webhooks.create({
   5 min, 30 min, 2 h, 5 h, 10 h, 10 h), `brevo` like Brevo (10 min, 1 h, 2 h, 8 h; a `4xx`
   other than `429` or any `5xx` ends it), `unified` 8 attempts from 5 s, doubled, capped at
   1 h. A server started with `MAILSINK_WEBHOOK_RETRY_SCALE=0.001` runs these schedules a
-  thousand times faster (10 min become 600 ms), so a test can watch the retries. A `resend`
-  endpoint whose attempts all fail for 5 days (scaled too) is disabled, like Resend.
+  thousand times faster (10 min become 600 ms), so a test can watch the retries; a single
+  workspace gets the same with `webhookRetryScale: 0.001` at creation
+  (`admin.workspaces.create`, the Playwright fixture option `workspace: { webhookRetryScale }`,
+  `mailsink workspace create --webhook-retry-scale 0.001`) or with `admin.workspaces.update`.
+  A `resend` endpoint whose
+  attempts all fail for 5 days (scaled too) is disabled, like Resend: its view says why
+  (`disabledReason: 'failing'`, `failingSince`) and its remaining attempts stop, as for an
+  endpoint disabled by hand. A `brevo` endpoint that does not answer is paused 10 minutes
+  (scaled), like Brevo.
 - **Assert on the deliveries** with `mailsink.webhooks.deliveries.list({ endpointId })`
   (or `messageId`) in an `expect.poll` until the delivery is `succeeded`;
   `deliveries.get(id)` has the exact body and headers of every attempt, and

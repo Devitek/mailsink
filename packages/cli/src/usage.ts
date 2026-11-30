@@ -5,6 +5,7 @@ export const USAGE = `Usage: mailsink <command> [options]
 Piloting (HTTP API, for CI and shell scripts):
   mailsink workspace create [--ephemeral] [--ttl 1h] [--name <name>] [--slug <slug>]
                             [--retention 7d] [--timezone Europe/Paris]
+                            [--webhook-retry-scale 0.001]
                             [--connection <kind>[:<name>]]...
                                     Create a workspace, print its credentials as .env lines
   mailsink workspace list [--ephemeral]
