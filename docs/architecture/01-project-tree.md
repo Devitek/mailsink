@@ -83,6 +83,7 @@ mailsink/
 │   │   │   │   │                         # #149), statistics.ts (emails/{uuid},
 │   │   │   │   │                         # statistics/*, #169), manage.ts (blockedDomains,
 │   │   │   │   │                         # deleteHardbounces, log, #172),
+│   │   │   │   │                         # webhooks.ts (/v3/webhooks, #175, D328),
 │   │   │   │   │                         # #149), scheduled.ts (emailStatus, DELETE
 │   │   │   │   │                         # /v3/smtp/email/{identifier}, #163),
 │   │   │   │   │                         # route.ts (kind check, headers, 400s),
@@ -159,6 +160,7 @@ mailsink/
 │   │   │   │   ├── v3.smtp.blockedDomains[.$domain].ts # Brevo blocked domains (#172)
 │   │   │   │   ├── v3.smtp.deleteHardbounces.ts      # Brevo POST (hard bounces)
 │   │   │   │   ├── v3.smtp.log.$identifier.ts        # Brevo DELETE (logs)
+│   │   │   │   ├── v3.webhooks[.$webhookId].ts       # Brevo webhook management (#175, D328)
 │   │   │   │   ├── capture.messages.ts               # GET (wait=true), DELETE
 │   │   │   │   ├── capture.messages.$id.ts
 │   │   │   │   ├── capture.messages.$id.events.ts
@@ -419,6 +421,7 @@ mailsink/
 │   │       │                 brevo/{templates,template-actions}.ts (#170, D285, D288)
 │       │                 brevo/{template-remote,to-field,send-templates}.ts (htmlUrl,
 │       │                 attachmentUrl, toField, templates of a send, D316)
+│   │       │                 brevo/webhooks{,-view}.ts (/v3/webhooks on the endpoints, D328)
 │   │       ├── templates/    render.ts service.ts views.ts         # Brevo templates, #30
 │   │       │   └── language/ lexer, parser, expression, evaluate, execute, filters-*,
 │   │       │                 go-time(-parse), zones: Brevo Template Language (D286)
@@ -443,7 +446,9 @@ mailsink/
 │   │       │                 url-guard.ts pinned-fetch.ts (D150, D155, D314)
 │   │       │                 fanout.ts context.ts jobs.ts attempt.ts attempt-gate.ts
 │   │       │                 (disabled, Brevo pause: D310, D312) send.ts retry.ts
-│   │       │                 (schedules per format, D294) auto-disable.ts environment.ts
+│   │       │                 (schedules per format, D294) auto-disable.ts (Svix clock,
+│   │       │                 D326) environment.ts batch-window.ts batch-jobs.ts
+│   │       │                 batch-attempt.ts (Brevo batched webhooks, D327)
 │   │       │                 deliveries.ts (log, replay) sample.ts sample-send.ts secret.ts
 │   │       │                 publish.ts (webhook.delivery frames) views.ts
 │   │       │                 url-credentials.ts (basic auth in the URL, D278)

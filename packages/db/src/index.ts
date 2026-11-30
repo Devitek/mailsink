@@ -240,6 +240,21 @@ export {
   type WebhookEndpointUpdate,
 } from './repositories/webhooks'
 export {
+  type BatchWindow,
+  closeBatchWindow,
+  findBatchEndpoint,
+  insertBatchAttempts,
+  joinBatchWindow,
+  listBatchDeliveries,
+  moveToBatch,
+  updateBatchDeliveries,
+} from './repositories/webhooks-batches'
+export {
+  countBrevoAccountEndpoints,
+  findBrevoAccountEndpoint,
+  listBrevoAccountEndpoints,
+} from './repositories/webhooks-brevo'
+export {
   findWebhookMessage,
   findWebhookWorkspace,
   type WebhookMessageRow,
@@ -268,7 +283,8 @@ export {
 } from './repositories/webhooks-delivery-facts'
 export {
   disableWebhookEndpoint,
-  findEndpointFailingSince,
+  type EndpointFailureClock,
+  findEndpointFailureClock,
   pauseWebhookEndpoint,
 } from './repositories/webhooks-endpoint-health'
 export {

@@ -6,6 +6,7 @@ import { useId, useState } from 'react'
 import type { SettingsPage } from '../../server-fns/settings-types'
 import type { EndpointRow, FieldIssue } from '../../server-fns/webhooks-types'
 import { TextField } from '../workspaces/form-fields'
+import { BatchedField } from './batched-field'
 import { BrevoAuthFields } from './brevo-auth-fields'
 import { CustomHeadersField } from './custom-headers-field'
 import {
@@ -136,12 +137,18 @@ export function EndpointForm({ page, endpoint, onDone }: EndpointFormProps) {
             {issues.events && <span className="text-xs text-ms-danger">{issues.events}</span>}
           </div>
           {brevo ? (
-            <BrevoAuthFields
-              values={values}
-              onChange={(name, value) => form.setFieldValue(name, value as never)}
-              errors={issues}
-              stored={endpoint?.payloadFormat === 'brevo'}
-            />
+            <>
+              <BrevoAuthFields
+                values={values}
+                onChange={(name, value) => form.setFieldValue(name, value as never)}
+                errors={issues}
+                stored={endpoint?.payloadFormat === 'brevo'}
+              />
+              <BatchedField
+                checked={values.batched}
+                onChange={(on) => form.setFieldValue('batched', on)}
+              />
+            </>
           ) : (
             <p className="text-xs text-ms-text-faint">
               {endpoint?.payloadFormat === 'brevo' || !endpoint ? (

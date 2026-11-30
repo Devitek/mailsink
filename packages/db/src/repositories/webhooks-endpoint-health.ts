@@ -1,4 +1,5 @@
-import { and, eq, gt, gte, lt, max, min, type SQL, sql } from 'drizzle-orm'
+import { and, eq, exists, gt, gte, lt, lte, max, min, ne, type SQL, sql } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import type { Executor } from '../client'
 import { webhookAttempts, webhookDeliveries } from '../schema/webhook-deliveries'
 import { webhookEndpoints } from '../schema/webhooks'
@@ -19,16 +20,28 @@ async function attemptTime(
   return row?.at ? new Date(row.at) : null
 }
 
+/** Since when every attempt fails, and when Svix's 5-day clock started (D326). */
+export interface EndpointFailureClock {
+  /** First attempt after the last 2xx and the last re-enable; null when none failed. */
+  failingSince: Date | null
+  /** First failure that closes a qualifying pair (see below); null: the clock has not started. */
+  clockStart: Date | null
+}
+
 /**
- * Since when every attempt to the endpoint fails: its first attempt after the last 2xx
- * (Resend auto-disable, D294) and after `notBefore` (the last re-enable, D310). Null when
- * it never failed since.
+ * The failing period of an endpoint (Resend auto-disable, D294, D310) and the start of the
+ * 5-day clock, Svix's rule (https://docs.svix.com/retries, D326): « The clock only starts
+ * after multiple deliveries failed within a 24 hour span, with at least 12 hours difference
+ * between the first and the last failure ». The clock starts at the first failed attempt
+ * preceded, within the period, by a failed attempt of another delivery between `maxSpanMs`
+ * (24 h) and `minGapMs` (12 h) earlier. Both spans are scaled by the caller (D313).
  */
-export async function findEndpointFailingSince(
+export async function findEndpointFailureClock(
   db: Executor,
   endpointId: string,
-  notBefore: Date | null = null,
-): Promise<Date | null> {
+  notBefore: Date | null,
+  spans: { minGapMs: number; maxSpanMs: number },
+): Promise<EndpointFailureClock> {
   const success = and(
     gte(webhookAttempts.responseStatus, 200),
     lt(webhookAttempts.responseStatus, 300),
@@ -38,11 +51,27 @@ export async function findEndpointFailingSince(
     (a, b) => (b && (!a || b > a) ? b : a),
     null,
   )
-  return attemptTime(
-    db,
-    min,
-    and(ofEndpoint(endpointId), after ? gt(webhookAttempts.createdAt, after) : undefined),
-  )
+  const inPeriod = after ? gt(webhookAttempts.createdAt, after) : undefined
+  const failingSince = await attemptTime(db, min, and(ofEndpoint(endpointId), inPeriod))
+  if (!failingSince) return { failingSince: null, clockStart: null }
+  const earlier = alias(webhookAttempts, 'earlier')
+  const earlierDelivery = alias(webhookDeliveries, 'earlier_delivery')
+  const ms = (n: number) => sql`(${n} * interval '1 millisecond')`
+  const pair = db
+    .select({ one: sql`1` })
+    .from(earlier)
+    .innerJoin(earlierDelivery, eq(earlierDelivery.id, earlier.deliveryId))
+    .where(
+      and(
+        eq(earlierDelivery.endpointId, endpointId),
+        ne(earlier.deliveryId, webhookAttempts.deliveryId),
+        after ? gt(earlier.createdAt, after) : undefined,
+        lte(earlier.createdAt, sql`${webhookAttempts.createdAt} - ${ms(spans.minGapMs)}`),
+        gte(earlier.createdAt, sql`${webhookAttempts.createdAt} - ${ms(spans.maxSpanMs)}`),
+      ),
+    )
+  const clockStart = await attemptTime(db, min, and(ofEndpoint(endpointId), inPeriod, exists(pair)))
+  return { failingSince, clockStart }
 }
 
 /**

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import { index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
 import { createdAt, tstz } from './columns'
 import { payloadFormat, replayMode, webhookDeliveryStatus, webhookEvent } from './enums'
@@ -32,9 +33,12 @@ export const webhookDeliveries = pgTable(
     lastStatusCode: integer('last_status_code'),
     replayOf: text('replay_of'), // whd_… of the original
     replayMode: replayMode('replay_mode'), // null unless a replay
+    // whb_… of the Brevo batch that sends this delivery (D327); null: sent on its own.
+    batchId: text('batch_id'),
     createdAt: createdAt(),
   },
   (t) => [
+    index('deliveries_batch_idx').on(t.batchId).where(sql`${t.batchId} is not null`),
     index('deliveries_ws_time_idx').on(t.workspaceId, t.createdAt.desc()),
     index('deliveries_message_idx').on(t.messageId),
     index('deliveries_ws_format_idx').on(t.workspaceId, t.payloadFormat), // log facet

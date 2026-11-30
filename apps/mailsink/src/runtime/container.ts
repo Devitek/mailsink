@@ -7,6 +7,7 @@ import {
   createLogWriter,
   createRateLimiter,
   DEFAULT_JOB_SETTINGS,
+  deliverWebhookBatchHandler,
   deliverWebhookHandler,
   type EventBus,
   type LogWriter,
@@ -89,8 +90,12 @@ export async function createRuntime(
     const logs = createLogWriter({ db: db.db, bus, log })
     const rateLimiter = createRateLimiter()
     const webhookUrlGuard = config.webhookBlockPrivate ? privateAddressGuard() : undefined
-    // Brevo `mirror_link` points at the message in this UI (D292).
-    configureWebhookEnvironment({ publicUrl: config.publicUrl })
+    // Brevo `mirror_link` points at the message in this UI (D292); the global retry scale
+    // also shortens the Brevo batch window opened by fan-out (D327).
+    configureWebhookEnvironment({
+      publicUrl: config.publicUrl,
+      retryScale: config.webhookRetryScale ?? 1,
+    })
     // SMTP ingestion (#31): AUTH against smtp connections, the shared rate limiter and the
     // chaos source of the runtime (read at each draw, so tests can swap it), the ingestion
     // pipeline, and the session journal (#35).
@@ -113,15 +118,18 @@ export async function createRuntime(
     // Job queue (D5): handlers join here (deliver_webhook with #33); kinds without a
     // handler stay in the table untouched.
     const jobs = config.jobs ?? DEFAULT_JOB_SETTINGS
+    const webhookJobOptions = {
+      bus,
+      log,
+      urlGuard: webhookUrlGuard,
+      retryScale: config.webhookRetryScale ?? 1,
+    }
     const runJobs = createJobRunner({
       db: db.db,
       handlers: {
         simulate_delivery: simulateDeliveryHandler({ bus }),
-        deliver_webhook: deliverWebhookHandler({
-          bus,
-          urlGuard: webhookUrlGuard,
-          retryScale: config.webhookRetryScale ?? 1,
-        }),
+        deliver_webhook: deliverWebhookHandler(webhookJobOptions),
+        deliver_webhook_batch: deliverWebhookBatchHandler(webhookJobOptions),
       },
       batchSize: jobs.batchSize,
       lockSeconds: jobs.lockSeconds,

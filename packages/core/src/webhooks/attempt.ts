@@ -14,6 +14,7 @@ import {
 import type { Random } from '../simulation/rng'
 import { activePause, pauseAfter, postpone, stopDisabled } from './attempt-gate'
 import { disableFailingEndpoint } from './auto-disable'
+import { batchBody, isBatched } from './batch-window'
 import { endpointSecrets } from './context'
 import { formatters } from './formatters'
 import { type DeliverWebhookPayload, deliverWebhookJob } from './jobs'
@@ -82,6 +83,8 @@ export async function runAttempt(
     await postpone(db, delivery, payload, pause)
     return null
   }
+  // A batched Brevo endpoint receives arrays only (D327): a replay or a test send is one.
+  const body = isBatched(endpoint) ? batchBody([delivery.body]) : delivery.body
   let headers: Record<string, string>
   let signedAt: number | null = Math.floor(now / 1000)
   let signError: string | null = null
@@ -95,7 +98,7 @@ export async function runAttempt(
     try {
       headers = formatters[delivery.payloadFormat].sign({
         deliveryId: signingId(delivery),
-        body: delivery.body,
+        body,
         endpoint: endpointSecrets(endpoint),
         timestamp: signedAt,
         canonical: delivery.canonicalEvent,
@@ -110,7 +113,7 @@ export async function runAttempt(
   const failure = signError ?? refused
   const sent: SendResult = failure
     ? { status: null, body: null, durationMs: 0, error: failure }
-    : await sendWebhook(endpoint.url, headers, delivery.body, {
+    : await sendWebhook(endpoint.url, headers, body, {
         ...options,
         fetch: options.fetch ?? guarded?.fetch,
       })

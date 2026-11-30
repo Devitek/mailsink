@@ -21,6 +21,7 @@ import {
 import { DomainError } from '../errors'
 import {
   brevoSecret,
+  checkBatched,
   checkBrevoAuth,
   checkCustomHeaders,
   checkEndpointUrl,
@@ -65,6 +66,7 @@ export async function createWebhookEndpoint(
   const payloadFormat = input.payloadFormat ?? defaultPayloadFormat(scope)
   const events = normalizeEvents(payloadFormat, input.events)
   checkBrevoAuth(payloadFormat, input.brevoAuth)
+  checkBatched(payloadFormat, input.batched)
   const { url, brevoAuth } = urlAuth(payloadFormat, input.url, input.brevoAuth)
   checkCustomHeaders(input.customHeaders ?? [])
   await checkEndpointUrl(options.urlGuard, url)
@@ -83,6 +85,7 @@ export async function createWebhookEndpoint(
     customHeaders: input.customHeaders ?? [],
     description: input.description ?? null,
     enabled: input.enabled ?? true,
+    batched: input.batched ?? false,
     ...(input.enabled === false ? { disabledAt: new Date(), disabledReason: 'manual' } : {}),
   })
   return { ...toEndpointView(row), secret: payloadFormat === 'brevo' ? null : auth.secret }
@@ -121,6 +124,7 @@ export async function patchWebhookEndpoint(
   if (patch.connectionId !== undefined) await scopeOf(db, workspaceId, patch.connectionId)
   const format = patch.payloadFormat ?? row.payloadFormat
   checkBrevoAuth(format, patch.brevoAuth)
+  checkBatched(format, patch.batched)
   const fromUrl = patch.url === undefined ? undefined : urlAuth(format, patch.url, patch.brevoAuth)
   const brevoAuth = fromUrl ? fromUrl.brevoAuth : patch.brevoAuth
   if (patch.customHeaders) checkCustomHeaders(patch.customHeaders)
@@ -135,6 +139,8 @@ export async function patchWebhookEndpoint(
     events: patch.events ? normalizeEvents(format, patch.events) : undefined,
     description: patch.description,
     customHeaders: patch.customHeaders,
+    // Leaving brevo drops `batched` (D327): the other formats send one event per request.
+    batched: format === 'brevo' ? patch.batched : false,
     ...enabledChange(row, patch.enabled),
   }
   let secret: string | null = null

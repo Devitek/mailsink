@@ -1,5 +1,8 @@
+import { useLingui } from '@lingui/react/macro'
+import type { StreamEvent } from '@mailsink/contracts'
+import { useToast } from '@mailsink/ui'
 import { type QueryKey, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { messagePreviewsFn } from '../../server-fns/messages-fns'
 import { inboxKey } from '../inbox/queries'
 import { inboxPaths } from '../inbox/ui-paths'
@@ -21,6 +24,7 @@ export function useWorkspaceStream(slug: string): { state: StreamState; deleted:
   const qc = useQueryClient()
   const [state, setState] = useState<StreamState>('connecting')
   const [deleted, setDeleted] = useState(false)
+  const notify = useNotify()
 
   useEffect(() => {
     const pendingKeys = new Map<string, QueryKey>()
@@ -60,6 +64,7 @@ export function useWorkspaceStream(slug: string): { state: StreamState; deleted:
         }
       },
       onEvent: (event) => {
+        notify(event)
         const effects = applyStreamEvent(qc, slug, event)
         for (const key of effects.invalidate) pendingKeys.set(JSON.stringify(key), key)
         for (const id of effects.previews) pendingPreviews.add(id)
@@ -74,7 +79,26 @@ export function useWorkspaceStream(slug: string): { state: StreamState; deleted:
       stop()
       clearTimeout(timer)
     }
-  }, [qc, slug])
+  }, [qc, slug, notify])
 
   return { state, deleted }
+}
+
+/**
+ * Toasts of the stream (#203): an endpoint the server disabled (Resend auto-disable, D310)
+ * is announced wherever the user is, on top of the settings card. A stable callback over a
+ * ref, so the stream does not reconnect when the locale changes.
+ */
+function useNotify() {
+  const { t } = useLingui()
+  const toast = useToast()
+  const ref = useRef<(event: StreamEvent) => void>(() => {})
+  ref.current = (event) => {
+    if (event.type !== 'webhook.endpoint_disabled') return
+    const url = event.endpoint.url
+    toast(t`Webhook endpoint ${url} disabled: every attempt failed for 5 days`, {
+      priority: 'high',
+    })
+  }
+  return useCallback((event: StreamEvent) => ref.current(event), [])
 }

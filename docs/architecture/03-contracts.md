@@ -26,6 +26,7 @@ contracts and are tested against the official SDKs (`resend`, `@getbrevo/brevo`,
 | `GET /v3/smtp/emails[/{uuid}]` · `GET /v3/smtp/statistics/{events,reports,aggregatedReport}` | `api-key: msk_` (brevo) | brevo | Brevo copies and event log (#149, #169) |
 | `GET|POST /v3/smtp/blockedDomains` · `DELETE …/{domain}` · `POST /v3/smtp/deleteHardbounces` · `DELETE /v3/smtp/log/{identifier}` | `api-key: msk_` (brevo) | brevo | Brevo management (#172) |
 | `GET /v3/smtp/emailStatus/:identifier` · `DELETE /v3/smtp/email/:identifier` | `api-key: msk_` (brevo) | brevo | Scheduled sends by `batchId` or `messageId` (#163, D303) |
+| `GET|POST /v3/webhooks` · `GET|PUT|DELETE /v3/webhooks/{webhookId}` | `api-key: msk_` (brevo) | brevo | Brevo webhook management (#175, D328) |
 | `GET|POST /admin/workspaces/:id/templates` · `GET|PATCH|DELETE …/:templateId` | Admin key | admin | Brevo templates (numeric `templateId`) |
 | `GET /admin/logs/api` · `GET /admin/logs/api/:id` | Admin key | admin | API log rows without workspace (D151, D156) |
 | SMTP `:1025` | `AUTH PLAIN/LOGIN` (smtp) | smtp | Nodemailer / any client |
@@ -1006,6 +1007,52 @@ export const BrevoBlockedContactsResponse = z.object({ count: z.number().int(),
   insensitive) from the workspace list, `204`; an address not listed is
   `404 document_not_found`, an invalid one `400 invalid_parameter`.
 
+### Brevo webhook management (`brevo-webhooks.ts`, #175, D328)
+
+Checked against developers.brevo.com on 30/11/2026 (get-webhooks, get-webhook,
+create-webhook, update-webhook, delete-webhook, how-to-use-webhooks, secured-webhooks,
+batch-webhooks) and `@getbrevo/brevo` 6.2 (`webhooks` client, contract tests in
+`sdk-webhooks.contract.test.ts`). The webhooks of a Brevo account (a `brevo` connection,
+D275) are its brevo-format endpoints scoped to it, the same rows as `/capture/webhooks`
+and the settings page; `{webhookId}` is the endpoint `numericId`.
+
+```ts
+export const BrevoCreateWebhookRequest = z.object({
+  url: z.url({ protocol: /^https?$/ }).max(2000),   // user:pass@ -> basic auth (D278)
+  description: z.string().max(200).optional(),
+  events: z.array(BrevoWebhookEvent).min(1).max(50).optional(), // required (transactional)
+  type: BrevoWebhookType.default('transactional'),  // marketing, inbound: 400
+  channel: z.enum(['email', 'sms']).default('email'), // sms: 400
+  auth: z.object({ type: z.string(), token: z.string() }).partial().optional(), // bearer
+  headers: z.array(CustomHeader).max(10).optional(),
+  batched: z.boolean().optional(),
+  domain: z.string().optional(),                    // inbound only
+})
+// PUT: url, description, events, auth, headers, batched (all optional) -> 204.
+export const BrevoWebhook = z.object({ id, url, description, events, type,
+  createdAt, modifiedAt,                            // ISO 8601 UTC with milliseconds
+  auth: { type: 'bearer', token }.optional(), headers: [...].optional(),
+  batched: z.literal(true).optional() })            // omitted when unset
+```
+
+- `GET /v3/webhooks?type=&sort=`: `{ webhooks }`, newest first by default; a `type`
+  other than `transactional` answers `{ webhooks: [] }`.
+- `POST`: 201 `{ id }`; the 41st webhook of the connection is 400 `invalid_parameter`
+  « The number of webhooks is limited to 40 ».
+- `GET`, `PUT` (204), `DELETE` (204) by id; another connection's or an unknown id is 404
+  `document_not_found` « Webhook not found ».
+- Events: the transactional subscription names (`sent` or `request`, `delivered`,
+  `hardBounce`, `softBounce`, `blocked`, `spam`, `invalid`, `deferred`, `click`,
+  `opened`, `uniqueOpened`, `unsubscribed`) plus the Mailsink extensions `error`,
+  `proxyOpen`, `uniqueProxyOpen`; marketing and inbound names are 400. Answers list them
+  by subscription name (`request` for `sent`).
+- `auth`: `{ type: 'bearer', token }` is the bearer token; an empty object removes it;
+  any other type is 400 `invalid_webhook_auth`. Basic credentials stay in the `url`, and
+  reads answer the URL with them, as Brevo stores it. A `PUT` with a new `url` and no
+  `auth` drops basic credentials of the previous URL.
+- Every other validation failure is 400 (Brevo codes, D127); `POST /v3/webhooks/export`
+  (enterprise feature) is not emulated.
+
 ### Brevo content, statistics and management routes (`brevo-stats.ts`, `brevo-manage.ts`, #169, #172, D306 to D309)
 
 Checked against developers.brevo.com and `@getbrevo/brevo` 6.2 on 29/11/2026
@@ -1702,6 +1749,7 @@ export const WebhookEndpointView = z.object({
   disabledAt: IsoDateTime.nullable(),
   disabledReason: z.enum(['manual', 'failing']).nullable(),
   failingSince: IsoDateTime.nullable(),
+  batched: z.boolean(),                   // Brevo `batched` (D327)
   createdAt: IsoDateTime, updatedAt: IsoDateTime,
 })
 // POST answers 201 WebhookEndpointWithSecret (= view + `secret`, the clear whsec_ shown
@@ -1725,6 +1773,7 @@ export const WebhookDeliveryView = z.object({ id: WebhookDeliveryId,
   replayOf: WebhookDeliveryId.nullable(), replayMode: ReplayMode.nullable(),
   endpointUrl: z.string().nullable(),   // current URL of the endpoint (D205)
   durationMs: z.number().int().nullable(), // last attempt; null before the first one
+  batchId: z.string().nullable(),       // whb_… of the Brevo batch that sends it (D327)
   createdAt: IsoDateTime })
 export const WebhookDeliveryDetail = WebhookDeliveryView.extend({ body: z.string(),
   contentType: z.string(), attempts: z.array(WebhookAttemptView) }) // attempt: id,
@@ -1775,10 +1824,12 @@ Behaviour (#32, #33, #34, D135 to D144, D150 to D155):
   `MAILSINK_WEBHOOK_RETRY_SCALE` (above 0, at most 1, default 1) multiplies every delay:
   `0.001` runs the schedules a thousand times faster for test runs; the workspace
   `webhookRetryScale` (Admin API, D313) wins over it when set. A `resend` endpoint whose
-  attempts since its last success and its last re-enable all failed for 5 days (scaled
-  the same way) is disabled (`enabled: false`, `disabledReason: failing`, `failingSince`)
-  after its next definitive failure, as Resend does, and a `webhook.endpoint_disabled`
-  frame is published (D310). A `brevo` attempt that got no HTTP answer (network error,
+  attempts since its last success and its last re-enable all failed is disabled
+  (`enabled: false`, `disabledReason: failing`, `failingSince`) after its next definitive
+  failure once Svix's clock ran for 5 days (scaled the same way), as Resend does; the
+  clock starts at the first failed attempt preceded by a failed attempt of another
+  delivery 12 to 24 hours earlier (scaled, D326). A `webhook.endpoint_disabled` frame is
+  published (D310), the UI shows a toast and the server logs a warning line (#203). A `brevo` attempt that got no HTTP answer (network error,
   timeout) pauses the endpoint for 10 minutes (scaled): until then its attempt jobs record
   nothing and move to the end of the pause (D312).
 - Disabled endpoints (D310): an attempt job whose endpoint is disabled (by hand or
@@ -1794,6 +1845,18 @@ Behaviour (#32, #33, #34, D135 to D144, D150 to D155):
   (`error: blocked: <host> resolves to …`, D155); this covers the test send and replays.
   The request then connects only to the addresses checked (DNS rebinding, D314), host
   name, `Host` and TLS SNI unchanged; a host that did not resolve fails (`ENOTFOUND`).
+- Brevo `batched` (D327, `WebhookEndpointInput.batched`, brevo format only, else 422
+  `batched_requires_brevo`; leaving brevo clears it): an event to a batched endpoint
+  joins the endpoint's open window (`open_batch_id`, `open_batch_until`) or opens one of 5
+  minutes (scaled like the retries), the delivery storing its `batchId` and the window
+  end as `nextAttemptAt`. One `deliver_webhook_batch` job per window (payload
+  `{ batchId, endpointId, attemptNo }`) runs at its end: the first attempt closes the
+  window, splits it into batches of 500 events (each next 500 gets its own batch and job),
+  then each attempt POSTs the JSON array of the stored bodies in event order once and
+  records one attempt per delivery, with the Brevo schedule, stop rule and pause (D294,
+  D312) and the disabled-endpoint rule (D310). A single delivery to a batched endpoint
+  (replay, test send, a delivery made before batching was turned on) is sent as an array
+  of one.
 - Retention (D154): a finished delivery (`succeeded`, `failed`) and its attempts are
   purged by the retention pass once older than the retention of the endpoint scope (the
   connection's when it sets one, else the workspace's); deliveries in flight wait.

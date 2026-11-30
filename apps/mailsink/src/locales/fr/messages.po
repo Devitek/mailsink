@@ -337,6 +337,14 @@ msgstr "Authentification envoyée par Brevo"
 msgid "Base URL"
 msgstr "URL de base"
 
+#: apps/mailsink/src/features/webhooks/batched-field.tsx
+msgid "Batched"
+msgstr "Groupés"
+
+#: apps/mailsink/src/features/webhooks/endpoint-card.tsx
+msgid "Batched (5 min)"
+msgstr "Groupés (5 min)"
+
 #: apps/mailsink/src/features/override/rate-limit-section.tsx
 msgid "beyond: <0>429</0> / <1>421</1>"
 msgstr "au-delà : <0>429</0> / <1>421</1>"
@@ -877,6 +885,10 @@ msgstr "Événement {name}"
 #: apps/mailsink/src/features/webhooks/endpoint-form-view.tsx
 msgid "Events"
 msgstr "Événements"
+
+#: apps/mailsink/src/features/webhooks/batched-field.tsx
+msgid "Events are grouped over 5 minutes and sent as one JSON array of up to 500 events, as Brevo does. The accelerated retry scale shortens the window."
+msgstr "Les événements sont regroupés sur 5 minutes et envoyés en un seul tableau JSON de 500 événements au plus, comme le fait Brevo. Le facteur d'accélération des réessais raccourcit la fenêtre."
 
 #: apps/mailsink/src/features/message-viewer/use-simulate.ts
 msgid "Events recorded: {events}. Webhook deliveries queued: {deliveries}."
@@ -2325,6 +2337,10 @@ msgstr "Livraisons de webhooks"
 #: apps/mailsink/src/features/message-viewer/history-tab.tsx
 msgid "Webhook deliveries · {0}"
 msgstr "Livraisons webhook · {0}"
+
+#: apps/mailsink/src/features/realtime/use-workspace-stream.ts
+msgid "Webhook endpoint {url} disabled: every attempt failed for 5 days"
+msgstr "Endpoint webhook {url} désactivé : toutes les tentatives ont échoué pendant 5 jours"
 
 #: apps/mailsink/src/features/webhooks/webhooks-section.tsx
 msgid "Webhook endpoints"

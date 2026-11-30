@@ -462,6 +462,10 @@ export const webhookEndpoints = pgTable('webhook_endpoints', {
   failingSince: timestamp('failing_since', { withTimezone: true }),
   reenabledAt: timestamp('reenabled_at', { withTimezone: true }),
   pausedUntil: timestamp('paused_until', { withTimezone: true }),
+  // D327: Brevo `batched`, and the open window (its batch id, its end).
+  batched: boolean('batched').notNull().default(false),
+  openBatchId: text('open_batch_id'),
+  openBatchUntil: timestamp('open_batch_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -494,8 +498,10 @@ export const webhookDeliveries = pgTable('webhook_deliveries', {
   lastStatusCode: integer('last_status_code'),
   replayOf: text('replay_of'),                                   // whd_… of the original
   replayMode: replayMode('replay_mode'),                         // null unless a replay
+  batchId: text('batch_id'),                                     // whb_… Brevo batch (D327)
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
+  index('deliveries_batch_idx').on(t.batchId).where(sql`${t.batchId} is not null`),
   index('deliveries_ws_time_idx').on(t.workspaceId, t.createdAt.desc()),
   index('deliveries_message_idx').on(t.messageId),
   index('deliveries_ws_format_idx').on(t.workspaceId, t.payloadFormat),  // log facet
@@ -549,6 +555,10 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   reason. The auto-disable clock reads the attempts after the last success and after
   `reenabled_at`; `disabled_reason`, `failing_since` and `paused_until` are cleared on
   re-enable.
+- Migration 0012 (#175, D327): `webhook_endpoints.batched` (default false),
+  `open_batch_id`, `open_batch_until`, and `webhook_deliveries.batch_id` with the partial
+  index `deliveries_batch_idx` (only batched deliveries carry it). No data written. The
+  job kind `deliver_webhook_batch` needs no migration (`jobs.kind` is text).
 - Migration 0010 (#195, D325): the partial index `messages_brevo_batch_idx` on
   `(workspace_id, connection_id, metadata->'brevo'->>'batchId') where scheduled_at is not
   null`. On 200k messages of one connection (1 % scheduled), `GET /v3/smtp/emailStatus/

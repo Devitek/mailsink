@@ -68,8 +68,11 @@ describe('endpoint form', () => {
       brevoAuth: { type: 'basic', username: 'u', password: 'p' },
       customHeaders: [{ key: 'X-Env', value: 'qa' }],
       enabled: true,
+      batched: false,
     })
-    expect(toEndpointInput({ ...values, payloadFormat: 'unified' }).brevoAuth).toBeUndefined()
+    const unified = toEndpointInput({ ...values, payloadFormat: 'unified', batched: true })
+    expect(unified.brevoAuth).toBeUndefined()
+    expect(unified.batched).toBeUndefined() // Brevo only (D327)
   })
 
   it('keeps stored Brevo credentials when the fields are left blank on edit', () => {
@@ -86,12 +89,13 @@ describe('endpoint form', () => {
       customHeaders: [],
       secretPreview: null,
       enabled: true,
+      batched: true,
     } as unknown as EndpointRow
     const values = endpointValues(row)
     expect(values).toMatchObject({ formatEdited: true, brevoAuthType: 'bearer', brevoToken: '' })
     const patch = WebhookEndpointPatch.parse(toEndpointPatch(values, row))
     expect(patch.brevoAuth).toBeUndefined()
-    expect(patch).toMatchObject({ url: 'https://hooks.test/b', description: null })
+    expect(patch).toMatchObject({ url: 'https://hooks.test/b', description: null, batched: true })
     const schema = endpointSchema(messages, row.brevoAuth)
     expect(schema.safeParse(values).success).toBe(true)
     const switched = { ...values, brevoAuthType: 'basic' as const }

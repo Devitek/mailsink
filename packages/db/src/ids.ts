@@ -18,6 +18,7 @@ export type IdPrefix =
   | 'whe'
   | 'whd'
   | 'wha'
+  | 'whb'
   | 'req'
   | 'smtp'
   | (string & {})

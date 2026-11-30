@@ -85,6 +85,11 @@ export function EndpointCard({ page, endpoint, freshSecret, onSecret }: Endpoint
           <Trans>Format</Trans>
         </span>
         <span className="font-medium">{format.label}</span>
+        {endpoint.batched && (
+          <span className="pl-2 text-ms-text-muted">
+            <Trans>Batched (5 min)</Trans>
+          </span>
+        )}
         <span className="flex-1" />
         <span
           className={cn(

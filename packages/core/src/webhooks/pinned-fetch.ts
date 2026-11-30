@@ -38,11 +38,16 @@ export function pinnedLookup(host: string, addresses: readonly PinnedAddress[]):
 /**
  * `fetch` whose connections resolve `host` to the pinned addresses only. The URL keeps
  * its host name, so the `Host` header and the TLS SNI and certificate check are unchanged.
- * One agent per request, closed once the response arrived (its body still streams).
+ * One agent per request, closed once the response arrived (its body still streams). `tls.ca`
+ * adds a trusted certificate (tests: a self-signed one).
  */
-export function pinnedFetch(host: string, addresses: readonly PinnedAddress[]): FetchLike {
+export function pinnedFetch(
+  host: string,
+  addresses: readonly PinnedAddress[],
+  tls: { ca?: string } = {},
+): FetchLike {
   return async (url, init) => {
-    const dispatcher = new Agent({ connect: { lookup: pinnedLookup(host, addresses) } })
+    const dispatcher = new Agent({ connect: { lookup: pinnedLookup(host, addresses), ...tls } })
     try {
       const response = await undiciFetch(url, {
         ...(init as Parameters<typeof undiciFetch>[1]),

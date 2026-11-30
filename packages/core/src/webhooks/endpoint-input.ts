@@ -52,6 +52,15 @@ export function checkBrevoAuth(format: PayloadFormat, auth: BrevoAuth | undefine
   }
 }
 
+/** `batched` is a Brevo option (D327): another format answers 422. */
+export function checkBatched(format: PayloadFormat, batched: boolean | undefined): void {
+  if (batched && format !== 'brevo') {
+    throw bodyError('batched_requires_brevo', 'batched only applies to the brevo format', [
+      'batched',
+    ])
+  }
+}
+
 /**
  * Basic auth written in the URL (Brevo accepts `https://user:pass@host/…`, D278): the URL is
  * stored without it and the credentials become `brevoAuth` basic. Only the brevo format

@@ -41,6 +41,7 @@ export const WebhookEndpointInput = z.object({
   brevoAuth: BrevoAuth.optional(), // brevo format only
   customHeaders: z.array(CustomHeader).max(10).optional(),
   enabled: z.boolean().optional(),
+  batched: z.boolean().optional(), // brevo format only: events sent in batches (D327)
 })
 
 /** PATCH: every field optional; `rotateSecret: true` issues a new `whsec_` secret. */
@@ -53,6 +54,7 @@ export const WebhookEndpointPatch = z.object({
   brevoAuth: BrevoAuth.optional(),
   customHeaders: z.array(CustomHeader).max(10).optional(),
   enabled: z.boolean().optional(),
+  batched: z.boolean().optional(),
   rotateSecret: z.literal(true).optional(),
 })
 
@@ -79,6 +81,8 @@ export const WebhookEndpointView = z.object({
   customHeaders: z.array(CustomHeader),
   secretPreview: z.string().nullable(),
   enabled: z.boolean(),
+  // Brevo `batched` (D327): events wait up to 5 minutes and go out as JSON arrays.
+  batched: z.boolean(),
   // Why and since when a disabled endpoint stopped (D310): `manual`, or `failing` (Resend
   // auto-disable, with the start of the failing period); null while enabled or unknown.
   disabledAt: IsoDateTime.nullable(),

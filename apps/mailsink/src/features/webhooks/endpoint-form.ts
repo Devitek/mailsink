@@ -32,6 +32,8 @@ export type EndpointValues = {
   brevoPassword: string
   customHeaders: HeaderValue[]
   enabled: boolean
+  /** Brevo `batched` (D327), sent for the brevo format only. */
+  batched: boolean
 }
 
 export const endpointDefaults = (): EndpointValues => ({
@@ -47,6 +49,7 @@ export const endpointDefaults = (): EndpointValues => ({
   brevoPassword: '',
   customHeaders: [],
   enabled: true,
+  batched: false,
 })
 
 /** Values of an existing endpoint; credentials are write-only, so their fields start blank. */
@@ -63,6 +66,7 @@ export function endpointValues(row: EndpointRow): EndpointValues {
     brevoUsername: row.brevoAuth.username ?? '',
     customHeaders: row.customHeaders.map((h) => ({ ...h })),
     enabled: row.enabled,
+    batched: row.batched,
   }
 }
 
@@ -151,7 +155,9 @@ export function toEndpointInput(values: EndpointValues): z.input<typeof WebhookE
     payloadFormat: values.payloadFormat,
     events: values.events,
     ...(description ? { description } : {}),
-    ...(values.payloadFormat === 'brevo' ? { brevoAuth: brevoAuthOf(values) } : {}),
+    ...(values.payloadFormat === 'brevo'
+      ? { brevoAuth: brevoAuthOf(values), batched: values.batched }
+      : {}),
     customHeaders: headersOf(values),
     enabled: values.enabled,
   }
@@ -172,5 +178,6 @@ export function toEndpointPatch(values: EndpointValues, row: EndpointRow): Webho
     description: values.description.trim() || null,
     customHeaders: headersOf(values),
     ...(values.payloadFormat === 'brevo' && authChanged ? { brevoAuth: brevoAuthOf(values) } : {}),
+    ...(values.payloadFormat === 'brevo' ? { batched: values.batched } : {}),
   }
 }

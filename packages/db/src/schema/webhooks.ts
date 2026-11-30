@@ -43,6 +43,11 @@ export const webhookEndpoints = pgTable(
     reenabledAt: tstz('reenabled_at'),
     // Brevo pauses an unresponsive server for 10 minutes (D312): no attempt before it.
     pausedUntil: tstz('paused_until'),
+    // Brevo `batched` (D327): events wait in a window and go out as arrays. The open window
+    // is the batch id its deliveries carry and the instant it is sent.
+    batched: boolean('batched').notNull().default(false),
+    openBatchId: text('open_batch_id'),
+    openBatchUntil: tstz('open_batch_until'),
     createdAt: createdAt(),
     updatedAt: createdAt('updated_at'),
   },

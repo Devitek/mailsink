@@ -90,6 +90,15 @@ export {
   toBrevoTemplate,
   updateBrevoTemplate,
 } from './dialects/brevo/templates'
+export {
+  BREVO_MAX_WEBHOOKS,
+  type BrevoAccount,
+  createBrevoWebhook,
+  deleteBrevoWebhook,
+  getBrevoWebhook,
+  listBrevoWebhooks,
+  updateBrevoWebhook,
+} from './dialects/brevo/webhooks'
 export { fromNativeRequest } from './dialects/native'
 export {
   fromResendRequest,
@@ -144,7 +153,9 @@ export { type BackoffOptions, backoffSeconds } from './jobs/backoff'
 export {
   type DeliverWebhookOptions,
   deliverWebhookHandler,
+  endpointDisabledLine,
 } from './jobs/handlers/deliver-webhook'
+export { deliverWebhookBatchHandler } from './jobs/handlers/deliver-webhook-batch'
 export { type SimulateDeliveryPayload, simulateDeliveryHandler } from './jobs/handlers/simulate'
 export type { PublishSimulationOptions } from './jobs/handlers/simulate-publish'
 export {

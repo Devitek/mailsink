@@ -24,6 +24,8 @@ export const WebhookDeliveryView = z.object({
   lastStatusCode: z.number().int().nullable(),
   replayOf: WebhookDeliveryId.nullable(),
   replayMode: ReplayMode.nullable(),
+  /** Brevo batch (whb_…) that sends this event with others in one request (D327). */
+  batchId: z.string().nullable(),
   /** Current URL of the endpoint; null when the endpoint is unknown to the producer. */
   endpointUrl: z.string().nullable(),
   /** Duration of the last attempt; null before the first attempt. */

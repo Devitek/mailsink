@@ -421,6 +421,14 @@ drawn: force them with `messages.triggerEvent(id, { type: 'proxy_opened' })` or
 `device_used`, `sending_ip`, `contact_id` (0) and `mirror_link` (the message in the Mailsink
 UI).
 
+An application that registers its Brevo webhooks itself (at deploy time, with
+`webhooks.createWebhook` of `@getbrevo/brevo`) can do so against Mailsink: `/v3/webhooks`
+creates, lists, reads, updates and deletes the brevo endpoints of the calling connection
+(transactional email webhooks only, 40 at most), the same endpoints the UI and
+`mailsink.webhooks` show. With `batched: true` the events of 5 minutes go out as one JSON
+array of up to 500 events; the workspace `webhookRetryScale` shortens that window too
+(`0.001`: 300 ms).
+
 ## 13. Webhooks
 
 To test the webhook handler of the application, register an endpoint of the workspace
@@ -454,7 +462,8 @@ const endpoint = await mailsink.webhooks.create({
   (`admin.workspaces.create`, the Playwright fixture option `workspace: { webhookRetryScale }`,
   `mailsink workspace create --webhook-retry-scale 0.001`) or with `admin.workspaces.update`.
   A `resend` endpoint whose
-  attempts all fail for 5 days (scaled too) is disabled, like Resend: its view says why
+  attempts all fail for 5 days (scaled too) is disabled, like Resend (the clock starts once
+  failures of several deliveries are 12 to 24 hours apart, Svix's rule): its view says why
   (`disabledReason: 'failing'`, `failingSince`) and its remaining attempts stop, as for an
   endpoint disabled by hand. A `brevo` endpoint that does not answer is paused 10 minutes
   (scaled), like Brevo.

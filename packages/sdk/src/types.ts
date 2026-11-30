@@ -1366,6 +1366,8 @@ export type MessageDetail = {
     lastStatusCode: number | null
     replayOf: string | null
     replayMode: 'exact' | 'resign' | null
+    /** Brevo batch (whb_…) that sends this event with others in one request (D327). */
+    batchId: string | null
     /** Current URL of the endpoint; null when the endpoint is unknown to the producer. */
     endpointUrl: string | null
     /** Duration of the last attempt; null before the first attempt. */
@@ -1818,6 +1820,7 @@ export type WebhookEndpointInput = {
       }[]
     | undefined
   enabled?: boolean | undefined
+  batched?: boolean | undefined
 }
 export type WebhookEndpointPatch = {
   connectionId?: string | null | undefined
@@ -1846,6 +1849,7 @@ export type WebhookEndpointPatch = {
       }[]
     | undefined
   enabled?: boolean | undefined
+  batched?: boolean | undefined
   rotateSecret?: true | undefined
 }
 export type WebhookEndpoint = {
@@ -1902,6 +1906,7 @@ export type WebhookEndpoint = {
   }[]
   secretPreview: string | null
   enabled: boolean
+  batched: boolean
   disabledAt: string | null
   disabledReason: 'failing' | 'manual' | null
   failingSince: string | null
@@ -1962,6 +1967,7 @@ export type WebhookEndpointWithSecret = {
   }[]
   secretPreview: string | null
   enabled: boolean
+  batched: boolean
   disabledAt: string | null
   disabledReason: 'failing' | 'manual' | null
   failingSince: string | null
@@ -2027,6 +2033,7 @@ export type WebhookEndpointPage = {
     }[]
     secretPreview: string | null
     enabled: boolean
+    batched: boolean
     disabledAt: string | null
     disabledReason: 'failing' | 'manual' | null
     failingSince: string | null
@@ -2090,6 +2097,8 @@ export type WebhookDeliveryPage = {
     lastStatusCode: number | null
     replayOf: string | null
     replayMode: 'exact' | 'resign' | null
+    /** Brevo batch (whb_…) that sends this event with others in one request (D327). */
+    batchId: string | null
     /** Current URL of the endpoint; null when the endpoint is unknown to the producer. */
     endpointUrl: string | null
     /** Duration of the last attempt; null before the first attempt. */
@@ -2130,6 +2139,8 @@ export type WebhookDelivery = {
   lastStatusCode: number | null
   replayOf: string | null
   replayMode: 'exact' | 'resign' | null
+  /** Brevo batch (whb_…) that sends this event with others in one request (D327). */
+  batchId: string | null
   /** Current URL of the endpoint; null when the endpoint is unknown to the producer. */
   endpointUrl: string | null
   /** Duration of the last attempt; null before the first attempt. */
@@ -2167,6 +2178,8 @@ export type WebhookDeliveryDetail = {
   lastStatusCode: number | null
   replayOf: string | null
   replayMode: 'exact' | 'resign' | null
+  /** Brevo batch (whb_…) that sends this event with others in one request (D327). */
+  batchId: string | null
   /** Current URL of the endpoint; null when the endpoint is unknown to the producer. */
   endpointUrl: string | null
   /** Duration of the last attempt; null before the first attempt. */
@@ -2420,6 +2433,8 @@ export type StreamEvent =
         lastStatusCode: number | null
         replayOf: string | null
         replayMode: 'exact' | 'resign' | null
+        /** Brevo batch (whb_…) that sends this event with others in one request (D327). */
+        batchId: string | null
         /** Current URL of the endpoint; null when the endpoint is unknown to the producer. */
         endpointUrl: string | null
         /** Duration of the last attempt; null before the first attempt. */
@@ -2483,6 +2498,7 @@ export type StreamEvent =
         }[]
         secretPreview: string | null
         enabled: boolean
+        batched: boolean
         disabledAt: string | null
         disabledReason: 'failing' | 'manual' | null
         failingSince: string | null
