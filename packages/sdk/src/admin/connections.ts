@@ -21,7 +21,7 @@ export function connectionsApi(t: Transport) {
         body: input,
         schema: C.CreatedConnection,
       }),
-    /** Renames, disables (`enabled: false`) or enables a connection. */
+    /** Renames, disables (`enabled: false`), enables, or sets the `rateLimitProfile` (brevo). */
     update: (ref: string, connectionId: string, patch: UpdateConnectionInput) =>
       t.json<Connection>({
         method: 'PATCH',

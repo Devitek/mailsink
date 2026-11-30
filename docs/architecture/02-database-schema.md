@@ -160,7 +160,7 @@ win). Connection settings and overrides stay partial by design (`SimulationSetti
 ## `schema/connections.ts` and `schema/keys.ts`
 
 ```ts
-import type { RateLimitSettings, SimulationSettingsPatch } from '@mailsink/contracts'
+import type { RateLimitProfile, RateLimitSettings, SimulationSettingsPatch } from '@mailsink/contracts'
 
 export const connections = pgTable('connections', {
   id: text('id').primaryKey(),                                   // con_…
@@ -173,6 +173,8 @@ export const connections = pgTable('connections', {
   // Per-connection overrides of workspace defaults; null = inherit.
   retentionSeconds: integer('retention_seconds'),
   rateLimit: jsonb('rate_limit').$type<RateLimitSettings>(),
+  // Provider limits per route, brevo only for now (migration 0013, D331); null = none.
+  rateLimitProfile: jsonb('rate_limit_profile').$type<RateLimitProfile>(),
   simulation: jsonb('simulation').$type<SimulationSettingsPatch>(), // absent keys inherit
   disabledAt: timestamp('disabled_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -559,6 +561,9 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
 - Migration 0011 (#190): adds the nullable `templates.attachment_url` (Brevo
   `attachmentUrl`, D316), no data written. The `sendTest` daily cap (D318) needs no column:
   it counts the connection's messages marked `metadata.brevo.test` since local midnight.
+- Migration 0013 (#173): adds the nullable `connections.rate_limit_profile` (jsonb
+  `RateLimitProfile`, D331), no data written: every existing connection keeps no profile,
+  so nothing changes until one is set.
 - `webhook_attempts.created_at` is written with the attempt clock, so the Resend
   auto-disable (D294) reads the failing period from the attempts of the endpoint.
 - A delivery row is inserted with its serialized `body` in the same transaction as its

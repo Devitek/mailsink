@@ -245,6 +245,10 @@ msgstr "Adresse"
 msgid "Admin key"
 msgstr "Clé d'administration"
 
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Advanced (Professional, Enterprise)"
+msgstr "Avancé (Professional, Enterprise)"
+
 #: apps/mailsink/src/features/inbox/filter-bar.tsx
 msgid "All"
 msgstr "Tous"
@@ -361,6 +365,18 @@ msgstr "Domaines bloqués"
 msgid "Brevo calls sending templateId {id} are refused afterwards."
 msgstr "Les appels Brevo qui envoient templateId {id} seront ensuite refusés."
 
+#: apps/mailsink/src/features/connections/connection-list.tsx
+msgid "Brevo limits"
+msgstr "Limites Brevo"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Brevo rate limit tier"
+msgstr "Palier des limites de requêtes Brevo"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Brevo rate limits"
+msgstr "Limites de requêtes Brevo"
+
 #: apps/mailsink/src/features/settings/section-nav.tsx
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "Brevo templates"
@@ -369,6 +385,10 @@ msgstr "Templates Brevo"
 #: apps/mailsink/src/features/webhooks/timezone-card.tsx
 msgid "Brevo time zone"
 msgstr "Fuseau horaire Brevo"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Brevo's documented limits per route: 429 past them, x-sib-ratelimit-* headers on every answer. A time scale of ×3600 turns a per hour limit into a per second one."
+msgstr "Limites documentées par Brevo, route par route : 429 au-delà, en-têtes x-sib-ratelimit-* sur chaque réponse. Une échelle de temps ×3600 change une limite par heure en limite par seconde."
 
 #: apps/mailsink/src/features/settings/simulation-section.tsx
 msgid "Burst"
@@ -902,6 +922,10 @@ msgstr "Expire"
 msgid "Expiry"
 msgstr "Expiration"
 
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Extended (Enterprise)"
+msgstr "Étendu (Enterprise)"
+
 #: apps/mailsink/src/features/override/chaos-latency-sections.tsx
 msgid "Fails this share of requests before ingestion, with one of the chosen codes."
 msgstr "Fait échouer cette part des requêtes avant l'ingestion, avec l'un des codes choisis."
@@ -952,6 +976,10 @@ msgstr "Format : {shortName} · {signature}"
 #: apps/mailsink/src/features/message-viewer/viewer-header.tsx
 msgid "From"
 msgstr "De"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "General (every plan)"
+msgstr "Général (toutes les offres)"
 
 #: apps/mailsink/src/features/connections/connection-name.tsx
 #: apps/mailsink/src/features/templates/template-form-view.tsx
@@ -1400,6 +1428,14 @@ msgstr "Rien de journalisé pour le moment."
 msgid "now"
 msgstr "à l'instant"
 
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Off (unlimited)"
+msgstr "Désactivé (illimité)"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Off: no limit unless one is set on the connection or the workspace."
+msgstr "Désactivé : aucune limite, sauf celle de la connexion ou du workspace."
+
 #: apps/mailsink/src/features/settings/retention-section.tsx
 msgid "Older messages and logs are purged automatically."
 msgstr "Les messages et logs plus anciens sont purgés automatiquement."
@@ -1581,6 +1617,10 @@ msgstr "Lit tous les messages du workspace via l'API Capture et MCP, quelle que 
 #: apps/mailsink/src/features/connections/credentials-reveal.tsx
 msgid "Ready-to-copy .env snippet"
 msgstr "Snippet .env prêt à copier"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "real time"
+msgstr "temps réel"
 
 #: apps/mailsink/src/features/realtime/live-indicator.tsx
 msgid "Real-time stream (Server-Sent Events) connected"
@@ -2229,6 +2269,10 @@ msgstr "Cet utilisateur SMTP est déjà utilisé."
 #: apps/mailsink/src/routes/w.$workspaceSlug.tsx
 msgid "This workspace was deleted (expired or removed through the Admin API)."
 msgstr "Ce workspace a été supprimé (expiré ou retiré via l'Admin API)."
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Time scale"
+msgstr "Échelle de temps"
 
 #: apps/mailsink/src/features/logs/api-columns.tsx
 #: apps/mailsink/src/features/logs/smtp-columns.tsx

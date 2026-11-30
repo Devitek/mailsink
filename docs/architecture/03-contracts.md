@@ -17,7 +17,7 @@ contracts and are tested against the official SDKs (`resend`, `@getbrevo/brevo`,
 | `DELETE /admin/workspaces/:id` | Admin key | admin | Immediate hard delete |
 | `POST /admin/workspaces/:id/key/rotate` | Admin key | admin | New `mskw_` workspace key, previous one revoked (D207) |
 | `POST /admin/workspaces/:id/connections` | Admin key | admin | Add a connection, secrets once (D186) |
-| `PATCH|DELETE /admin/workspaces/:id/connections/:connectionId` | Admin key | admin | Rename, disable / enable; hard delete (D186) |
+| `PATCH|DELETE /admin/workspaces/:id/connections/:connectionId` | Admin key | admin | Rename, disable / enable, Brevo rate limit profile (D331); hard delete (D186) |
 | `POST /admin/workspaces/:id/connections/:connectionId/rotate` | Admin key | admin | New connection secret, previous one revoked (#38) |
 | `POST /v1/emails` · `POST /v1/emails/batch` | `Bearer msk_` (any kind) | native | Native ingestion |
 | `POST /emails` · `POST /emails/batch` · `GET /emails/:id` | `Bearer msk_` (resend) | resend | Resend drop-in |
@@ -268,7 +268,8 @@ const ConnectionSettingsInput = {                    // absent = inherit the wor
 }
 export const ConnectionInput = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('resend'), ...ConnectionSettingsInput }),
-  z.object({ kind: z.literal('brevo'), ...ConnectionSettingsInput }),
+  z.object({ kind: z.literal('brevo'), ...ConnectionSettingsInput,
+    rateLimitProfile: RateLimitProfile.nullable().optional() }),  // Brevo limits per route (D331)
   z.object({ kind: z.literal('smtp'), ...ConnectionSettingsInput,
     smtpUsername: z.string().regex(/^[a-zA-Z0-9._-]{3,64}$/).optional() }), // generated if absent
 ])
@@ -297,8 +298,15 @@ export const ConnectionView = z.object({ id: ConnectionId, name: z.string(),
   kind: ConnectionKind, smtpUsername: z.string().nullable(),
   keyPreview: z.string().nullable(),                // "msk_live_3f9a…", never the full key
   retentionSeconds: z.number().int().nullable(), rateLimit: RateLimitSettings.nullable(),
+  rateLimitProfile: RateLimitProfile.nullable(),   // null: no provider profile (D331)
   simulation: SimulationSettingsPatch.nullable(), disabledAt: IsoDateTime.nullable(),
   createdAt: IsoDateTime })
+
+// rate-limit-profile.ts (#173, D331, D333)
+export const RateLimitTier = z.enum(['general', 'advanced', 'extended'])  // Brevo's tiers
+export const RateLimitProfile = z.object({
+  tier: RateLimitTier.default('general'),
+  timeScale: z.number().int().min(1).max(3600).default(1) })  // divides every window
 
 export const WorkspaceView = z.object({ id: WorkspaceId, slug: Slug, name: z.string(),
   description: z.string().nullable(), ephemeral: z.boolean(),
@@ -400,7 +408,10 @@ export const UpdateWorkspaceRequest = z.object({ name: Name.optional(),
 // TimeZone (common.ts): an IANA zone `Intl` knows (`UTC` included), else 422 with
 // `params.code = invalid_timezone`.
 export const UpdateConnectionRequest = z.object({ name: Name.optional(),
-  enabled: z.boolean().optional() })                             // at least one key
+  enabled: z.boolean().optional(),
+  rateLimitProfile: RateLimitProfile.nullable().optional() })    // at least one key
+// rateLimitProfile: brevo connections only (else 422 `rate_limit_profile_needs_brevo`);
+// null removes it (D331).
 export const CreatedConnection = ConnectionView.extend({ credentials: ConnectionCredentials,
   envSnippet: z.string() })                                      // creation or rotation
 export const RotatedWorkspaceKey = z.object({ workspaceKey: WorkspaceKey,
@@ -776,7 +787,9 @@ Behaviour (#29, D125 to D127):
 - `X-Mailin-custom` in `headers` is kept with the message headers and returned in every
   Brevo format webhook of the message (`X-Mailin-custom` payload field, #149).
 - Rate limit headers: `X-RateLimit-*` (D91) plus Brevo's `x-sib-ratelimit-limit`,
-  `x-sib-ratelimit-remaining`, `x-sib-ratelimit-reset` with the same values.
+  `x-sib-ratelimit-remaining`, `x-sib-ratelimit-reset` with the same values. With the
+  connection's `rateLimitProfile` (D331 to D334) every `/v3/…` route takes Brevo's documented
+  limit of its row and always carries them (see « Rate limit and chaos »).
 
 Errors (`http/dialects/brevo/errors.ts`, D127): body `{ code, message }`, no `requestId`
 (the `X-Request-Id` header stays). Every invalid body answers **400** (never 422); the
@@ -2117,8 +2130,10 @@ type ValidationDetails = {
 
 Every ingestion response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
 `X-RateLimit-Reset` (seconds), plus `Retry-After` on `429`, whenever a rate limit applies
-(no headers while the effective `rateLimit` is `null`, D91). The Resend dialect also emits
-`ratelimit-limit`/`ratelimit-remaining`/`ratelimit-reset` as Resend does.
+(no headers while the effective `rateLimit` is `null` and no provider profile covers the
+route, D91, D334). The Resend dialect also emits
+`ratelimit-limit`/`ratelimit-remaining`/`ratelimit-reset` as Resend does, the Brevo one
+`x-sib-ratelimit-limit`/`-remaining`/`-reset`.
 
 ### Rate limit and chaos (#24, #25, D90 to D94)
 
@@ -2149,6 +2164,25 @@ parsing and ingestion. A refused call reads no body and stores nothing.
   limit `451 4.7.1 Rate limit exceeded, retry in Ns`; chaos `421 4.3.2 Service not
   available`, `451 4.3.0 Local error in processing`, `452 4.3.1 Insufficient system
   storage`, `550 5.7.1 Message rejected`, each suffixed ` (chaos injected)`.
+- **Provider profile** (#173, D331 to D334): a `brevo` connection whose `rateLimitProfile`
+  is set takes, on every `/v3/…` route, the row of Brevo's docs/api-limits table matching
+  the route (`core/rate-limit/brevo-profile.ts`, by pattern: exact rows, « all endpoints
+  under » rows, else « all other endpoints »), in the chosen tier:
+
+  | Row (general tier) | Limit | Advanced | Extended |
+  | --- | --- | --- | --- |
+  | `POST /v3/smtp/email`, `GET /v3/smtp/blockedContacts` | 1000 RPS | 2000 RPS | 6000 RPS |
+  | `GET /v3/smtp/emails` | 2 RPS | 3 RPS | 18 000 RPH |
+  | Every other `/v3/smtp/…` | 300 RPH | 600 RPH | 1800 RPH |
+  | `/v3/contacts/…` | 10 RPS | 20 RPS | 60 RPS |
+  | `/v3/loyalty/…` | 600 RPH | 1200 RPH | 100 000 RPH |
+  | `POST /v3/transactionalSMS/send`, `POST /v3/events`, `POST /v3/orders/status`, `POST /v3/products` | 150, 10, 5, 2 RPS | 200, 20, 10, 4 RPS | 250, 60, 15 RPS, 21 600 RPH |
+  | Any other route (`/v3/webhooks…`) | 100 RPH | 200 RPH | 600 RPH |
+
+  One bucket per connection and row (`<connection id>:brevo:<row>`). `timeScale` divides
+  every window (D333). Precedence (`requestRateLimit`, D332): override `rateLimit` >
+  profile > connection / workspace `rateLimit`; a route outside `/v3` keeps the custom
+  limit. The headers are then on every answer after authentication (D334).
 - **Determinism**: the limiter clock (`createRateLimiter({ now })`) and the chaos source
   (`runtime.chaosRandom`) are injectable.
 - `rate_limit` columns (workspaces, connections) and `overrides.config.rateLimit` are only

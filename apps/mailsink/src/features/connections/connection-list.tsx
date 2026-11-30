@@ -64,7 +64,13 @@ export function ConnectionList({ slug, connections, selected }: ConnectionListPr
                   )}
                 </div>
               </div>
-              {rate && <span className="font-mono text-[10.5px] text-ms-override">{rate}/s</span>}
+              {c.rateLimitProfile ? (
+                <span className="font-mono text-[10.5px] text-ms-override">
+                  <Trans>Brevo limits</Trans>
+                </span>
+              ) : (
+                rate && <span className="font-mono text-[10.5px] text-ms-override">{rate}/s</span>
+              )}
             </Link>
           )
         })}

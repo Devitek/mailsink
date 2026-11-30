@@ -85,7 +85,9 @@ are documented for completeness and answer in the provider's shapes.
   `rate_limited`…).
 - **Headers**: every response carries `X-Request-Id` (the id of its request log row).
   Ingestion responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
-  `X-RateLimit-Reset` while a rate limit applies, `Retry-After` on `429`, and
+  `X-RateLimit-Reset` while a rate limit applies (on the Brevo routes of a connection with a
+  `rateLimitProfile`, always, with Brevo's `x-sib-ratelimit-*` copies), `Retry-After` on
+  `429`, and
   `Idempotent-Replayed: true` when replayed for the same `Idempotency-Key`.
 - **Stream**: `GET /capture/stream` is Server-Sent Events (`text/event-stream`); the `data:`
   of each frame is one `StreamEvent` JSON (`components.schemas.StreamEvent`).

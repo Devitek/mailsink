@@ -1,4 +1,8 @@
-import type { RateLimitSettings, SimulationSettingsPatch } from '@mailsink/contracts'
+import type {
+  RateLimitProfile,
+  RateLimitSettings,
+  SimulationSettingsPatch,
+} from '@mailsink/contracts'
 import { sql } from 'drizzle-orm'
 import { check, index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
 import { createdAt, tstz } from './columns'
@@ -19,6 +23,8 @@ export const connections = pgTable(
     // Per-connection overrides of workspace defaults; null = inherit.
     retentionSeconds: integer('retention_seconds'),
     rateLimit: jsonb('rate_limit').$type<RateLimitSettings>(),
+    // Provider limits per route (brevo only for now, D331); null = none (D90).
+    rateLimitProfile: jsonb('rate_limit_profile').$type<RateLimitProfile>(),
     simulation: jsonb('simulation').$type<SimulationSettingsPatch>(),
     disabledAt: tstz('disabled_at'),
     createdAt: createdAt(),

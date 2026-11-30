@@ -179,6 +179,13 @@ export type CreateWorkspaceInput = {
                 }
               | undefined
             kind: 'brevo'
+            rateLimitProfile?:
+              | {
+                  tier?: 'advanced' | 'extended' | 'general' | undefined
+                  timeScale?: number | undefined
+                }
+              | null
+              | undefined
           }
         | {
             name: string
@@ -346,6 +353,10 @@ export type CreateWorkspaceResult = {
       limit: number
       windowSeconds: number
       burst?: number | undefined
+    } | null
+    rateLimitProfile: {
+      tier: 'advanced' | 'extended' | 'general'
+      timeScale: number
     } | null
     simulation: {
       rates?:
@@ -604,6 +615,10 @@ export type WorkspaceDetail = {
       windowSeconds: number
       burst?: number | undefined
     } | null
+    rateLimitProfile: {
+      tier: 'advanced' | 'extended' | 'general'
+      timeScale: number
+    } | null
     simulation: {
       rates?:
         | {
@@ -808,6 +823,13 @@ export type ConnectionInput =
           }
         | undefined
       kind: 'brevo'
+      rateLimitProfile?:
+        | {
+            tier?: 'advanced' | 'extended' | 'general' | undefined
+            timeScale?: number | undefined
+          }
+        | null
+        | undefined
     }
   | {
       name: string
@@ -874,6 +896,10 @@ export type Connection = {
     windowSeconds: number
     burst?: number | undefined
   } | null
+  rateLimitProfile: {
+    tier: 'advanced' | 'extended' | 'general'
+    timeScale: number
+  } | null
   simulation: {
     rates?:
       | {
@@ -925,6 +951,10 @@ export type CreatedConnection = {
     limit: number
     windowSeconds: number
     burst?: number | undefined
+  } | null
+  rateLimitProfile: {
+    tier: 'advanced' | 'extended' | 'general'
+    timeScale: number
   } | null
   simulation: {
     rates?:
@@ -988,6 +1018,13 @@ export type CreatedConnection = {
 export type UpdateConnectionInput = {
   name?: string | undefined
   enabled?: boolean | undefined
+  rateLimitProfile?:
+    | {
+        tier?: 'advanced' | 'extended' | 'general' | undefined
+        timeScale?: number | undefined
+      }
+    | null
+    | undefined
 }
 export type TemplateInput = {
   name: string

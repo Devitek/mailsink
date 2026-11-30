@@ -5,6 +5,7 @@ import { useId } from 'react'
 import type { ConnectionRow } from '../../server-fns/connections-types'
 import { ConfirmDialog } from '../workspaces/confirm-dialog'
 import { ConnectionName } from './connection-name'
+import { ConnectionRateProfile } from './connection-rate-profile'
 import { ConnectionWebhooks } from './connection-webhooks'
 import { CredentialRow, EnvSnippet } from './credential-fields'
 import { CredentialsReveal } from './credentials-reveal'
@@ -26,8 +27,8 @@ const rotateClass =
   'border-[color-mix(in_oklch,var(--ms-override)_40%,transparent)] bg-transparent text-ms-override hover:bg-[color-mix(in_oklch,var(--ms-override)_10%,transparent)]'
 
 // Detail of one connection (#38): enable switch, name, credentials (masked once created,
-// in clear right after a creation or rotation), `.env` snippet, its webhooks, rotation and
-// deletion.
+// in clear right after a creation or rotation), `.env` snippet, Brevo rate limits (D331),
+// its webhooks, rotation and deletion.
 export function ConnectionPanel({
   slug,
   connection,
@@ -135,6 +136,9 @@ export function ConnectionPanel({
             snippet={connection.maskedSnippet}
             copyLabel={t`Copy the .env snippet`}
           />
+        )}
+        {connection.kind === 'brevo' && (
+          <ConnectionRateProfile slug={slug} connection={connection} />
         )}
         <ConnectionWebhooks slug={slug} connectionId={connection.id} />
         <div className="flex justify-end border-t border-ms-border pt-[18px]">

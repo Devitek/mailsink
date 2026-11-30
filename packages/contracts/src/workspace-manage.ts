@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { ConnectionCredentials, ConnectionView } from './admin'
 import { issue, TimeZone, WebhookRetryScale } from './common'
 import { WorkspaceKey } from './ids'
+import { RateLimitProfile } from './rate-limit-profile'
 import { RateLimitSettings, Retention, SimulationSettings } from './settings'
 
 // Management of an existing workspace and of its connections (#38): the web UI server
@@ -44,11 +45,18 @@ export const UpdateWorkspaceRequest = z
     issue('empty_patch', 'Nothing to update'),
   )
 
-/** Rename a connection, or disable it (`enabled: false` sets `disabledAt`). */
+/**
+ * Rename a connection, disable it (`enabled: false` sets `disabledAt`), or set its provider
+ * rate limit profile (`null` removes it; `brevo` connections only, D331).
+ */
 export const UpdateConnectionRequest = z
-  .object({ name: Name.optional(), enabled: z.boolean().optional() })
+  .object({
+    name: Name.optional(),
+    enabled: z.boolean().optional(),
+    rateLimitProfile: RateLimitProfile.nullable().optional(),
+  })
   .refine(
-    (patch) => patch.name !== undefined || patch.enabled !== undefined,
+    (patch) => Object.values(patch).some((value) => value !== undefined),
     issue('empty_patch', 'Nothing to update'),
   )
 

@@ -1,0 +1,1 @@
+ALTER TABLE "connections" ADD COLUMN "rate_limit_profile" jsonb;

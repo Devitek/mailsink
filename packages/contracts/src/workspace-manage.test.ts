@@ -48,4 +48,19 @@ describe('UpdateConnectionRequest', () => {
     expect(UpdateConnectionRequest.parse({ name: ' Resend ' })).toEqual({ name: 'Resend' })
     expect(UpdateConnectionRequest.safeParse({}).success).toBe(false)
   })
+
+  it('sets or removes the rate limit profile, with its defaults (D331)', () => {
+    expect(UpdateConnectionRequest.parse({ rateLimitProfile: {} })).toEqual({
+      rateLimitProfile: { tier: 'general', timeScale: 1 },
+    })
+    expect(UpdateConnectionRequest.parse({ rateLimitProfile: null })).toEqual({
+      rateLimitProfile: null,
+    })
+    const scale = (timeScale: number) =>
+      UpdateConnectionRequest.safeParse({ rateLimitProfile: { timeScale } }).success
+    expect([scale(0), scale(3600), scale(3601), scale(1.5)]).toEqual([false, true, false, false])
+    expect(UpdateConnectionRequest.safeParse({ rateLimitProfile: { tier: 'pro' } }).success).toBe(
+      false,
+    )
+  })
 })
