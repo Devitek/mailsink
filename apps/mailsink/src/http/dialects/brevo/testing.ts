@@ -26,6 +26,13 @@ import {
   postBrevoTemplateTest,
   putBrevoTemplate,
 } from './templates'
+import {
+  deleteBrevoWebhookRoute,
+  getBrevoWebhookRoute,
+  getBrevoWebhooks,
+  postBrevoWebhook,
+  putBrevoWebhook,
+} from './webhooks'
 
 /**
  * Provisions, through the Admin API, a workspace with a `brevo` and a `resend` connection
@@ -68,6 +75,8 @@ const FIXED_ROUTES: Record<string, Handler> = {
   'GET /v3/smtp/blockedDomains': getBrevoBlockedDomains,
   'POST /v3/smtp/blockedDomains': postBrevoBlockedDomain,
   'POST /v3/smtp/deleteHardbounces': postBrevoDeleteHardbounces,
+  'GET /v3/webhooks': getBrevoWebhooks,
+  'POST /v3/webhooks': postBrevoWebhook,
 }
 
 /** Routes of #169 and #172 with one path parameter. */
@@ -86,6 +95,13 @@ const PARAM_ROUTES: { pattern: RegExp; name: string; handler: Handler }[] = [
     pattern: /^DELETE \/v3\/smtp\/log\/([^/]+)$/,
     name: 'identifier',
     handler: deleteBrevoLogRoute,
+  },
+  { pattern: /^GET \/v3\/webhooks\/([^/]+)$/, name: 'webhookId', handler: getBrevoWebhookRoute },
+  { pattern: /^PUT \/v3\/webhooks\/([^/]+)$/, name: 'webhookId', handler: putBrevoWebhook },
+  {
+    pattern: /^DELETE \/v3\/webhooks\/([^/]+)$/,
+    name: 'webhookId',
+    handler: deleteBrevoWebhookRoute,
   },
 ]
 

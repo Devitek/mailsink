@@ -122,7 +122,9 @@ describeDb('attempts of disabled and paused endpoints (D310, D312, D313)', (ctx)
     const start = clock
     const pending = await openedDelivery()
     await attempt(await openedDelivery(), 1, once)
-    clock = start + RESEND_DISABLE_AFTER_MS + 1
+    clock = start + 12 * 3_600_000 // a second failure 12 h later starts Svix's clock (D326)
+    await attempt(await openedDelivery(), 1, once)
+    clock += RESEND_DISABLE_AFTER_MS
     const last = await attempt(await openedDelivery(), 1, once)
     expect(last?.disabledEndpoint).toBe(true)
     const row = await findWebhookEndpoint(ctx.db, ws, own.id)

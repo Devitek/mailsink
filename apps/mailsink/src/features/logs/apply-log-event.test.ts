@@ -18,6 +18,7 @@ const delivery: WebhookDeliveryView = {
   lastStatusCode: 500,
   replayOf: null,
   replayMode: null,
+  batchId: null,
   endpointUrl: 'https://hooks.example.test/mailsink',
   durationMs: 42,
   createdAt: '2026-11-22T10:00:00.000Z',

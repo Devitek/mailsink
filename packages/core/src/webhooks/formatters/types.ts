@@ -22,6 +22,11 @@ export interface MessageForWebhook {
 export interface WebhookEnvironment {
   /** Public URL of the Mailsink UI (Brevo `mirror_link`). */
   publicUrl: string
+  /**
+   * `MAILSINK_WEBHOOK_RETRY_SCALE` (D294): also scales the Brevo batch window (D327),
+   * which fan-out opens without the job options.
+   */
+  retryScale?: number
 }
 
 export interface WebhookEventDetail {

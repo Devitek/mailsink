@@ -15,6 +15,8 @@ import { RESEND_DISABLE_AFTER_MS } from './auto-disable'
 import { createWebhookEndpoint } from './endpoints'
 import type { FetchLike } from './send'
 
+const HOUR = 3_600_000
+
 const answer =
   (...statuses: (number | Error)[]): FetchLike =>
   async () => {
@@ -130,25 +132,31 @@ describeDb('webhook retry schedules per format (D294)', (ctx) => {
     expect(result.row).toMatchObject({ status: 'succeeded', attemptCount: 2 })
   })
 
-  it('disables a Resend endpoint whose attempts all failed for 5 days', async () => {
+  it('disables a Resend endpoint whose attempts all failed for 5 days (Svix clock)', async () => {
     const resend = await endpoint('resend')
     const unified = await endpoint('unified')
     const once: AttemptOptions = { fetch: answer(500), maxAttempts: 1 }
+    const fail = async (at: number) => {
+      clock = at
+      await attempts(await openedDelivery(resend.id), 1, once)
+      await attempts(await openedDelivery(unified.id), 1, once)
+    }
     const start = clock
-    await attempts(await openedDelivery(resend.id), 1, once)
-    clock = start + RESEND_DISABLE_AFTER_MS - 1
-    await attempts(await openedDelivery(resend.id), 1, once)
+    // Two failures 12 h apart start the clock (D326).
+    await fail(start)
+    await fail(start + 12 * HOUR)
+    await fail(start + 12 * HOUR + RESEND_DISABLE_AFTER_MS - 1)
     expect((await findWebhookEndpoint(ctx.db, ws, resend.id))?.enabled).toBe(true)
 
-    // A success resets the failing period.
+    // A success resets the failing period, and the clock with it.
+    clock += 1
     await attempts(await openedDelivery(resend.id), 1, { fetch: answer(200) })
-    clock = start + RESEND_DISABLE_AFTER_MS + 1
-    await attempts(await openedDelivery(resend.id), 1, once)
+    await fail(clock + RESEND_DISABLE_AFTER_MS)
     expect((await findWebhookEndpoint(ctx.db, ws, resend.id))?.enabled).toBe(true)
 
-    clock += RESEND_DISABLE_AFTER_MS
-    const last = await attempts(await openedDelivery(resend.id), 1, once)
-    expect(last.row?.status).toBe('failed')
+    const restart = clock
+    await fail(restart + 12 * HOUR)
+    await fail(restart + 12 * HOUR + RESEND_DISABLE_AFTER_MS)
     expect((await findWebhookEndpoint(ctx.db, ws, resend.id))?.enabled).toBe(false)
     // Only Resend endpoints are disabled.
     expect((await findWebhookEndpoint(ctx.db, ws, unified.id))?.enabled).toBe(true)

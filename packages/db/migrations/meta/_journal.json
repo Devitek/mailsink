@@ -85,6 +85,13 @@
       "when": 1796082383038,
       "tag": "0011_brevo_template_attachment",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796082383100,
+      "tag": "0012_webhook_batches",
+      "breakpoints": true
     }
   ]
 }

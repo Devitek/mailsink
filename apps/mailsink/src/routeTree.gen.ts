@@ -26,6 +26,7 @@ import { Route as CaptureWebhooksRouteImport } from './routes/capture.webhooks'
 import { Route as EmailsIdRouteImport } from './routes/emails.$id'
 import { Route as EmailsBatchRouteImport } from './routes/emails.batch'
 import { Route as V1EmailsRouteImport } from './routes/v1.emails'
+import { Route as V3WebhooksRouteImport } from './routes/v3.webhooks'
 import { Route as WWorkspaceSlugRouteImport } from './routes/w.$workspaceSlug'
 import { Route as AdminLogsApiRouteImport } from './routes/admin.logs.api'
 import { Route as AdminWorkspacesIdRouteImport } from './routes/admin.workspaces.$id'
@@ -44,6 +45,7 @@ import { Route as V3SmtpDeleteHardbouncesRouteImport } from './routes/v3.smtp.de
 import { Route as V3SmtpEmailRouteImport } from './routes/v3.smtp.email'
 import { Route as V3SmtpEmailsRouteImport } from './routes/v3.smtp.emails'
 import { Route as V3SmtpTemplatesRouteImport } from './routes/v3.smtp.templates'
+import { Route as V3WebhooksWebhookIdRouteImport } from './routes/v3.webhooks.$webhookId'
 import { Route as WWorkspaceSlugIndexRouteImport } from './routes/w.$workspaceSlug.index'
 import { Route as WWorkspaceSlugConnectionsRouteImport } from './routes/w.$workspaceSlug.connections'
 import { Route as WWorkspaceSlugLogsRouteImport } from './routes/w.$workspaceSlug.logs'
@@ -170,6 +172,11 @@ const V1EmailsRoute = V1EmailsRouteImport.update({
   path: '/v1/emails',
   getParentRoute: () => rootRouteImport,
 } as any)
+const V3WebhooksRoute = V3WebhooksRouteImport.update({
+  id: '/v3/webhooks',
+  path: '/v3/webhooks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WWorkspaceSlugRoute = WWorkspaceSlugRouteImport.update({
   id: '/w/$workspaceSlug',
   path: '/w/$workspaceSlug',
@@ -260,6 +267,11 @@ const V3SmtpTemplatesRoute = V3SmtpTemplatesRouteImport.update({
   id: '/v3/smtp/templates',
   path: '/v3/smtp/templates',
   getParentRoute: () => rootRouteImport,
+} as any)
+const V3WebhooksWebhookIdRoute = V3WebhooksWebhookIdRouteImport.update({
+  id: '/$webhookId',
+  path: '/$webhookId',
+  getParentRoute: () => V3WebhooksRoute,
 } as any)
 const WWorkspaceSlugIndexRoute = WWorkspaceSlugIndexRouteImport.update({
   id: '/',
@@ -504,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/emails/$id': typeof EmailsIdRouteWithChildren
   '/emails/batch': typeof EmailsBatchRoute
   '/v1/emails': typeof V1EmailsRouteWithChildren
+  '/v3/webhooks': typeof V3WebhooksRouteWithChildren
   '/w/$workspaceSlug': typeof WWorkspaceSlugRouteWithChildren
   '/admin/logs/api': typeof AdminLogsApiRouteWithChildren
   '/admin/workspaces/$id': typeof AdminWorkspacesIdRouteWithChildren
@@ -522,6 +535,7 @@ export interface FileRoutesByFullPath {
   '/v3/smtp/email': typeof V3SmtpEmailRouteWithChildren
   '/v3/smtp/emails': typeof V3SmtpEmailsRouteWithChildren
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
+  '/v3/webhooks/$webhookId': typeof V3WebhooksWebhookIdRoute
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
@@ -581,6 +595,7 @@ export interface FileRoutesByTo {
   '/emails/$id': typeof EmailsIdRouteWithChildren
   '/emails/batch': typeof EmailsBatchRoute
   '/v1/emails': typeof V1EmailsRouteWithChildren
+  '/v3/webhooks': typeof V3WebhooksRouteWithChildren
   '/admin/logs/api': typeof AdminLogsApiRouteWithChildren
   '/admin/workspaces/$id': typeof AdminWorkspacesIdRouteWithChildren
   '/capture/logs/api': typeof CaptureLogsApiRouteWithChildren
@@ -598,6 +613,7 @@ export interface FileRoutesByTo {
   '/v3/smtp/email': typeof V3SmtpEmailRouteWithChildren
   '/v3/smtp/emails': typeof V3SmtpEmailsRouteWithChildren
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
+  '/v3/webhooks/$webhookId': typeof V3WebhooksWebhookIdRoute
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
@@ -658,6 +674,7 @@ export interface FileRoutesById {
   '/emails/$id': typeof EmailsIdRouteWithChildren
   '/emails/batch': typeof EmailsBatchRoute
   '/v1/emails': typeof V1EmailsRouteWithChildren
+  '/v3/webhooks': typeof V3WebhooksRouteWithChildren
   '/w/$workspaceSlug': typeof WWorkspaceSlugRouteWithChildren
   '/admin/logs/api': typeof AdminLogsApiRouteWithChildren
   '/admin/workspaces/$id': typeof AdminWorkspacesIdRouteWithChildren
@@ -676,6 +693,7 @@ export interface FileRoutesById {
   '/v3/smtp/email': typeof V3SmtpEmailRouteWithChildren
   '/v3/smtp/emails': typeof V3SmtpEmailsRouteWithChildren
   '/v3/smtp/templates': typeof V3SmtpTemplatesRouteWithChildren
+  '/v3/webhooks/$webhookId': typeof V3WebhooksWebhookIdRoute
   '/w/$workspaceSlug/connections': typeof WWorkspaceSlugConnectionsRoute
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
@@ -737,6 +755,7 @@ export interface FileRouteTypes {
     | '/emails/$id'
     | '/emails/batch'
     | '/v1/emails'
+    | '/v3/webhooks'
     | '/w/$workspaceSlug'
     | '/admin/logs/api'
     | '/admin/workspaces/$id'
@@ -755,6 +774,7 @@ export interface FileRouteTypes {
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
     | '/v3/smtp/templates'
+    | '/v3/webhooks/$webhookId'
     | '/w/$workspaceSlug/connections'
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
@@ -814,6 +834,7 @@ export interface FileRouteTypes {
     | '/emails/$id'
     | '/emails/batch'
     | '/v1/emails'
+    | '/v3/webhooks'
     | '/admin/logs/api'
     | '/admin/workspaces/$id'
     | '/capture/logs/api'
@@ -831,6 +852,7 @@ export interface FileRouteTypes {
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
     | '/v3/smtp/templates'
+    | '/v3/webhooks/$webhookId'
     | '/w/$workspaceSlug/connections'
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
@@ -890,6 +912,7 @@ export interface FileRouteTypes {
     | '/emails/$id'
     | '/emails/batch'
     | '/v1/emails'
+    | '/v3/webhooks'
     | '/w/$workspaceSlug'
     | '/admin/logs/api'
     | '/admin/workspaces/$id'
@@ -908,6 +931,7 @@ export interface FileRouteTypes {
     | '/v3/smtp/email'
     | '/v3/smtp/emails'
     | '/v3/smtp/templates'
+    | '/v3/webhooks/$webhookId'
     | '/w/$workspaceSlug/connections'
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
@@ -966,6 +990,7 @@ export interface RootRouteChildren {
   CaptureSuppressionsRoute: typeof CaptureSuppressionsRoute
   CaptureWebhooksRoute: typeof CaptureWebhooksRouteWithChildren
   V1EmailsRoute: typeof V1EmailsRouteWithChildren
+  V3WebhooksRoute: typeof V3WebhooksRouteWithChildren
   WWorkspaceSlugRoute: typeof WWorkspaceSlugRouteWithChildren
   AdminLogsApiRoute: typeof AdminLogsApiRouteWithChildren
   CaptureLogsApiRoute: typeof CaptureLogsApiRouteWithChildren
@@ -1105,6 +1130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof V1EmailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v3/webhooks': {
+      id: '/v3/webhooks'
+      path: '/v3/webhooks'
+      fullPath: '/v3/webhooks'
+      preLoaderRoute: typeof V3WebhooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/w/$workspaceSlug': {
       id: '/w/$workspaceSlug'
       path: '/w/$workspaceSlug'
@@ -1230,6 +1262,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/v3/smtp/templates'
       preLoaderRoute: typeof V3SmtpTemplatesRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/v3/webhooks/$webhookId': {
+      id: '/v3/webhooks/$webhookId'
+      path: '/$webhookId'
+      fullPath: '/v3/webhooks/$webhookId'
+      preLoaderRoute: typeof V3WebhooksWebhookIdRouteImport
+      parentRoute: typeof V3WebhooksRoute
     }
     '/w/$workspaceSlug/': {
       id: '/w/$workspaceSlug/'
@@ -1744,6 +1783,18 @@ const V1EmailsRouteWithChildren = V1EmailsRoute._addFileChildren(
   V1EmailsRouteChildren,
 )
 
+interface V3WebhooksRouteChildren {
+  V3WebhooksWebhookIdRoute: typeof V3WebhooksWebhookIdRoute
+}
+
+const V3WebhooksRouteChildren: V3WebhooksRouteChildren = {
+  V3WebhooksWebhookIdRoute: V3WebhooksWebhookIdRoute,
+}
+
+const V3WebhooksRouteWithChildren = V3WebhooksRoute._addFileChildren(
+  V3WebhooksRouteChildren,
+)
+
 interface WWorkspaceSlugRouteChildren {
   WWorkspaceSlugConnectionsRoute: typeof WWorkspaceSlugConnectionsRoute
   WWorkspaceSlugLogsRoute: typeof WWorkspaceSlugLogsRoute
@@ -1900,6 +1951,7 @@ const rootRouteChildren: RootRouteChildren = {
   CaptureSuppressionsRoute: CaptureSuppressionsRoute,
   CaptureWebhooksRoute: CaptureWebhooksRouteWithChildren,
   V1EmailsRoute: V1EmailsRouteWithChildren,
+  V3WebhooksRoute: V3WebhooksRouteWithChildren,
   WWorkspaceSlugRoute: WWorkspaceSlugRouteWithChildren,
   AdminLogsApiRoute: AdminLogsApiRouteWithChildren,
   CaptureLogsApiRoute: CaptureLogsApiRouteWithChildren,

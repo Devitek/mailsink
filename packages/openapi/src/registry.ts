@@ -4,6 +4,7 @@ import { BLOCKED_DOMAIN_ROUTES } from './routes/blocked-domains'
 import { BREVO_MANAGE_ROUTES } from './routes/brevo-manage'
 import { BREVO_READ_ROUTES } from './routes/brevo-read'
 import { BREVO_TEMPLATE_ROUTES } from './routes/brevo-templates'
+import { BREVO_WEBHOOK_ROUTES } from './routes/brevo-webhooks'
 import { CAPTURE_ROUTES } from './routes/capture'
 import { INGESTION_ROUTES } from './routes/ingestion'
 import { LOG_ROUTES } from './routes/logs'
@@ -19,6 +20,7 @@ export const ROUTES: readonly RouteSpec[] = [
   ...BREVO_READ_ROUTES,
   ...BREVO_MANAGE_ROUTES,
   ...BREVO_TEMPLATE_ROUTES,
+  ...BREVO_WEBHOOK_ROUTES,
   ...SCHEDULING_ROUTES,
   ...ADMIN_ROUTES,
   ...TEMPLATE_ROUTES,

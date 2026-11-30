@@ -10,6 +10,8 @@ export interface WebhookWorkspaceRow {
   id: string
   slug: string
   timezone: string
+  /** Accelerated webhook timings of the workspace (D313), null: the global factor. */
+  webhookRetryScale: number | null
 }
 
 export interface WebhookMessageRow {
@@ -36,7 +38,12 @@ export async function findWebhookWorkspace(
   workspaceId: string,
 ): Promise<WebhookWorkspaceRow | undefined> {
   const [row] = await db
-    .select({ id: workspaces.id, slug: workspaces.slug, timezone: workspaces.timezone })
+    .select({
+      id: workspaces.id,
+      slug: workspaces.slug,
+      timezone: workspaces.timezone,
+      webhookRetryScale: workspaces.webhookRetryScale,
+    })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId))
   return row

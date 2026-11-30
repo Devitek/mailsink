@@ -29,6 +29,7 @@ export function toEndpointView(row: WebhookEndpoint): WebhookEndpointView {
     secretPreview:
       row.payloadFormat !== 'brevo' && row.secret ? webhookSecretPreview(row.secret) : null,
     enabled: row.enabled,
+    batched: row.batched,
     disabledAt: row.enabled ? null : (row.disabledAt?.toISOString() ?? null),
     disabledReason: row.enabled ? null : row.disabledReason,
     failingSince: row.enabled ? null : (row.failingSince?.toISOString() ?? null),
@@ -64,6 +65,7 @@ export function toDeliveryView(
     lastStatusCode: row.lastStatusCode,
     replayOf: row.replayOf,
     replayMode: row.replayMode,
+    batchId: row.batchId,
     endpointUrl: facts.endpointUrl === null ? null : redactUrl(facts.endpointUrl),
     durationMs: facts.durationMs,
     createdAt: row.createdAt.toISOString(),

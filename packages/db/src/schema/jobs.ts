@@ -2,7 +2,7 @@ import { bigserial, index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-
 import { tstz } from './columns'
 import { workspaces } from './workspaces'
 
-export const jobKinds = ['simulate_delivery', 'deliver_webhook'] as const
+export const jobKinds = ['simulate_delivery', 'deliver_webhook', 'deliver_webhook_batch'] as const
 export type JobKind = (typeof jobKinds)[number]
 
 // Postgres-backed queue (D5), claimed with FOR UPDATE SKIP LOCKED (repositories/jobs.ts).

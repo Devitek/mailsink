@@ -8,11 +8,13 @@ import {
   insertWebhookDeliveries,
   listEndpointsInScope,
   type MessageEventRow,
+  type NewJob,
   type NewWebhookDelivery,
   newId,
   type WebhookDelivery,
   type WebhookMessageRow,
 } from '@mailsink/db'
+import { isBatched, type JoinedWindow, joinWindow } from './batch-window'
 import { buildContext } from './context'
 import { formatters } from './formatters'
 import { canonicalEventsOf } from './formatters/events-map'
@@ -35,7 +37,9 @@ export type FanOutEvent = Pick<
  * endpoint whose scope covers the message connection (that connection or Workspace), whose
  * canonical subscription contains the event and whose format emits it. The ingestion
  * channel plays no part (D20). Each delivery body is serialized once and stored, with one
- * `deliver_webhook` job for its first attempt. Run it in the caller's transaction.
+ * `deliver_webhook` job for its first attempt; a Brevo `batched` endpoint's deliveries join
+ * its open window instead, sent by one `deliver_webhook_batch` job (D327). Run it in the
+ * caller's transaction.
  */
 export async function fanOutEvents(
   db: Executor,
@@ -55,6 +59,8 @@ export async function fanOutEvents(
   const rows: NewWebhookDelivery[] = []
   const scopeOf = new Map<string, string | null>()
   const urlOf = new Map<string, string>()
+  const windows = new Map<string, JoinedWindow | undefined>()
+  const batchJobs: NewJob[] = []
   for (const { row, canonical } of emitted) {
     if (!messages.has(row.messageId)) {
       messages.set(row.messageId, await findWebhookMessage(db, workspaceId, row.messageId))
@@ -70,6 +76,15 @@ export async function fanOutEvents(
       const formatter = formatters[endpoint.payloadFormat]
       const dialectEvent = formatter.eventName(canonical)
       if (!dialectEvent) continue
+      let window: JoinedWindow | undefined
+      if (isBatched(endpoint)) {
+        if (!windows.has(endpoint.id)) {
+          const joined = await joinWindow(db, endpoint, workspace.webhookRetryScale)
+          windows.set(endpoint.id, joined)
+          if (joined?.job) batchJobs.push(joined.job)
+        }
+        window = windows.get(endpoint.id)
+      }
       const id = newId('whd')
       scopeOf.set(id, endpoint.connectionId)
       urlOf.set(id, endpoint.url)
@@ -90,14 +105,15 @@ export async function fanOutEvents(
         dialectEvent,
         recipient: row.recipientEmail,
         body: formatter.serialize(ctx),
+        ...(window ? { batchId: window.batchId, nextAttemptAt: window.until } : {}),
       })
     }
   }
   const deliveries = await insertWebhookDeliveries(db, rows)
-  await enqueueJobs(
-    db,
-    deliveries.map((d) => deliverWebhookJob(d, { attemptNo: 1 })),
-  )
+  await enqueueJobs(db, [
+    ...deliveries.filter((d) => !d.batchId).map((d) => deliverWebhookJob(d, { attemptNo: 1 })),
+    ...batchJobs,
+  ])
   return deliveries.map((delivery) => ({
     delivery,
     connectionId: scopeOf.get(delivery.id) ?? null,
