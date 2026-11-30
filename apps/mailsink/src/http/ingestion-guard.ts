@@ -3,6 +3,7 @@ import {
   guardRequest,
   loadEffectiveSettings,
   type RateLimitDecision,
+  requestRateLimit,
 } from '@mailsink/core'
 import type { ApiExtension } from './extensions'
 
@@ -33,7 +34,8 @@ const decisions = new WeakMap<Request, RateLimitDecision>()
  * Rate limit (#24) and request-level chaos (#25) of the ingestion routes: native `/v1`
  * now, the Resend and Brevo dialects (#28, #29) through `INGESTION_EXTENSIONS`. Runs after
  * authentication and before the body is read: a refused call stores nothing. Settings come
- * from the resolver (connection override > workspace override > connection > workspace).
+ * from the resolver (connection override > workspace override > connection > workspace); a
+ * provider profile of the connection swaps the custom limit for the route's one (D331).
  */
 export const ingestionGuardExtension: ApiExtension = {
   name: 'ingestion-guard',
@@ -47,10 +49,17 @@ export const ingestionGuardExtension: ApiExtension = {
       new Date(),
     )
     if (!settings) return
+    const limit = requestRateLimit({
+      connection,
+      rateLimit: settings.rateLimit,
+      rateLimitFrom: settings.sources.rateLimit,
+      method: request.method,
+      pathname: new URL(request.url).pathname,
+    })
     const verdict = guardRequest({
       surface: 'http',
-      connectionId: connection.id,
-      settings,
+      connectionId: limit.key,
+      settings: { rateLimit: limit.settings, chaos: settings.chaos },
       limiter: runtime.rateLimiter,
       random: runtime.chaosRandom,
     })

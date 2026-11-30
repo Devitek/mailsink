@@ -29,6 +29,7 @@ export async function planConnection(
     kind: connection.kind,
     retentionSeconds: connection.retention ?? null,
     rateLimit: connection.rateLimit ?? null,
+    rateLimitProfile: connection.kind === 'brevo' ? (connection.rateLimitProfile ?? null) : null,
     simulation: connection.simulation ?? null,
   }
   if (connection.kind === 'smtp') {

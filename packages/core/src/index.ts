@@ -177,6 +177,7 @@ export {
 } from './overrides/publish'
 export { activateOverride, getOverrideState, resetOverride } from './overrides/service'
 export { toOverrideView } from './overrides/views'
+export { brevoRouteLimit, type RouteLimit } from './rate-limit/brevo-profile'
 export {
   type GuardInput,
   type GuardRejection,
@@ -184,6 +185,11 @@ export {
   guardRequest,
   smtpGuardReply,
 } from './rate-limit/request-guard'
+export {
+  type RequestLimit,
+  type RequestLimitInput,
+  requestRateLimit,
+} from './rate-limit/request-limit'
 export { rateLimitSmtpReply } from './rate-limit/smtp-reply'
 export {
   createRateLimiter,

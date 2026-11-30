@@ -59,6 +59,22 @@ describe('createOpenApiDocument', () => {
     })
   })
 
+  it('gives every Brevo route a 429 and the x-sib-ratelimit-* headers (#173, D331)', () => {
+    const brevo = Object.entries(document.paths ?? {}).filter(([path]) => path.startsWith('/v3/'))
+    expect(brevo.length).toBeGreaterThan(10)
+    for (const [path, item] of brevo) {
+      const operations = ['get', 'post', 'put', 'delete'] as const
+      for (const method of operations) {
+        const responses = item?.[method]?.responses
+        if (!responses) continue
+        const headers = (status: string) => Object.keys(responses[status]?.headers ?? {})
+        const success = Object.keys(responses).find((status) => status.startsWith('2')) ?? ''
+        expect(headers('429'), `${method} ${path}`).toContain('x-sib-ratelimit-reset')
+        expect(headers(success), `${method} ${path}`).toContain('x-sib-ratelimit-limit')
+      }
+    }
+  })
+
   it('describes the stream as text/event-stream', () => {
     const stream = document.paths?.['/capture/stream']?.get?.responses?.['200']
     expect(Object.keys(stream?.content ?? {})).toEqual(['text/event-stream'])

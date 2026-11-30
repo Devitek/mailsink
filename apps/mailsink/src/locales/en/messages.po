@@ -245,6 +245,10 @@ msgstr "Address"
 msgid "Admin key"
 msgstr "Admin key"
 
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Advanced (Professional, Enterprise)"
+msgstr "Advanced (Professional, Enterprise)"
+
 #: apps/mailsink/src/features/inbox/filter-bar.tsx
 msgid "All"
 msgstr "All"
@@ -361,6 +365,18 @@ msgstr "Blocked domains"
 msgid "Brevo calls sending templateId {id} are refused afterwards."
 msgstr "Brevo calls sending templateId {id} are refused afterwards."
 
+#: apps/mailsink/src/features/connections/connection-list.tsx
+msgid "Brevo limits"
+msgstr "Brevo limits"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Brevo rate limit tier"
+msgstr "Brevo rate limit tier"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Brevo rate limits"
+msgstr "Brevo rate limits"
+
 #: apps/mailsink/src/features/settings/section-nav.tsx
 #: apps/mailsink/src/features/templates/templates-section.tsx
 msgid "Brevo templates"
@@ -369,6 +385,10 @@ msgstr "Brevo templates"
 #: apps/mailsink/src/features/webhooks/timezone-card.tsx
 msgid "Brevo time zone"
 msgstr "Brevo time zone"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Brevo's documented limits per route: 429 past them, x-sib-ratelimit-* headers on every answer. A time scale of ×3600 turns a per hour limit into a per second one."
+msgstr "Brevo's documented limits per route: 429 past them, x-sib-ratelimit-* headers on every answer. A time scale of ×3600 turns a per hour limit into a per second one."
 
 #: apps/mailsink/src/features/settings/simulation-section.tsx
 msgid "Burst"
@@ -902,6 +922,10 @@ msgstr "Expires"
 msgid "Expiry"
 msgstr "Expiry"
 
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Extended (Enterprise)"
+msgstr "Extended (Enterprise)"
+
 #: apps/mailsink/src/features/override/chaos-latency-sections.tsx
 msgid "Fails this share of requests before ingestion, with one of the chosen codes."
 msgstr "Fails this share of requests before ingestion, with one of the chosen codes."
@@ -952,6 +976,10 @@ msgstr "Format: {shortName} · {signature}"
 #: apps/mailsink/src/features/message-viewer/viewer-header.tsx
 msgid "From"
 msgstr "From"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "General (every plan)"
+msgstr "General (every plan)"
 
 #: apps/mailsink/src/features/connections/connection-name.tsx
 #: apps/mailsink/src/features/templates/template-form-view.tsx
@@ -1400,6 +1428,14 @@ msgstr "Nothing logged yet."
 msgid "now"
 msgstr "now"
 
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Off (unlimited)"
+msgstr "Off (unlimited)"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Off: no limit unless one is set on the connection or the workspace."
+msgstr "Off: no limit unless one is set on the connection or the workspace."
+
 #: apps/mailsink/src/features/settings/retention-section.tsx
 msgid "Older messages and logs are purged automatically."
 msgstr "Older messages and logs are purged automatically."
@@ -1581,6 +1617,10 @@ msgstr "Reads every message of the workspace through the Capture API and MCP, wh
 #: apps/mailsink/src/features/connections/credentials-reveal.tsx
 msgid "Ready-to-copy .env snippet"
 msgstr "Ready-to-copy .env snippet"
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "real time"
+msgstr "real time"
 
 #: apps/mailsink/src/features/realtime/live-indicator.tsx
 msgid "Real-time stream (Server-Sent Events) connected"
@@ -2229,6 +2269,10 @@ msgstr "This SMTP username is already taken."
 #: apps/mailsink/src/routes/w.$workspaceSlug.tsx
 msgid "This workspace was deleted (expired or removed through the Admin API)."
 msgstr "This workspace was deleted (expired or removed through the Admin API)."
+
+#: apps/mailsink/src/features/connections/connection-rate-profile.tsx
+msgid "Time scale"
+msgstr "Time scale"
 
 #: apps/mailsink/src/features/logs/api-columns.tsx
 #: apps/mailsink/src/features/logs/smtp-columns.tsx

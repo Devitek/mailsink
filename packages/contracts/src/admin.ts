@@ -10,6 +10,7 @@ import {
   WebhookRetryScale,
 } from './common'
 import { ConnectionId, ConnectionKey, WorkspaceId, WorkspaceKey } from './ids'
+import { RateLimitProfile } from './rate-limit-profile'
 import {
   DEFAULT_RETENTION_SECONDS,
   RateLimitSettings,
@@ -33,7 +34,11 @@ const ConnectionSettingsInput = {
 
 export const ConnectionInput = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('resend'), ...ConnectionSettingsInput }),
-  z.object({ kind: z.literal('brevo'), ...ConnectionSettingsInput }),
+  z.object({
+    kind: z.literal('brevo'),
+    ...ConnectionSettingsInput,
+    rateLimitProfile: RateLimitProfile.nullable().optional(), // Brevo limits per route (D331)
+  }),
   z.object({
     kind: z.literal('smtp'),
     ...ConnectionSettingsInput,
@@ -83,6 +88,7 @@ export const ConnectionView = z.object({
   keyPreview: z.string().nullable(), // "msk_live_3f9a…", never the full key
   retentionSeconds: z.number().int().nullable(),
   rateLimit: RateLimitSettings.nullable(),
+  rateLimitProfile: RateLimitProfile.nullable(), // provider limits per route (D331)
   simulation: SimulationSettingsPatch.nullable(),
   disabledAt: IsoDateTime.nullable(),
   createdAt: IsoDateTime,

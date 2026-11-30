@@ -7,7 +7,9 @@ import type { Connection } from './connections'
 // Changes to an existing connection (#38): the UI server functions and the Admin API.
 // Every lookup is scoped to its workspace, so another workspace's connection is not found.
 
-export type ConnectionPatch = Partial<Pick<Connection, 'name' | 'disabledAt' | 'smtpPasswordHash'>>
+export type ConnectionPatch = Partial<
+  Pick<Connection, 'name' | 'disabledAt' | 'smtpPasswordHash' | 'rateLimitProfile'>
+>
 
 export async function findConnection(
   db: Executor,

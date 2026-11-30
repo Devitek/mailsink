@@ -85,6 +85,13 @@
       "when": 1796082383038,
       "tag": "0011_brevo_template_attachment",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796255183038,
+      "tag": "0013_rate_limit_profile",
+      "breakpoints": true
     }
   ]
 }

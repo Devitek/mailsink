@@ -17,7 +17,10 @@ export const REQUEST_ID = {
   ),
 }
 
-/** Ingestion responses while a rate limit applies (D91): absent when `rateLimit` is null. */
+/**
+ * Ingestion responses while a rate limit applies (D91): absent when `rateLimit` is null and no
+ * provider profile is active; always there on the Brevo routes of a profile (D331).
+ */
 const RATE_LIMIT = {
   'X-RateLimit-Limit': header('X-RateLimit-Limit', optionalCount, 'Requests per window.'),
   'X-RateLimit-Remaining': header(
@@ -33,7 +36,11 @@ const RATE_LIMIT = {
 }
 
 const copy = (name: string, provider: string) =>
-  header(name, z.string().optional(), `${provider} copy of the matching X-RateLimit header.`)
+  header(
+    name,
+    z.string().optional(),
+    `${provider} copy of the matching X-RateLimit header: sent while a limit applies, on every answer of a route covered by the connection's \`rateLimitProfile\`.`,
+  )
 
 /** Provider copies of the rate limit headers, emitted as the provider does. */
 const DIALECT_RATE_LIMIT: Record<ErrorDialect, Record<string, z.ZodType>> = {

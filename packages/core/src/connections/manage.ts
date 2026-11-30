@@ -39,6 +39,18 @@ export interface ManageOptions {
 
 const connectionNotFound = () => new DomainError('not_found', 'Connection not found')
 
+/** Only Brevo has a provider profile so far (D331); Resend joins with its half of #173. */
+function profileNeedsBrevo(): DomainError {
+  const message = 'rateLimitProfile is only available on brevo connections'
+  const params = { code: 'rate_limit_profile_needs_brevo' }
+  return new DomainError('validation_error', message, {
+    details: {
+      in: 'body',
+      issues: [{ path: ['rateLimitProfile'], code: 'custom', message, params }],
+    },
+  })
+}
+
 async function workspaceOf(db: Database, ref: string): Promise<Workspace> {
   const workspace = await findWorkspaceByRef(db, ref)
   if (!workspace) throw new DomainError('not_found', 'Workspace not found')
@@ -136,6 +148,7 @@ export async function updateConnectionSettings(
 ): Promise<ConnectionView> {
   const now = options.now ?? new Date()
   const { workspace, connection } = await connectionOf(db, ref, id)
+  if (patch.rateLimitProfile && connection.kind !== 'brevo') throw profileNeedsBrevo()
   const disabledAt =
     patch.enabled === undefined
       ? connection.disabledAt
@@ -146,7 +159,12 @@ export async function updateConnectionSettings(
     db,
     workspace.id,
     id,
-    { name: patch.name ?? connection.name, disabledAt },
+    {
+      name: patch.name ?? connection.name,
+      disabledAt,
+      rateLimitProfile:
+        patch.rateLimitProfile === undefined ? connection.rateLimitProfile : patch.rateLimitProfile,
+    },
     now,
   )
   if (!row) throw connectionNotFound()

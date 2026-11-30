@@ -41,6 +41,7 @@ export function toConnectionView(row: Connection, displayPrefix?: string): Conne
     keyPreview: displayPrefix ? `${displayPrefix}…` : null,
     retentionSeconds: row.retentionSeconds,
     rateLimit: row.rateLimit,
+    rateLimitProfile: row.rateLimitProfile,
     simulation: row.simulation,
     disabledAt: isoOrNull(row.disabledAt),
     createdAt: iso(row.createdAt),

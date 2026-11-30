@@ -94,6 +94,28 @@ describeDb('connection management', (ctx) => {
     expect(on.disabledAt).toBeNull()
   })
 
+  it('sets and removes the Brevo rate limit profile, refused on another kind (D331)', async () => {
+    const ws = await createTestWorkspace(ctx.db)
+    const brevo = await addConnection(
+      ctx.db,
+      ws.id,
+      { kind: 'brevo', name: 'B', rateLimitProfile: { tier: 'advanced', timeScale: 60 } },
+      options,
+    )
+    expect(brevo.rateLimitProfile).toEqual({ tier: 'advanced', timeScale: 60 })
+    const renamed = await updateConnectionSettings(ctx.db, ws.id, brevo.id, { name: 'B2' })
+    expect(renamed.rateLimitProfile).toEqual({ tier: 'advanced', timeScale: 60 })
+    const off = await updateConnectionSettings(ctx.db, ws.id, brevo.id, { rateLimitProfile: null })
+    expect(off.rateLimitProfile).toBeNull()
+    const resend = await addConnection(ctx.db, ws.id, { kind: 'resend', name: 'R' }, options)
+    expect(resend.rateLimitProfile).toBeNull()
+    await expect(
+      updateConnectionSettings(ctx.db, ws.id, resend.id, {
+        rateLimitProfile: { tier: 'general', timeScale: 1 },
+      }),
+    ).rejects.toMatchObject({ code: 'validation_error' })
+  })
+
   it('deletes a connection with its keys; another workspace cannot reach it', async () => {
     const ws = await createTestWorkspace(ctx.db)
     const other = await insertWorkspace(ctx.db, {

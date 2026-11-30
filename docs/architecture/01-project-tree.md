@@ -430,6 +430,8 @@ mailsink/
 │   │       │                 unique.ts (first open flagged unique, D293)
 │   │       ├── rate-limit/   token-bucket.ts request-guard.ts (guardRequest, smtpGuardReply)
 │   │       │                 smtp-reply.ts                         # D90 to D92
+│   │       │                 brevo-profile.ts (Brevo limits per route) request-limit.ts
+│   │       │                 (requestRateLimit: override > profile > custom) # D331 to D334
 │   │       ├── chaos/        draw.ts smtp-reply.ts                 # D93, D94
 │   │       ├── logs/         writer.ts (createLogWriter, recordSmtpSession) sanitize.ts
 │   │       │                 transcript.ts query.ts views.ts       # #35, D145 to D147

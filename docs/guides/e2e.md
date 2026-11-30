@@ -403,6 +403,18 @@ or `messageId`), `getTransacBlockedContacts` reads the suppression list of the w
 `getBlockedDomains`) are the workspace list the test can also set up or clear with
 `mailsink.blockedDomains.add('acme.test')` and `mailsink.blockedDomains.clear()`.
 
+To test how the application copes with Brevo's rate limits, give the connection a
+`rateLimitProfile` (`{ kind: 'brevo', name: 'app', rateLimitProfile: { tier: 'general' } }`,
+or later `admin.connections.update(ref, id, { rateLimitProfile })`, or the connection panel
+of the UI). Every `/v3` route then takes Brevo's documented limit of its row (1000 requests
+per second to send, 2 per second for `getTransacEmailsList`, 300 per hour for the other
+`/v3/smtp` routes, 100 per hour for routes such as `/v3/webhooks`; tiers `advanced` and
+`extended` as Brevo's higher plans), answers `429 too_many_requests` past it, and always
+sends `x-sib-ratelimit-limit`, `-remaining` and `-reset`. `timeScale: 3600` turns an hourly
+limit into a per second one, so the test reaches and leaves it without waiting. Without a
+profile Mailsink stays unlimited. The official SDK retries a `429` twice by default: pass
+`maxRetries: 0` to see it.
+
 For Brevo webhooks, point the endpoint at the application like in production: the
 `X-Mailin-custom` header given in `headers` comes back in every event, a simulated
 `invalid` status (an invalid address, for instance from a rule such as
