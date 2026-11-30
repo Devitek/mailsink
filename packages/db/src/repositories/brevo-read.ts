@@ -104,7 +104,7 @@ export interface SuppressionPageFilter extends Partial<Pick<OffsetPage, 'since' 
 
 export interface SuppressionPageRow {
   email: string
-  reason: 'hard_bounce' | 'complained' | 'manual'
+  reason: 'hard_bounce' | 'complained' | 'manual' | 'unsubscribed'
   senderEmail: string | null
   createdAt: Date
 }

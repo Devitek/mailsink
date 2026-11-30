@@ -91,11 +91,14 @@ test('sets the Brevo time zone of the workspace (D290)', async ({
 }) => {
   await signIn(page)
   await openSettings(page, ws.slug, 'webhooks')
-  const zone = page.getByLabel('Brevo time zone')
+  // A searchable list of the IANA zones (#190): unknown text matches nothing.
+  const zone = page.getByRole('combobox', { name: 'Brevo time zone' })
   await expect(zone).toHaveValue('Europe/Paris')
   await zone.fill('Mars/Olympus')
-  await expect(page.getByText('An IANA time zone, such as Europe/Paris or UTC.')).toBeVisible()
-  await zone.fill('America/New_York')
+  await expect(page.getByText('No time zone matches.')).toBeVisible()
+  await zone.fill('new_york')
+  await page.getByRole('option', { name: 'America/New_York' }).click()
+  await expect(zone).toHaveValue('America/New_York')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Saved.')).toBeVisible()
   const view = await (await admin.get(`/admin/workspaces/${ws.id}`)).json()

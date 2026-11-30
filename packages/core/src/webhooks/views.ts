@@ -29,6 +29,9 @@ export function toEndpointView(row: WebhookEndpoint): WebhookEndpointView {
     secretPreview:
       row.payloadFormat !== 'brevo' && row.secret ? webhookSecretPreview(row.secret) : null,
     enabled: row.enabled,
+    disabledAt: row.enabled ? null : (row.disabledAt?.toISOString() ?? null),
+    disabledReason: row.enabled ? null : row.disabledReason,
+    failingSince: row.enabled ? null : (row.failingSince?.toISOString() ?? null),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }

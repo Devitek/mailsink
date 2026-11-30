@@ -85,17 +85,20 @@ sequenceDiagram
 
   Note over Q,W: fan-out at status time: endpoints whose scope matches (connection or<br/>workspace) and whose canonical events include it. Formatter chosen by the<br/>endpoint payloadFormat, never by the ingestion channel (D20). Body serialized once.
   Q->>W: claim deliver_webhook
+  opt endpoint disabled (D310) or Brevo pause running (D312)
+    W->>DB: disabled: final failed attempt, nothing sent<br/>paused: same job moved to the end of the pause, no attempt
+  end
   W->>W: formatters[payloadFormat].sign(stored body, attempt timestamp)<br/>unified: X-Mailsink-* · resend: svix-* · brevo: Authorization / custom headers
   opt MAILSINK_WEBHOOK_BLOCK_PRIVATE=true
-    W->>W: resolve the URL host: a private, loopback or link-local address<br/>is a final failed attempt, nothing sent (D150, D155)
+    W->>W: resolve the URL host once: a private, loopback or link-local address<br/>is a final failed attempt, nothing sent (D150, D155), else the request<br/>connects to the checked addresses only (D314)
   end
   W->>E: POST endpoint URL (10 s timeout, redirects not followed)
   alt 2xx
     W->>DB: TX: attempt (exact headers sent) + delivery succeeded
   else error / non-2xx
-    W->>DB: TX: attempt + retrying + next deliver_webhook job (schedule of the format, D294)
+    W->>DB: TX: attempt + retrying + next deliver_webhook job (schedule of the format, D294)<br/>brevo without answer: endpoint paused 10 min (D312), resend failing 5 days: disabled (D310)
   end
-  W->>B: publish webhook.delivery
+  W->>B: publish webhook.delivery (+ webhook.endpoint_disabled, D310)
 ```
 
 ### Live views and manual actions

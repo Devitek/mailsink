@@ -95,7 +95,8 @@ export async function getWebhookDeliveryDetail(
  * Replay (D24, step 4): a new delivery (`replayOf` = the original, a replay of a replay
  * points to the first one) with the same body bytes, sent by a `deliver_webhook` job.
  * `exact` copies the headers of an attempt (default: the last one), signature included;
- * `resign` signs again with a fresh timestamp and the original delivery id.
+ * `resign` signs again with a fresh timestamp and the original delivery id. A disabled
+ * endpoint answers 409.
  */
 export async function replayWebhookDelivery(
   db: Database,
@@ -108,6 +109,10 @@ export async function replayWebhookDelivery(
   if (!source) throw deliveryNotFound()
   const endpoint = await findWebhookEndpoint(db, workspaceId, source.endpointId)
   if (!endpoint) throw deliveryNotFound()
+  // A disabled endpoint receives nothing (D310): its replay would fail without a request.
+  if (!endpoint.enabled) {
+    throw new DomainError('conflict', 'The webhook endpoint is disabled: enable it first')
+  }
   let exactAttemptId: string | undefined
   if (request.mode === 'exact') {
     const attempts = await listWebhookAttempts(db, source.id)

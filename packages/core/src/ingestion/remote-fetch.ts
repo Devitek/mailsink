@@ -1,4 +1,4 @@
-import type { UrlGuard } from '../webhooks/url-guard'
+import { guardRequest, type UrlGuard } from '../webhooks/url-guard'
 
 /** Default of `MAILSINK_ATTACHMENT_FETCH_TIMEOUT_MS`: the whole download, redirects included. */
 export const DEFAULT_ATTACHMENT_FETCH_TIMEOUT_MS = 10_000
@@ -89,15 +89,17 @@ async function readCapped(response: Response, maxBytes: number): Promise<Uint8Ar
 const tooLarge = (maxBytes: number) =>
   new RemoteFetchError('too_large', `the file exceeds the ${maxBytes} bytes limit`)
 
-async function guarded(url: URL, guard: UrlGuard | undefined): Promise<void> {
-  const refused = guard ? await guard(url.href) : null
+/** Checks one hop; the returned `fetch` connects to the checked addresses (D314). */
+async function guarded(url: URL, guard: UrlGuard | undefined) {
+  const { refused, fetch: pinned } = await guardRequest(guard, url.href)
   if (refused) throw new RemoteFetchError('blocked', refused)
+  return pinned
 }
 
 /**
  * Downloads a remote attachment: http or https only, every hop (redirects included) checked
- * by the guard, the whole exchange under `timeoutMs`, the body capped at `maxBytes`.
- * Throws RemoteFetchError.
+ * by the guard and connected to the addresses it checked, the whole exchange under
+ * `timeoutMs`, the body capped at `maxBytes`. Throws RemoteFetchError.
  */
 export async function fetchRemoteFile(
   raw: string,
@@ -105,12 +107,12 @@ export async function fetchRemoteFile(
   options: RemoteAttachmentOptions,
 ): Promise<FetchedFile> {
   const signal = AbortSignal.timeout(options.timeoutMs)
-  const doFetch = options.fetch ?? fetch
   let url = httpUrl(raw)
   try {
     for (let hop = 0; hop <= MAX_ATTACHMENT_REDIRECTS; hop++) {
-      await guarded(url, options.urlGuard)
-      const response = await doFetch(url, { redirect: 'manual', signal })
+      const pinned = await guarded(url, options.urlGuard)
+      const doFetch = options.fetch ?? pinned ?? fetch
+      const response = await doFetch(url.href, { redirect: 'manual', signal })
       const location = response.headers.get('location')
       if (response.status >= 300 && response.status < 400 && location) {
         await response.body?.cancel()

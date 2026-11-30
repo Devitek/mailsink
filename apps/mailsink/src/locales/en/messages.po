@@ -704,6 +704,22 @@ msgstr "disabled"
 msgid "Disabled"
 msgstr "Disabled"
 
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled automatically on {at}: every attempt failed since {since}. Enable it again once the receiver is back."
+msgstr "Disabled automatically on {at}: every attempt failed since {since}. Enable it again once the receiver is back."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled automatically on {at}: every attempt kept failing."
+msgstr "Disabled automatically on {at}: every attempt kept failing."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled by hand on {at}. Pending retries were stopped."
+msgstr "Disabled by hand on {at}. Pending retries were stopped."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled since {at}. Pending retries were stopped."
+msgstr "Disabled since {at}. Pending retries were stopped."
+
 #: apps/mailsink/src/features/connections/connection-panel.tsx
 msgid "Disabled: its credentials are refused (HTTP 403, SMTP 535) until enabled."
 msgstr "Disabled: its credentials are refused (HTTP 403, SMTP 535) until enabled."
@@ -1327,6 +1343,10 @@ msgstr "No template yet."
 msgid "No test contact yet."
 msgstr "No test contact yet."
 
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "No time zone matches."
+msgstr "No time zone matches."
+
 #: apps/mailsink/src/features/message-viewer/history-tab.tsx
 msgid "No webhook delivery for this message."
 msgstr "No webhook delivery for this message."
@@ -1799,6 +1819,10 @@ msgstr "Scheduled send"
 #: apps/mailsink/src/features/webhooks/scope-format-fields.tsx
 msgid "Scope"
 msgstr "Scope"
+
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "Search a time zone"
+msgstr "Search a time zone"
 
 #: apps/mailsink/src/features/workspaces/workspace-sections.tsx
 msgid "Search by slug or name…"

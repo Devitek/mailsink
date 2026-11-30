@@ -73,6 +73,7 @@ export type CreateWorkspaceInput = {
       }
     | undefined
   timezone?: string | undefined
+  webhookRetryScale?: number | null | undefined
   connections?:
     | (
         | {
@@ -325,6 +326,7 @@ export type CreateWorkspaceResult = {
       [x: string]: string
     } | null
     timezone: string
+    webhookRetryScale: number | null
     urls: {
       ui: string
       capture: string
@@ -463,6 +465,7 @@ export type WorkspacePage = {
       [x: string]: string
     } | null
     timezone: string
+    webhookRetryScale: number | null
     urls: {
       ui: string
       capture: string
@@ -523,6 +526,7 @@ export type Workspace = {
     [x: string]: string
   } | null
   timezone: string
+  webhookRetryScale: number | null
   urls: {
     ui: string
     capture: string
@@ -581,6 +585,7 @@ export type WorkspaceDetail = {
     [x: string]: string
   } | null
   timezone: string
+  webhookRetryScale: number | null
   urls: {
     ui: string
     capture: string
@@ -693,6 +698,7 @@ export type UpdateWorkspaceInput = {
       }
     | undefined
   timezone?: string | undefined
+  webhookRetryScale?: number | null | undefined
 }
 export type RotatedWorkspaceKey = {
   workspaceKey: string
@@ -1760,7 +1766,7 @@ export type SuppressionPage = {
   data: {
     id: string
     email: string
-    reason: 'complained' | 'hard_bounce' | 'manual'
+    reason: 'complained' | 'hard_bounce' | 'manual' | 'unsubscribed'
     messageId: string | null
     /** Connection of the message that put the address on the list; null without one. */
     connectionId: string | null
@@ -1883,6 +1889,9 @@ export type WebhookEndpoint = {
   }[]
   secretPreview: string | null
   enabled: boolean
+  disabledAt: string | null
+  disabledReason: 'failing' | 'manual' | null
+  failingSince: string | null
   createdAt: string
   updatedAt: string
 }
@@ -1940,6 +1949,9 @@ export type WebhookEndpointWithSecret = {
   }[]
   secretPreview: string | null
   enabled: boolean
+  disabledAt: string | null
+  disabledReason: 'failing' | 'manual' | null
+  failingSince: string | null
   createdAt: string
   updatedAt: string
   secret: string | null
@@ -2002,6 +2014,9 @@ export type WebhookEndpointPage = {
     }[]
     secretPreview: string | null
     enabled: boolean
+    disabledAt: string | null
+    disabledReason: 'failing' | 'manual' | null
+    failingSince: string | null
     createdAt: string
     updatedAt: string
   }[]
@@ -2400,6 +2415,69 @@ export type StreamEvent =
       }
     }
   | {
+      type: 'webhook.endpoint_disabled'
+      endpoint: {
+        id: string
+        numericId: number
+        connectionId: string | null
+        url: string
+        payloadFormat: 'brevo' | 'resend' | 'unified'
+        events: string[]
+        canonicalEvents: (
+          | 'email.clicked'
+          | 'email.complained'
+          | 'email.deferred'
+          | 'email.delivered'
+          | 'email.failed'
+          | 'email.hard_bounced'
+          | 'email.invalid'
+          | 'email.opened'
+          | 'email.proxy_opened'
+          | 'email.scheduled'
+          | 'email.sent'
+          | 'email.soft_bounced'
+          | 'email.suppressed'
+          | 'email.unique_opened'
+          | 'email.unique_proxy_opened'
+          | 'email.unsubscribed'
+        )[]
+        unsupportedEvents: (
+          | 'email.clicked'
+          | 'email.complained'
+          | 'email.deferred'
+          | 'email.delivered'
+          | 'email.failed'
+          | 'email.hard_bounced'
+          | 'email.invalid'
+          | 'email.opened'
+          | 'email.proxy_opened'
+          | 'email.scheduled'
+          | 'email.sent'
+          | 'email.soft_bounced'
+          | 'email.suppressed'
+          | 'email.unique_opened'
+          | 'email.unique_proxy_opened'
+          | 'email.unsubscribed'
+        )[]
+        description: string | null
+        brevoAuth: {
+          type: 'basic' | 'bearer' | 'none'
+          username?: string | undefined
+        }
+        customHeaders: {
+          key: string
+          value: string
+        }[]
+        secretPreview: string | null
+        enabled: boolean
+        disabledAt: string | null
+        disabledReason: 'failing' | 'manual' | null
+        failingSince: string | null
+        createdAt: string
+        updatedAt: string
+      }
+    }
+  | {
       type: 'log.api'
       log: {
         id: string
@@ -2597,4 +2675,5 @@ export type StreamEventType =
   | 'messages.purged'
   | 'override.changed'
   | 'webhook.delivery'
+  | 'webhook.endpoint_disabled'
   | 'workspace.deleted'

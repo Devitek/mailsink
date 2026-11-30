@@ -8,6 +8,8 @@ import { CanonicalEvent, type ConnectionKind } from './status'
 
 export const PayloadFormat = z.enum(['unified', 'resend', 'brevo'])
 
+export const WebhookDisabledReason = z.enum(['manual', 'failing'])
+
 export const BrevoAuth = z.discriminatedUnion('type', [
   z.object({ type: z.literal('none') }),
   z.object({ type: z.literal('bearer'), token: z.string().min(1).max(500) }),
@@ -77,6 +79,11 @@ export const WebhookEndpointView = z.object({
   customHeaders: z.array(CustomHeader),
   secretPreview: z.string().nullable(),
   enabled: z.boolean(),
+  // Why and since when a disabled endpoint stopped (D310): `manual`, or `failing` (Resend
+  // auto-disable, with the start of the failing period); null while enabled or unknown.
+  disabledAt: IsoDateTime.nullable(),
+  disabledReason: WebhookDisabledReason.nullable(),
+  failingSince: IsoDateTime.nullable(),
   createdAt: IsoDateTime,
   updatedAt: IsoDateTime,
 })
@@ -104,6 +111,7 @@ export const WebhookTestRequest = z.object({ event: z.string().min(1).max(100).o
 
 export type PayloadFormat = z.output<typeof PayloadFormat>
 export type BrevoAuth = z.output<typeof BrevoAuth>
+export type WebhookDisabledReason = z.output<typeof WebhookDisabledReason>
 export type CustomHeader = z.output<typeof CustomHeader>
 export type WebhookEndpointInput = z.output<typeof WebhookEndpointInput>
 export type WebhookEndpointPatch = z.output<typeof WebhookEndpointPatch>

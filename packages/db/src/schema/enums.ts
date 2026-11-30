@@ -40,6 +40,7 @@ export const suppressionReason = pgEnum('suppression_reason', [
   'hard_bounce',
   'complained',
   'manual',
+  'unsubscribed', // Brevo blocks a contact that unsubscribed (D311)
 ])
 // Outgoing webhook dialect, decoupled from the ingestion channel (D20).
 export const payloadFormat = pgEnum('payload_format', ['unified', 'resend', 'brevo'])

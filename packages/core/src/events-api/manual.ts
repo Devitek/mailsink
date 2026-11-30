@@ -46,9 +46,10 @@ function targetsOf(recipients: SimulatedRecipient[], recipient: string | undefin
  * `POST /capture/messages/:id/events` (#34): one event per targeted recipient (every
  * recipient not suppressed when `recipient` is omitted). `opened`, `clicked`,
  * `proxy_opened` and `unsubscribed` only add the event (a first open or proxy open is
- * flagged `unique`, D291); a forced `status` (B1-1) also updates the recipient status, the message aggregate
- * and the suppression list (`hard_bounce`, `complained`, like the simulation). Webhooks fan
- * out in the same transaction (D24).
+ * flagged `unique`, D291), `unsubscribed` also lists the recipients (reason `unsubscribed`,
+ * as Brevo blocks a contact who unsubscribes, D311); a forced `status` (B1-1) also updates
+ * the recipient status, the message aggregate and the suppression list (`hard_bounce`,
+ * `complained`, like the simulation). Webhooks fan out in the same transaction (D24).
  */
 export async function triggerMessageEvent(
   db: Database,
@@ -99,6 +100,18 @@ export async function triggerMessageEvent(
     const events = await markUniqueOpens(tx, messageId, drafted)
     await insertMessageEvents(tx, events)
 
+    if (request.type === 'unsubscribed') {
+      await addSuppressions(
+        tx,
+        targets.map((r) => ({
+          id: newId('sup'),
+          workspaceId,
+          email: r.email,
+          reason: 'unsubscribed' as const,
+          messageId,
+        })),
+      )
+    }
     let messageStatus: DeliveryStatus | undefined
     if (request.type === 'status') {
       await setRecipientsStatus(

@@ -1,6 +1,6 @@
 import type { RateLimitSettings, SimulationSettings } from '@mailsink/contracts'
 import { sql } from 'drizzle-orm'
-import { boolean, index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
+import { boolean, doublePrecision, index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
 import { createdAt, tstz } from './columns'
 
 /** Default of `workspaces.simulation`: the defaults of the SimulationSettings contract. */
@@ -37,6 +37,9 @@ export const workspaces = pgTable(
     metadata: jsonb('metadata').$type<Record<string, string>>(), // e.g. CI run id
     // Brevo webhook `date` and Brevo read days (D23, D284), Europe/Paris by default (D290).
     timezone: text('timezone').notNull().default('Europe/Paris'),
+    // Accelerated webhook retries of this workspace (D313), in (0, 1]; null: the global
+    // `MAILSINK_WEBHOOK_RETRY_SCALE`.
+    webhookRetryScale: doublePrecision('webhook_retry_scale'),
     createdVia: text('created_via', { enum: ['ui', 'admin_api'] }).notNull(),
     createdAt: createdAt(),
     updatedAt: createdAt('updated_at'),

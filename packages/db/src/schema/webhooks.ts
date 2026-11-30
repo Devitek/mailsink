@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { boolean, check, index, integer, jsonb, pgTable, text } from 'drizzle-orm/pg-core'
-import { createdAt } from './columns'
+import { createdAt, tstz } from './columns'
 import { connections } from './connections'
 import { brevoAuthType, payloadFormat, webhookEvent } from './enums'
 import { workspaces } from './workspaces'
@@ -34,6 +34,15 @@ export const webhookEndpoints = pgTable(
       .default([]),
     description: text('description'),
     enabled: boolean('enabled').notNull().default(true),
+    // When and why the endpoint was disabled (D310): `manual` (PATCH, UI) or `failing`
+    // (Resend auto-disable after 5 days of failures, with the start of the failing period).
+    disabledAt: tstz('disabled_at'),
+    disabledReason: text('disabled_reason', { enum: ['manual', 'failing'] }),
+    failingSince: tstz('failing_since'),
+    // Last re-enable: the auto-disable clock ignores the failures before it (D310).
+    reenabledAt: tstz('reenabled_at'),
+    // Brevo pauses an unresponsive server for 10 minutes (D312): no attempt before it.
+    pausedUntil: tstz('paused_until'),
     createdAt: createdAt(),
     updatedAt: createdAt('updated_at'),
   },

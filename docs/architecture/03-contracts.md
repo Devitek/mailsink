@@ -284,6 +284,7 @@ export const CreateWorkspaceRequest = z.object({
   simulation: SimulationSettings.optional(),
   metadata: z.record(z.string(), z.string().max(256)).optional(), // createdBy: D218
   timezone: TimeZone.optional(),                    // IANA; default Europe/Paris (D290)
+  webhookRetryScale: WebhookRetryScale.nullable().optional(), // (0, 1]; null: global (D313)
   connections: z.array(ConnectionInput).max(20).default([]),
   templates: TemplateSeed.optional(),               // Brevo templates seed (#30)
 }).refine((w) => w.ephemeral || w.idleTtlSeconds === undefined,
@@ -305,6 +306,7 @@ export const WorkspaceView = z.object({ id: WorkspaceId, slug: Slug, name: z.str
   maxMessages: z.number().int().nullable(), rateLimit: RateLimitSettings.nullable(),
   simulation: SimulationSettings, metadata: z.record(z.string(), z.string()).nullable(),
   timezone: z.string(),                             // Brevo webhook `date`, read days (D290)
+  webhookRetryScale: z.number().nullable(),         // null: MAILSINK_WEBHOOK_RETRY_SCALE (D313)
   urls: z.object({ ui: z.string(), capture: z.string(), mcp: z.string() }),
   createdAt: IsoDateTime })
 export const WorkspaceDetail = WorkspaceView.extend({ connections: z.array(ConnectionView) })
@@ -392,7 +394,8 @@ export const UpdateWorkspaceRequest = z.object({ name: Name.optional(),
   rateLimit: RateLimitSettings.nullable().optional(),
   maxMessages: z.number().int().positive().nullable().optional(), // null = unbounded (#43)
   simulation: SimulationSettings.optional(),                     // replaced whole
-  timezone: TimeZone.optional() })                               // at least one key (D290)
+  timezone: TimeZone.optional(),                                 // D290
+  webhookRetryScale: WebhookRetryScale.nullable().optional() })  // at least one key (D313)
 // TimeZone (common.ts): an IANA zone `Intl` knows (`UTC` included), else 422 with
 // `params.code = invalid_timezone`.
 export const UpdateConnectionRequest = z.object({ name: Name.optional(),
@@ -975,7 +978,8 @@ export const BrevoBlockedContactsResponse = z.object({ count: z.number().int(),
   address (null for a manual entry or a purged message); `senders` keeps the rows listed by
   one of them. Reasons: `hard_bounce` -> `hardBounce` « Hard bounce », `complained` ->
   `contactFlaggedAsSpam` « Contact flagged as spam », `manual` -> `adminBlocked` « Admin
-  blocked »; the unsubscription codes are never produced.
+  blocked », `unsubscribed` -> `unsubscribedViaEmail` « Unsubscribed via email » (D311);
+  `unsubscribedViaApi` and `unsubscribedViaMA` are never produced.
 - `DELETE /v3/smtp/blockedContacts/{email}` (D276): removes the address (URL-encoded, case
   insensitive) from the workspace list, `204`; an address not listed is
   `404 document_not_found`, an invalid one `400 invalid_parameter`.
@@ -1244,7 +1248,7 @@ export const TriggerEventRequest = z.discriminatedUnion('type', [
     userAgent: z.string().optional() }),
   // Brevo-only engagement, forced and never drawn (#165, D291): an open through a privacy
   // proxy (Brevo `proxy_open`, `unique_proxy_open` the first time) and an unsubscription.
-  // No status changes, nothing is listed.
+  // No status changes; `unsubscribed` lists its recipients (reason unsubscribed, D311).
   z.object({ type: z.literal('proxy_opened'), recipient: z.email().optional(),
     userAgent: z.string().optional() }),
   z.object({ type: z.literal('unsubscribed'), recipient: z.email().optional(),
@@ -1276,7 +1280,8 @@ export const PurgeResponse = z.object({ count: z.number().int().min(0) })
 
 // suppression.ts
 export const SuppressionId = prefixedId('sup')
-export const SuppressionReason = z.enum(['hard_bounce', 'complained', 'manual'])
+export const SuppressionReason = z.enum(['hard_bounce', 'complained', 'manual',
+  'unsubscribed'])                          // a forced Brevo unsubscription (D311)
 export const ListSuppressionsQuery = z.object({ email: z.string().optional(), // substring
   limit: PageLimit, cursor: SuppressionId.optional() })
 export const DeleteSuppressionsQuery = z.object({ email: Email.optional() }) // omitted = all
@@ -1423,7 +1428,9 @@ Behaviour (#26, propositions D80 to D84):
 - `connectionId` keeps the `log.api` and `log.smtp` frames of that connection only (a
   call or session without connection is dropped, like a message without one).
 - `webhook.delivery` frames carry the `connectionId` of the endpoint scope: a Workspace
-  endpoint's frames are dropped by a `connectionId` filter (D144).
+  endpoint's frames are dropped by a `connectionId` filter (D144). So do the
+  `webhook.endpoint_disabled` frames (no `id:`), published when an attempt auto-disables a
+  failing Resend-format endpoint: Mailsink's counterpart of Resend's team email (D310).
 
 ```ts
 export const StreamEvent = z.discriminatedUnion('type', [
@@ -1432,6 +1439,7 @@ export const StreamEvent = z.discriminatedUnion('type', [
     status: DeliveryStatus, recipient: z.string().nullable() }),
   z.object({ type: z.literal('message.event'), messageId: MessageId, event: MessageEventView }),
   z.object({ type: z.literal('webhook.delivery'), delivery: WebhookDeliveryView }),
+  z.object({ type: z.literal('webhook.endpoint_disabled'), endpoint: WebhookEndpointView }),
   z.object({ type: z.literal('log.api'), log: ApiLogSummary }),
   z.object({ type: z.literal('log.smtp'), session: SmtpSessionSummary }),
   z.object({ type: z.literal('override.changed'), state: OverrideState }),
@@ -1646,6 +1654,11 @@ export const WebhookEndpointView = z.object({
     username: z.string().optional() }),   // credentials are never returned
   customHeaders: z.array(CustomHeader),
   secretPreview: z.string().nullable(), enabled: z.boolean(),
+  // Null while enabled (D310): when, why (`manual` or `failing`, null when unknown: rows
+  // disabled before migration 0009) and, for `failing`, the first failing attempt.
+  disabledAt: IsoDateTime.nullable(),
+  disabledReason: z.enum(['manual', 'failing']).nullable(),
+  failingSince: IsoDateTime.nullable(),
   createdAt: IsoDateTime, updatedAt: IsoDateTime,
 })
 // POST answers 201 WebhookEndpointWithSecret (= view + `secret`, the clear whsec_ shown
@@ -1717,14 +1730,27 @@ Behaviour (#32, #33, #34, D135 to D144, D150 to D155):
   | `brevo` | 5 | 10 min, 1 h, 2 h, 8 h (Brevo retry mechanism) | the last attempt, a `4xx` other than `429`, any `5xx` |
 
   `MAILSINK_WEBHOOK_RETRY_SCALE` (above 0, at most 1, default 1) multiplies every delay:
-  `0.001` runs the schedules a thousand times faster for test runs. A `resend` endpoint
-  whose attempts all failed for 5 days (scaled the same way) is disabled (`enabled:
-  false`) after its next definitive failure, as Resend does.
+  `0.001` runs the schedules a thousand times faster for test runs; the workspace
+  `webhookRetryScale` (Admin API, D313) wins over it when set. A `resend` endpoint whose
+  attempts since its last success and its last re-enable all failed for 5 days (scaled
+  the same way) is disabled (`enabled: false`, `disabledReason: failing`, `failingSince`)
+  after its next definitive failure, as Resend does, and a `webhook.endpoint_disabled`
+  frame is published (D310). A `brevo` attempt that got no HTTP answer (network error,
+  timeout) pauses the endpoint for 10 minutes (scaled): until then its attempt jobs record
+  nothing and move to the end of the pause (D312).
+- Disabled endpoints (D310): an attempt job whose endpoint is disabled (by hand or
+  automatically, any format) records a final failed attempt that sent nothing (`error:
+  endpoint disabled: nothing sent`) and marks the delivery `failed`, as Resend and Brevo
+  stop the attempts of a disabled or deleted endpoint; deleting an endpoint deletes its
+  deliveries. Re-enabling restarts the auto-disable clock and lifts a Brevo pause; a
+  replay to a disabled endpoint is a 409; the test send still goes out.
   Redirects are not followed (a 3xx fails); network errors and timeouts are stored in the
   attempt `error`. A job whose attempt is already recorded does nothing. With
   `MAILSINK_WEBHOOK_BLOCK_PRIVATE=true`, each attempt first resolves the URL host: a
   blocked address makes the attempt fail at once, final and never sent
   (`error: blocked: <host> resolves to …`, D155); this covers the test send and replays.
+  The request then connects only to the addresses checked (DNS rebinding, D314), host
+  name, `Host` and TLS SNI unchanged; a host that did not resolve fails (`ENOTFOUND`).
 - Retention (D154): a finished delivery (`succeeded`, `failed`) and its attempts are
   purged by the retention pass once older than the retention of the endpoint scope (the
   connection's when it sets one, else the workspace's); deliveries in flight wait.
@@ -1807,7 +1833,8 @@ that type on the message, fans out two canonical events: `email.unique_opened` (
 `email.unique_proxy_opened`) then `email.opened` (or `email.proxy_opened`);
 `canonicalEventsOf(event)` gives the list. The event types `proxy_opened` and
 `unsubscribed` are forced only (Capture events API, MCP, viewer « Simulate »), never drawn
-by the rates (owner 24/11, #159). Brevo's create-webhook lists `uniqueOpened` and
+by the rates (owner 24/11, #159); a forced `unsubscribed` lists its recipients (reason
+`unsubscribed`), as Brevo blocks the contact (D311). Brevo's create-webhook lists `uniqueOpened` and
 `unsubscribed` but no subscription name for the proxy events: Mailsink accepts
 `proxyOpen` and `uniqueProxyOpen`. Resend has none of these events: they are never sent
 in that format.
@@ -1932,8 +1959,8 @@ export const BrevoWebhookPayload = z.object({
   ts_epoch: z.number().int(),                        // ms of the send; click: of the click (D292)
   'message-id': z.string(),                          // "<…@smtp-relay.mailin.fr>"
   subject: z.string(),
-  tag: z.string().optional(),                        // first tag
-  tags: z.array(z.string()).optional(),
+  tag: z.string().optional(),     // first tag; JSON string of the tags on unsubscribed,
+  tags: z.array(z.string()).optional(), // proxy_open, unique_proxy_open (D315)
   template_id: z.number().int().optional(),
   'X-Mailin-custom': z.string().optional(),       // the message header (any case, #149)
   link: z.string().optional(),                       // click
@@ -1951,7 +1978,10 @@ export const BrevoWebhookPayload = z.object({
 
 `date` is written in the workspace `timezone` (IANA), Europe/Paris by default since Brevo
 dates its webhooks in CET/CEST (D23, D290); `PATCH /admin/workspaces/:id { timezone }`
-changes it. `unique_proxy_open` also carries `link: ""`, as Brevo documents it.
+changes it. `unique_proxy_open` also carries `link: ""`, as Brevo documents it. Tags
+follow Brevo's examples per event (D315): `unsubscribed` and `proxy_open` send `tag` as a
+JSON string of the tags (`"[\"a\", \"b\"]"`) without `tags`, `unique_proxy_open` sends
+both that string and the `tags` array, every other event `tags` and `tag` = the first tag.
 
 Brevo does not sign webhooks. Its documented receiver-side protections are the webhook
 `auth` (bearer token, or basic auth credentials) and custom `headers`, which Mailsink
