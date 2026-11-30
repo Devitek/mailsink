@@ -219,6 +219,9 @@ mailsink/
 │   │   │   │   ├── webhooks-fns.ts  webhooks.server.ts  webhooks-types.ts  # endpoints
 │   │   │   │   ├── templates-fns.ts  templates.server.ts  # Brevo templates, pages of 200
 │   │   │   │   ├── test-contacts-fns.ts  test-contacts.server.ts  # test contacts (#171)
+│   │   │   │   ├── unsubscribe-fns.ts  unsubscribe.server.ts  # public unsubscribe page of
+│   │   │   │   │                          # the Brevo `{{ unsubscribe }}` link, no session
+│   │   │   │   │                          # (D337)
 │   │   │   │   └── workspace-types.ts     # UI views of a workspace
 │   │   │   ├── http/start-server.ts       # request helpers of TanStack Start (cookies,
 │   │   │   │                              # request), never imported statically (#99, #106)
@@ -258,6 +261,9 @@ mailsink/
 │   │   │   │   ├── test-contacts/         # « Test contacts » block of the templates section:
 │   │   │   │   │                          # list, JSON attributes editor (D287)
 │   │   │   │   ├── mcp-config/            # MCP endpoint and client snippets (D204)
+│   │   │   │   ├── unsubscribe/           # public unsubscribe page: confirm, done, invalid
+│   │   │   │   │                          # link (route w.$workspaceSlug_.unsubscribe.tsx,
+│   │   │   │   │                          # outside the signed-in layout, D337)
 │   │   │   │   └── realtime/              # useWorkspaceStream(): EventSource -> Query cache
 │   │   │   │                              # (apply-stream-event.ts, D178), live indicator
 │   │   │   ├── i18n/                      # Lingui (D17, D18)
@@ -302,12 +308,15 @@ mailsink/
 │   │       │                              # per-recipient status, links with rebase, bounce
 │   │       │                              # override), realtime.spec.ts (SSE
 │   │       │                              # stream, wait=true on the built server),
-│   │       │                              # brevo.spec.ts (official SDK, template),
+│   │       │                              # brevo.spec.ts (official SDK, template, unsubscribe page),
 │   │       │                              # webhooks.spec.ts (local receiver, test send)
-│   │       └── fallback/                  # own build with a test-only `de` locale (D64):
-│   │                                      # playwright.config.ts, vite.config.ts,
-│   │                                      # lingui.config.ts, de.po, fallback.spec.ts,
-│   │                                      # messages.ts (test-only EN tagline of that build)
+│   │       ├── fallback/                  # own build with a test-only `de` locale (D64):
+│   │       │                              # playwright.config.ts, vite.config.ts,
+│   │       │                              # lingui.config.ts, de.po, fallback.spec.ts,
+│   │       │                              # messages.ts (test-only EN tagline of that build)
+│   │       └── no-fetch/                  # the main build served with
+│   │                                      # MAILSINK_FETCH_ATTACHMENTS=false (D339):
+│   │                                      # playwright.config.ts, unfetched.spec.ts (D324)
 │   └── docs/                              # documentation website (D265), Astro Starlight,
 │       │                                  # GitHub Pages at mailsink.devitek.fr (D268)
 │       ├── astro.config.ts                # Starlight, sidebar, starlight-openapi (D266),

@@ -72,7 +72,7 @@ describe('fromBrevoRequest with template fields', () => {
     expect(emails[1]?.metadata).toBeNull()
   })
 
-  it('renders the link variables to the message in the Mailsink UI', () => {
+  it('renders the link variables to the message and unsubscribe pages of the UI', () => {
     const tpl = brevoTemplate({
       html: '<a href="{{ mirror }}">web</a> <a href="{{ unsubscribe }}">u</a>',
       text: '{{ update_profile }} {{ doubleoptin }}',
@@ -83,7 +83,8 @@ describe('fromBrevoRequest with template fields', () => {
       linkBase: 'https://mail.acme.test/w/demo',
     })
     const page = 'https://mail.acme.test/w/demo?m=msg_1'
-    expect(email?.html).toBe(`<a href="${page}">web</a> <a href="${page}#unsubscribe">u</a>`)
+    const unsubscribe = 'https://mail.acme.test/w/demo/unsubscribe?m=msg_1'
+    expect(email?.html).toBe(`<a href="${page}">web</a> <a href="${unsubscribe}">u</a>`)
     expect(email?.text).toBe(`${page}#update_profile ${page}#doubleoptin`)
   })
 

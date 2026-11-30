@@ -1,6 +1,7 @@
 import {
   Address,
   type AddressOut,
+  BrevoTemplateAttachmentUrl,
   type TemplateInputRaw,
   type TemplatePatch,
   type TemplateView,
@@ -19,6 +20,8 @@ export type TemplateValues = {
   text: string
   /** `Name <email>` or a bare address; blank = the request must give a sender. */
   sender: string
+  /** Brevo `attachmentUrl`, attached to every send (D316, D336); blank = none. */
+  attachmentUrl: string
   /** Brevo refuses to send an inactive template (D285). */
   isActive: boolean
 }
@@ -30,6 +33,7 @@ export const templateDefaults = (): TemplateValues => ({
   html: '',
   text: '',
   sender: '',
+  attachmentUrl: '',
   isActive: true,
 })
 
@@ -43,10 +47,17 @@ export const templateValues = (view: TemplateView): TemplateValues => ({
   html: view.html ?? '',
   text: view.text ?? '',
   sender: senderText(view.sender),
+  attachmentUrl: view.attachmentUrl ?? '',
   isActive: view.isActive,
 })
 
-export type TemplateMessages = { required: string; body: string; id: string; sender: string }
+export type TemplateMessages = {
+  required: string
+  body: string
+  id: string
+  sender: string
+  attachmentUrl: string
+}
 
 const ID_RE = /^\s*([1-9]\d{0,9})?\s*$/
 
@@ -62,6 +73,12 @@ export const templateSchema = (m: TemplateMessages) =>
       html: z.string(),
       text: z.string(),
       sender: z.string().refine((v) => v.trim() === '' || Address.safeParse(v).success, m.sender),
+      attachmentUrl: z
+        .string()
+        .refine(
+          (v) => v.trim() === '' || BrevoTemplateAttachmentUrl.safeParse(v.trim()).success,
+          m.attachmentUrl,
+        ),
       isActive: z.boolean(),
     })
     .superRefine((v, ctx) => {
@@ -81,6 +98,7 @@ export function toTemplateInput(values: TemplateValues): TemplateInputRaw {
     html: orNull(values.html),
     text: orNull(values.text),
     ...(values.sender.trim() ? { sender: values.sender.trim() } : {}),
+    ...(values.attachmentUrl.trim() ? { attachmentUrl: values.attachmentUrl.trim() } : {}),
     isActive: values.isActive,
   }
 }
@@ -92,6 +110,7 @@ export function toTemplatePatch(values: TemplateValues): z.input<typeof Template
     html: orNull(values.html),
     text: orNull(values.text),
     sender: orNull(values.sender.trim()),
+    attachmentUrl: orNull(values.attachmentUrl.trim()),
     isActive: values.isActive,
   }
 }

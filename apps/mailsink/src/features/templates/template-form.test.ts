@@ -9,7 +9,13 @@ import {
   toTemplatePatch,
 } from './template-form'
 
-const messages = { required: 'required', body: 'body', id: 'id', sender: 'sender' }
+const messages = {
+  required: 'required',
+  body: 'body',
+  id: 'id',
+  sender: 'sender',
+  attachmentUrl: 'attachmentUrl',
+}
 
 describe('template form', () => {
   it('builds a creation request, a blank id letting the server number it', () => {
@@ -29,6 +35,8 @@ describe('template form', () => {
       isActive: true,
     })
     expect(toTemplateInput({ ...values, externalId: '42' }).externalId).toBe(42)
+    const url = ' https://files.example.com/terms.pdf '
+    expect(toTemplateInput({ ...values, attachmentUrl: url }).attachmentUrl).toBe(url.trim())
   })
 
   it('reads a template back and patches every field, blanks cleared', () => {
@@ -45,6 +53,7 @@ describe('template form', () => {
       replyTo: null,
       tag: null,
       toField: null,
+      attachmentUrl: 'https://files.example.com/terms.pdf',
       testSent: false,
       createdAt: '',
       updatedAt: '',
@@ -53,28 +62,33 @@ describe('template form', () => {
       externalId: '7',
       html: '',
       sender: 'a@x.test',
+      attachmentUrl: 'https://files.example.com/terms.pdf',
       isActive: false,
     })
-    expect(TemplatePatch.parse(toTemplatePatch({ ...values, sender: '' }))).toEqual({
+    const blanks = { ...values, sender: '', attachmentUrl: ' ' }
+    expect(TemplatePatch.parse(toTemplatePatch(blanks))).toEqual({
       name: 'Reset',
       subject: 'Reset',
       html: null,
       text: 'Reset',
       sender: null,
+      attachmentUrl: null,
       isActive: false,
     })
   })
 
-  it('needs a name, a body, a positive id and a valid sender', () => {
+  it('needs a name, a body, a positive id, a valid sender and attachment URL', () => {
     const result = templateSchema(messages).safeParse({
       ...templateDefaults(),
       externalId: '0',
       sender: 'not an address',
+      attachmentUrl: 'https://files.example.com/run.exe',
     })
     expect(result.error?.issues.map((i) => i.path.join('.'))).toEqual([
       'externalId',
       'name',
       'sender',
+      'attachmentUrl',
       'html',
     ])
   })

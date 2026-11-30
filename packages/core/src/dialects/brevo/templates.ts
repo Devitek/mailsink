@@ -95,8 +95,8 @@ export async function createBrevoTemplate(
   fetch: BrevoTemplateFetch = DEFAULT_TEMPLATE_FETCH,
 ): Promise<{ id: number }> {
   const html = await htmlOf(body, fetch) // downloaded before the transaction
-  const [view] = await db.transaction(async (tx) => {
-    const views = await insertTemplateInputs(tx, workspaceId, [
+  const [view] = await db.transaction((tx) =>
+    insertTemplateInputs(tx, workspaceId, [
       {
         name: body.templateName,
         subject: body.subject,
@@ -107,16 +107,10 @@ export async function createBrevoTemplate(
         replyTo: body.replyTo ?? null,
         tag: body.tag ?? null,
         toField: body.toField ?? null,
+        attachmentUrl: body.attachmentUrl ?? null,
       },
-    ])
-    const [created] = views
-    if (created && body.attachmentUrl !== undefined) {
-      await updateTemplate(tx, workspaceId, created.externalId, {
-        attachmentUrl: body.attachmentUrl,
-      })
-    }
-    return views
-  })
+    ]),
+  )
   if (!view) throw new Error('template not inserted')
   return { id: view.externalId }
 }

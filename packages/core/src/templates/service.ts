@@ -147,6 +147,7 @@ function templateChanges(patch: TemplatePatch): TemplateChanges {
   if (patch.replyTo !== undefined) changes.replyTo = patch.replyTo
   if (patch.tag !== undefined) changes.tag = patch.tag
   if (patch.toField !== undefined) changes.toField = patch.toField
+  if (patch.attachmentUrl !== undefined) changes.attachmentUrl = patch.attachmentUrl
   return changes
 }
 

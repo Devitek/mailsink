@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { brevoAttachmentExtension } from './brevo-rules'
 import { Email, issue } from './common'
-import { CustomTemplateId, TemplateExternalId } from './templates'
+import { BrevoTemplateAttachmentUrl, CustomTemplateId, TemplateExternalId } from './templates'
 
 // Brevo template routes of a `brevo` connection (#170, D285), checked against
 // developers.brevo.com on 29/11/2026: `GET/POST /v3/smtp/templates`,
@@ -57,31 +56,12 @@ const HtmlContent = z
     issue('html_too_short', 'htmlContent must have more than 10 characters'),
   )
 
-/** Extensions create-smtp-template allows for `attachmentUrl` (checked 30/11/2026). */
-export const BREVO_TEMPLATE_ATTACHMENT_EXTENSIONS: ReadonlySet<string> = new Set(
-  (
-    'xlsx xls ods docx docm doc csv pdf txt gif jpg jpeg png tif tiff rtf bmp cgm css shtml ' +
-    'html htm zip xml ppt pptx tar ez ics mobi msg pub eps'
-  ).split(' '),
-)
-
-/** An absolute http(s) URL whose last segment has an allowed extension (D316). */
-const AttachmentUrl = z
-  .url({ protocol: /^https?$/ })
-  .refine(
-    (url) => BREVO_TEMPLATE_ATTACHMENT_EXTENSIONS.has(brevoAttachmentExtension({ url }) ?? ''),
-    issue(
-      'attachment_extension_unsupported',
-      'Unsupported file extension: see the supported extensions of attachmentUrl',
-    ),
-  )
-
 const Fields = {
   htmlContent: HtmlContent.optional(),
   /** Downloaded once by the create or update (D316); `htmlContent` wins when both are sent. */
   htmlUrl: z.url({ protocol: /^https?$/ }).optional(),
   /** Downloaded and attached to every send of the template (D316). */
-  attachmentUrl: AttachmentUrl.optional(),
+  attachmentUrl: BrevoTemplateAttachmentUrl.optional(),
   isActive: z.boolean().optional(),
   replyTo: Email.optional(),
   tag: z.string().max(256).optional(),

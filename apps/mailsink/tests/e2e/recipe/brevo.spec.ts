@@ -1,6 +1,6 @@
 import { BrevoClient } from '@getbrevo/brevo'
 import { BASE_URL } from '../web-server'
-import { expect, getLink, mailsinkOptions, test } from './fixtures'
+import { expect, getLink, mailsinkOptions, openLink, test } from './fixtures'
 
 // docs/guides/e2e.md, « Sending with the Brevo SDK »: this file's workers get a `brevo`
 // connection seeded with the templates of the app; the official SDK is pointed at Mailsink.
@@ -19,6 +19,13 @@ test.use({
         subject: 'Reset for {{ params.name }}',
         html: '<p>Hi {{ params.name }}, <a href="{{ params.url }}">reset</a></p>',
         sender: { email: 'support@acme.test', name: 'Support' },
+      },
+      {
+        externalId: 13,
+        name: 'Newsletter',
+        subject: 'News for {{ params.name }}',
+        html: '<p>News</p><a href="{{ unsubscribe }}">Unsubscribe</a>',
+        sender: { email: 'news@acme.test', name: 'Acme' },
       },
     ],
   },
@@ -75,4 +82,34 @@ test('the Brevo SDK reads back its sends and the blocked contacts', async ({
   })
   const after = await brevo.transactionalEmails.getTransacBlockedContacts()
   expect(after.contacts?.map((c) => c.email)).not.toContain('sam+bounce@example.com')
+})
+
+test('the unsubscribe link of a template unsubscribes the recipient once confirmed (D337)', async ({
+  mailsinkWorkspace,
+  expectEmail,
+  page,
+}) => {
+  const { BREVO_API_KEY, BREVO_BASE_URL } = mailsinkWorkspace.env
+  const brevo = new BrevoClient({ apiKey: BREVO_API_KEY, baseUrl: BREVO_BASE_URL, maxRetries: 0 })
+  await brevo.transactionalEmails.sendTransacEmail({
+    templateId: 13,
+    to: [{ email: 'lea@example.com' }],
+    params: { name: 'Lea' },
+  })
+  const email = await expectEmail({ to: 'lea@example.com', status: 'delivered' })
+
+  // The recipient has no Mailsink session: the page is public, as Brevo's is.
+  await openLink(page, email, '/unsubscribe')
+  await expect(page.locator('html')).toHaveAttribute('data-hydrated', '')
+  await expect(page.getByText('lea@example.com')).toBeVisible()
+  await page.getByRole('button', { name: 'Unsubscribe' }).click()
+  await expect(page.getByRole('heading', { name: 'You are unsubscribed' })).toBeVisible()
+
+  const blocked = await brevo.transactionalEmails.getTransacBlockedContacts()
+  expect(blocked.contacts).toContainEqual(
+    expect.objectContaining({
+      email: 'lea@example.com',
+      reason: expect.objectContaining({ code: 'unsubscribedViaEmail' }),
+    }),
+  )
 })

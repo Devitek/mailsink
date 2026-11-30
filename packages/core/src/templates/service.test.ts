@@ -62,6 +62,22 @@ describeDb('templates service', (ctx) => {
     )
   })
 
+  it('stores, changes and clears attachmentUrl (D336)', async () => {
+    const url = 'https://files.example.com/terms.pdf'
+    const created = await createTemplate(ctx.db, slug, input({ attachmentUrl: url }))
+    expect(created.attachmentUrl).toBe(url)
+    const other = 'https://files.example.com/price-list.csv'
+    const id = created.externalId
+    const changed = await patchTemplate(ctx.db, slug, id, TemplatePatch.parse({ name: 'Terms' }))
+    expect(changed.attachmentUrl).toBe(url)
+    const moved = TemplatePatch.parse({ attachmentUrl: other })
+    expect((await patchTemplate(ctx.db, slug, id, moved)).attachmentUrl).toBe(other)
+    const cleared = TemplatePatch.parse({ attachmentUrl: null })
+    expect((await getTemplateView(ctx.db, slug, id)).attachmentUrl).toBe(other)
+    expect((await patchTemplate(ctx.db, slug, id, cleared)).attachmentUrl).toBeNull()
+    await removeTemplate(ctx.db, slug, id)
+  })
+
   it('deletes, then answers 404', async () => {
     await removeTemplate(ctx.db, slug, 11)
     expect(await codeOf(getTemplateView(ctx.db, slug, 11))).toBe('not_found')

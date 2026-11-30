@@ -261,6 +261,10 @@ msgstr "Une adresse comme Shop <shop@example.test>."
 msgid "An HTML or a text body is required."
 msgstr "Un corps HTML ou texte est requis."
 
+#: apps/mailsink/src/features/templates/template-form-view.tsx
+msgid "An http(s) URL ending with a file extension Brevo accepts, such as .pdf."
+msgstr "Une URL http(s) terminée par une extension de fichier acceptée par Brevo, comme .pdf."
+
 #: apps/mailsink/src/features/webhooks/endpoint-form-view.tsx
 msgid "An http(s) URL."
 msgstr "Une URL http(s)."
@@ -301,6 +305,10 @@ msgstr "Appliquer"
 #: apps/mailsink/src/features/override/panel-footer.tsx
 msgid "Apply the override"
 msgstr "Appliquer l'override"
+
+#: apps/mailsink/src/features/templates/template-form-view.tsx
+msgid "Attachment URL"
+msgstr "URL de la pièce jointe"
 
 #. placeholder {0}: files.length
 #: apps/mailsink/src/features/message-viewer/attachments-section.tsx
@@ -736,6 +744,10 @@ msgstr "Télécharger"
 msgid "Download .eml"
 msgstr "Télécharger le .eml"
 
+#: apps/mailsink/src/features/templates/template-form-view.tsx
+msgid "Downloaded and attached to every Brevo send of this template."
+msgstr "Téléchargée et jointe à chaque envoi Brevo de ce template."
+
 #: apps/mailsink/src/features/settings/simulation-section.tsx
 msgid "Drawn in this order for each recipient; the remainder is delivered."
 msgstr "Tirés dans cet ordre pour chaque destinataire ; le reste est délivré."
@@ -1153,6 +1165,11 @@ msgstr "Type de log"
 #: apps/mailsink/src/routes/w.$workspaceSlug.logs.tsx
 msgid "Logs"
 msgstr "Logs"
+
+#. placeholder {0}: page.workspaceName
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+msgid "Mailsink recorded an unsubscribed event and added the recipients to the suppression list of {0}."
+msgstr "Mailsink a enregistré un événement de désinscription et ajouté les destinataires à la suppression list de {0}."
 
 #: apps/mailsink/src/features/connections/connection-webhooks.tsx
 msgid "Manage / Add a webhook →"
@@ -2109,6 +2126,10 @@ msgstr "Le champ date des webhooks Brevo et les jours des routes de lecture Brev
 msgid "The demo messages could not be loaded. Try again."
 msgstr "Les messages de démo n'ont pas pu être chargés. Réessayez."
 
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+msgid "The email it comes from was deleted from this Mailsink workspace."
+msgstr "L'e-mail d'où il provient a été supprimé de ce workspace Mailsink."
+
 #: apps/mailsink/src/features/logs/logs-more-filters.tsx
 msgid "The end comes before the start."
 msgstr "La fin précède le début."
@@ -2170,6 +2191,10 @@ msgstr "Suppression list vide."
 msgid "The template could not be saved. Try again."
 msgstr "Le template n'a pas pu être enregistré. Réessayez."
 
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+msgid "The unsubscription failed. Try again."
+msgstr "La désinscription a échoué. Réessayez."
+
 #: apps/mailsink/src/features/workspaces/new-workspace-form.tsx
 msgid "The workspace could not be created. Try again."
 msgstr "Le workspace n'a pas pu être créé. Réessayez."
@@ -2194,6 +2219,10 @@ msgstr "Cet id est déjà utilisé dans le workspace."
 msgid "This instance runs with MAILSINK_FETCH_ATTACHMENTS=false: remote attachments are not downloaded and an empty placeholder keeps their name and type."
 msgstr "Cette instance tourne avec MAILSINK_FETCH_ATTACHMENTS=false : les pièces jointes distantes ne sont pas téléchargées et un fichier vide garde leur nom et leur type."
 
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+msgid "This link is no longer valid"
+msgstr "Ce lien n'est plus valide"
+
 #: apps/mailsink/src/features/message-viewer/preview-tab.tsx
 msgid "This message has no HTML body."
 msgstr "Ce message n'a pas de corps HTML."
@@ -2213,6 +2242,10 @@ msgstr "Celui-ci expire à {expires}."
 #: apps/mailsink/src/features/override/override-sheet.tsx
 msgid "This one lasts until reset."
 msgstr "Celui-ci dure jusqu'au reset."
+
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+msgid "This page stands in for the Brevo unsubscribe page. Confirming records an unsubscribed event for this email and stops further sends to:"
+msgstr "Cette page tient lieu de la page de désinscription Brevo. Confirmer enregistre un événement de désinscription pour cet e-mail et bloque les prochains envois vers :"
 
 #: apps/mailsink/src/features/logs/inspector-state.tsx
 msgid "This row no longer exists (purged or expired)."
@@ -2297,6 +2330,16 @@ msgstr "inchangé"
 msgid "unlimited"
 msgstr "illimité"
 
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+#: apps/mailsink/src/routes/w.$workspaceSlug_.unsubscribe.tsx
+msgid "Unsubscribe"
+msgstr "Se désinscrire"
+
+#. placeholder {0}: page.workspaceName
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+msgid "Unsubscribe from {0}?"
+msgstr "Se désinscrire de {0} ?"
+
 #: apps/mailsink/src/features/logs/logs-more-filters.tsx
 msgid "Until"
 msgstr "Jusqu'à"
@@ -2376,6 +2419,10 @@ msgstr "Workspace introuvable"
 #: apps/mailsink/src/features/workspaces/workspace-picker.tsx
 msgid "Workspace: {slug}"
 msgstr "Workspace : {slug}"
+
+#: apps/mailsink/src/features/unsubscribe/unsubscribe-screen.tsx
+msgid "You are unsubscribed"
+msgstr "Vous êtes désinscrit"
 
 #: apps/mailsink/src/features/login/login-banners.tsx
 msgid "Your session has expired. Sign in again to return to <0>{path}</0>."

@@ -16,6 +16,7 @@ export function toTemplateView(row: Template): TemplateView {
     replyTo: row.replyTo,
     tag: row.tag,
     toField: row.toField,
+    attachmentUrl: row.attachmentUrl,
     testSent: row.testSent,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -65,6 +66,7 @@ export function planTemplates(
     replyTo: input.replyTo ?? null,
     tag: input.tag ?? null,
     toField: input.toField ?? null,
+    attachmentUrl: input.attachmentUrl ?? null,
     createdAt: now,
     updatedAt: now,
   }))

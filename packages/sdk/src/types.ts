@@ -258,6 +258,8 @@ export type CreateWorkspaceInput = {
         tag?: string | null | undefined
         /** Brevo `toField`, stored and returned (not applied, D285). */
         toField?: string | null | undefined
+        /** Brevo `attachmentUrl`: downloaded and attached to every send of the template (D316). */
+        attachmentUrl?: string | null | undefined
         /** Brevo `templateId`; the next free id of the workspace when absent. */
         externalId?: unknown
         isActive?: boolean | undefined
@@ -1011,6 +1013,8 @@ export type TemplateInput = {
   tag?: string | null | undefined
   /** Brevo `toField`, stored and returned (not applied, D285). */
   toField?: string | null | undefined
+  /** Brevo `attachmentUrl`: downloaded and attached to every send of the template (D316). */
+  attachmentUrl?: string | null | undefined
   /** Brevo `templateId`; the next free id of the workspace when absent. */
   externalId?: unknown
   isActive?: boolean | undefined
@@ -1032,6 +1036,7 @@ export type TemplatePatch = {
   replyTo?: string | null | undefined
   tag?: string | null | undefined
   toField?: string | null | undefined
+  attachmentUrl?: string | null | undefined
   isActive?: boolean | undefined
 }
 export type Template = {
@@ -1050,6 +1055,7 @@ export type Template = {
   replyTo: string | null
   tag: string | null
   toField: string | null
+  attachmentUrl: string | null
   /** True once Brevo `sendTest` sent this template. */
   testSent: boolean
   createdAt: string
@@ -1076,6 +1082,7 @@ export type TemplatePage = {
     replyTo: string | null
     tag: string | null
     toField: string | null
+    attachmentUrl: string | null
     /** True once Brevo `sendTest` sent this template. */
     testSent: boolean
     createdAt: string
