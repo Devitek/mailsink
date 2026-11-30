@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/Devitek/mailsink/compare/v0.4.0...v0.5.0) (2026-11-30)
+
+
+### Features
+
+* **capture:** solde les suivis des envois planifiés et des pièces jointes non récupérées ([#195](https://github.com/Devitek/mailsink/issues/195)) ([#199](https://github.com/Devitek/mailsink/issues/199)) ([99f5d72](https://github.com/Devitek/mailsink/commit/99f5d72e1a73e5ab44e397723c05e31265dc7841))
+* **ingestion:** solde les suivis des templates Brevo et expose les domaines bloqués ([#190](https://github.com/Devitek/mailsink/issues/190)) ([#197](https://github.com/Devitek/mailsink/issues/197)) ([4538634](https://github.com/Devitek/mailsink/commit/4538634bd74a3bc89c4ca9bbc08f81ce568377fd))
+
+
+### Bug Fixes
+
+* **webhooks:** arrête les réessais vers un endpoint désactivé et solde les suivis des webhooks ([#190](https://github.com/Devitek/mailsink/issues/190)) ([#198](https://github.com/Devitek/mailsink/issues/198)) ([6613bb1](https://github.com/Devitek/mailsink/commit/6613bb15d28918cea8cb9afd3e36786f4160926e))
+
 ## [0.4.0](https://github.com/Devitek/mailsink/compare/v0.3.0...v0.4.0) (2026-11-29)
 
 
