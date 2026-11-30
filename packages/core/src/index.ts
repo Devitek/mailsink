@@ -231,6 +231,11 @@ export {
 } from './simulation/simulate-delivery'
 export type { RecipientDecisionEntry, SimulationSnapshot } from './simulation/snapshot'
 export {
+  addBlockedDomainView,
+  listBlockedDomainViews,
+  resetBlockedDomains,
+} from './suppression/blocked-domains'
+export {
   listSuppressionViews,
   resetSuppressions,
   toSuppressionView,

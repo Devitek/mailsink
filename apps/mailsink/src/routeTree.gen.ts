@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as OpenapiDotjsonRouteImport } from './routes/openapi[.]json'
 import { Route as AdminWorkspacesRouteImport } from './routes/admin.workspaces'
+import { Route as CaptureBlockedDomainsRouteImport } from './routes/capture.blocked-domains'
 import { Route as CaptureDemoRouteImport } from './routes/capture.demo'
 import { Route as CaptureMessagesRouteImport } from './routes/capture.messages'
 import { Route as CaptureOverrideRouteImport } from './routes/capture.override'
@@ -117,6 +118,11 @@ const OpenapiDotjsonRoute = OpenapiDotjsonRouteImport.update({
 const AdminWorkspacesRoute = AdminWorkspacesRouteImport.update({
   id: '/admin/workspaces',
   path: '/admin/workspaces',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CaptureBlockedDomainsRoute = CaptureBlockedDomainsRouteImport.update({
+  id: '/capture/blocked-domains',
+  path: '/capture/blocked-domains',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CaptureDemoRoute = CaptureDemoRouteImport.update({
@@ -488,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/admin/workspaces': typeof AdminWorkspacesRouteWithChildren
+  '/capture/blocked-domains': typeof CaptureBlockedDomainsRoute
   '/capture/demo': typeof CaptureDemoRoute
   '/capture/messages': typeof CaptureMessagesRouteWithChildren
   '/capture/override': typeof CaptureOverrideRouteWithChildren
@@ -564,6 +571,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/admin/workspaces': typeof AdminWorkspacesRouteWithChildren
+  '/capture/blocked-domains': typeof CaptureBlockedDomainsRoute
   '/capture/demo': typeof CaptureDemoRoute
   '/capture/messages': typeof CaptureMessagesRouteWithChildren
   '/capture/override': typeof CaptureOverrideRouteWithChildren
@@ -640,6 +648,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/openapi.json': typeof OpenapiDotjsonRoute
   '/admin/workspaces': typeof AdminWorkspacesRouteWithChildren
+  '/capture/blocked-domains': typeof CaptureBlockedDomainsRoute
   '/capture/demo': typeof CaptureDemoRoute
   '/capture/messages': typeof CaptureMessagesRouteWithChildren
   '/capture/override': typeof CaptureOverrideRouteWithChildren
@@ -718,6 +727,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/openapi.json'
     | '/admin/workspaces'
+    | '/capture/blocked-domains'
     | '/capture/demo'
     | '/capture/messages'
     | '/capture/override'
@@ -794,6 +804,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/openapi.json'
     | '/admin/workspaces'
+    | '/capture/blocked-domains'
     | '/capture/demo'
     | '/capture/messages'
     | '/capture/override'
@@ -869,6 +880,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/openapi.json'
     | '/admin/workspaces'
+    | '/capture/blocked-domains'
     | '/capture/demo'
     | '/capture/messages'
     | '/capture/override'
@@ -946,6 +958,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   OpenapiDotjsonRoute: typeof OpenapiDotjsonRoute
   AdminWorkspacesRoute: typeof AdminWorkspacesRouteWithChildren
+  CaptureBlockedDomainsRoute: typeof CaptureBlockedDomainsRoute
   CaptureDemoRoute: typeof CaptureDemoRoute
   CaptureMessagesRoute: typeof CaptureMessagesRouteWithChildren
   CaptureOverrideRoute: typeof CaptureOverrideRouteWithChildren
@@ -1020,6 +1033,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/workspaces'
       fullPath: '/admin/workspaces'
       preLoaderRoute: typeof AdminWorkspacesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/capture/blocked-domains': {
+      id: '/capture/blocked-domains'
+      path: '/capture/blocked-domains'
+      fullPath: '/capture/blocked-domains'
+      preLoaderRoute: typeof CaptureBlockedDomainsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/capture/demo': {
@@ -1872,6 +1892,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   OpenapiDotjsonRoute: OpenapiDotjsonRoute,
   AdminWorkspacesRoute: AdminWorkspacesRouteWithChildren,
+  CaptureBlockedDomainsRoute: CaptureBlockedDomainsRoute,
   CaptureDemoRoute: CaptureDemoRoute,
   CaptureMessagesRoute: CaptureMessagesRouteWithChildren,
   CaptureOverrideRoute: CaptureOverrideRouteWithChildren,

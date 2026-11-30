@@ -24,6 +24,8 @@ export interface PreparedEmail {
 export interface PrepareOptions {
   maxMessageBytes: number
   now?: Date
+  /** Id chosen beforehand (a body that links to its own message, D317); else a new one. */
+  id?: string
 }
 
 export function payloadTooLarge(maxBytes: number): DomainError {
@@ -42,7 +44,7 @@ export async function prepareEmail(
   options: PrepareOptions,
 ): Promise<PreparedEmail> {
   const createdAt = options.now ?? new Date()
-  const id = newId('msg', createdAt.getTime())
+  const id = options.id ?? newId('msg', createdAt.getTime())
   const attachmentBytes = email.attachments.reduce((sum, a) => sum + a.content.byteLength, 0)
   if (attachmentBytes > options.maxMessageBytes) throw payloadTooLarge(options.maxMessageBytes)
   const raw = email.raw ?? (await composeEml(email, { messageId: id, date: createdAt }))

@@ -28,8 +28,12 @@ describe('Brevo template contracts (#170)', () => {
     expect(BrevoCreateTemplateRequest.parse(base).sender.email).toBe('shop@acme.test')
     expect(codes({ ...base, htmlContent: 'too short' })).toEqual(['html_too_short'])
     expect(codes({ ...base, htmlContent: undefined })).toEqual(['html_content_required'])
-    expect(codes({ ...base, htmlUrl: 'https://acme.test/t.html' })).toEqual([
-      'html_url_unsupported',
+    const byUrl = { ...base, htmlContent: undefined, htmlUrl: 'https://acme.test/t.html' }
+    expect(codes(byUrl)).toEqual([])
+    expect(codes({ ...byUrl, htmlUrl: 'ftp://acme.test/t.html' })).toEqual(['invalid_format'])
+    expect(codes({ ...base, attachmentUrl: 'https://acme.test/terms.pdf?v=2' })).toEqual([])
+    expect(codes({ ...base, attachmentUrl: 'https://acme.test/run.exe' })).toEqual([
+      'attachment_extension_unsupported',
     ])
     expect(codes({ ...base, sender: { id: 3 } })).toEqual(
       expect.arrayContaining(['sender_id_unsupported']),

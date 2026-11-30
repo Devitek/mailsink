@@ -68,7 +68,8 @@ const TAGS: Record<RouteTag | 'Outgoing webhooks', string> = {
   Brevo: 'Brevo drop-in: point the Brevo SDK at Mailsink with a `brevo` connection key.',
   Admin: 'Workspaces, connections, templates and logs without workspace: Admin key only.',
   'Capture: messages': 'Captured messages, manual events, demo data and the live stream.',
-  'Capture: settings': 'Override (simulation, rate limit, chaos) and suppression list.',
+  'Capture: settings':
+    'Override (simulation, rate limit, chaos), suppression list and blocked domains.',
   'Capture: webhooks': 'Webhook endpoints, delivery log and replay.',
   'Capture: logs': 'API request log and SMTP sessions of the workspace.',
   System: 'Public routes: health and this document.',

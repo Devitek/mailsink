@@ -246,7 +246,8 @@ export const templates = pgTable('templates', {
   customId: text('custom_id'),                                   // Brevo customTemplateId
   replyTo: text('reply_to'),
   tag: text('tag'),
-  toField: text('to_field'),                                     // stored, not applied
+  toField: text('to_field'),                                     // names the to (D316)
+  attachmentUrl: text('attachment_url'),                         // migration 0011, D316
   testSent: boolean('test_sent').notNull().default(false),       // set by sendTest
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -555,6 +556,9 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   from 38 ms to 6 ms; the index weighs 48 kB per 2,000 scheduled messages. No index on
   `jobs.payload->>'messageId'`: the queue only holds pending jobs (a done job is deleted),
   and deleting the job of a message scans 12k pending jobs in 3.7 ms. No data written.
+- Migration 0011 (#190): adds the nullable `templates.attachment_url` (Brevo
+  `attachmentUrl`, D316), no data written. The `sendTest` daily cap (D318) needs no column:
+  it counts the connection's messages marked `metadata.brevo.test` since local midnight.
 - `webhook_attempts.created_at` is written with the attempt clock, so the Resend
   auto-disable (D294) reads the failing period from the attempts of the endpoint.
 - A delivery row is inserted with its serialized `body` in the same transaction as its

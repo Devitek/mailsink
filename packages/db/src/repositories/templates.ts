@@ -17,6 +17,7 @@ export type TemplateChanges = Partial<
     | 'replyTo'
     | 'tag'
     | 'toField'
+    | 'attachmentUrl'
     | 'testSent'
   >
 >

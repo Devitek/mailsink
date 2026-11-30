@@ -19,9 +19,13 @@ export const decodeBrevoAttachment = (a: { content?: string; name?: string }) =>
   content: new Uint8Array(Buffer.from(a.content ?? '', 'base64')),
 })
 
-function fetchFailed(index: number, error: RemoteFetchError): DomainError {
-  const field = `attachment.${index}.url`
-  const message = `Unable to fetch the attachment url: ${error.message}`
+/** A failed download of a body `field` (an attachment, `htmlUrl`, a template attachment). */
+export function fetchFailed(
+  field: string,
+  error: RemoteFetchError,
+  what = 'the attachment url',
+): DomainError {
+  const message = `Unable to fetch ${what}: ${error.message}`
   return new DomainError('validation_error', message, {
     status: 400,
     details: {
@@ -62,7 +66,7 @@ export async function resolveBrevoAttachments(
       out.attachments.push(loaded.attachment)
       out.remote.push(loaded.record)
     } catch (error) {
-      if (error instanceof RemoteFetchError) throw fetchFailed(index, error)
+      if (error instanceof RemoteFetchError) throw fetchFailed(`attachment.${index}.url`, error)
       throw error
     }
   }

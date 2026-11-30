@@ -29,6 +29,7 @@ export {
 export {
   addBlockedDomain,
   type BlockedDomain,
+  deleteAllBlockedDomains,
   deleteBlockedDomain,
   findBlockedDomainEmails,
   listBlockedDomains,
@@ -56,6 +57,7 @@ export {
   type SuppressionPageFilter,
   type SuppressionPageRow,
 } from './repositories/brevo-read'
+export { countBrevoTestSends } from './repositories/brevo-test-sends'
 export {
   type Connection,
   insertConnections,

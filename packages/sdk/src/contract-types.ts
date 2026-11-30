@@ -60,6 +60,9 @@ export type OverrideState = Out<typeof C.OverrideState>
 export type ListSuppressionsParams = Query<typeof C.ListSuppressionsQuery>
 export type SuppressionPage = Out<typeof C.ListSuppressionsResponse>
 export type DeleteSuppressionsResult = Out<typeof C.DeleteSuppressionsResponse>
+export type BlockedDomain = Out<typeof C.BlockedDomainView>
+export type BlockedDomainList = Out<typeof C.ListBlockedDomainsResponse>
+export type DeleteBlockedDomainsResult = Out<typeof C.DeleteBlockedDomainsResponse>
 
 // Webhooks
 export type WebhookEndpointInput = In<typeof C.WebhookEndpointInput>

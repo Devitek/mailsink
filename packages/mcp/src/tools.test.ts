@@ -1,4 +1,4 @@
-import { createEventBus, type EventBus } from '@mailsink/core'
+import { addBlockedDomainView, createEventBus, type EventBus } from '@mailsink/core'
 import { insertCapturedMessage } from '@mailsink/core/capture-testing'
 import { createTestWorkspaceWithConnection, describeDb } from '@mailsink/db/testing'
 import type { Client } from '@modelcontextprotocol/client'
@@ -37,6 +37,7 @@ describeDb('MCP tools', (db) => {
       'get_email_source',
       'get_override_config',
       'get_webhook_deliveries',
+      'list_blocked_domains',
       'list_emails',
       'list_suppressions',
       'manage_scheduled_email',
@@ -160,6 +161,15 @@ describeDb('MCP tools', (db) => {
     expect(invalid.json.error.code).toBe('validation_error')
     expect((await call('get_webhook_deliveries')).json).toMatchObject({ data: [] })
     expect((await call('list_suppressions')).json).toMatchObject({ data: [] })
+  })
+
+  it('lists the blocked domains of its workspace only', async () => {
+    await addBlockedDomainView(db.db, ctx.workspace.id, 'acme.test')
+    await addBlockedDomainView(db.db, other.workspace.id, 'other.test')
+    const res = await call('list_blocked_domains')
+    expect(res.isError).toBe(false)
+    expect(res.json).toMatchObject({ data: [{ domain: 'acme.test' }] })
+    expect(res.json.data).toHaveLength(1)
   })
 
   it('purges the emails and publishes the purge', async () => {

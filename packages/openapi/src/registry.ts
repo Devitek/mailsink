@@ -1,5 +1,6 @@
 import type { HttpMethod, RouteSpec } from './route'
 import { ADMIN_ROUTES } from './routes/admin'
+import { BLOCKED_DOMAIN_ROUTES } from './routes/blocked-domains'
 import { BREVO_MANAGE_ROUTES } from './routes/brevo-manage'
 import { BREVO_READ_ROUTES } from './routes/brevo-read'
 import { BREVO_TEMPLATE_ROUTES } from './routes/brevo-templates'
@@ -23,6 +24,7 @@ export const ROUTES: readonly RouteSpec[] = [
   ...TEMPLATE_ROUTES,
   ...TEST_CONTACT_ROUTES,
   ...CAPTURE_ROUTES,
+  ...BLOCKED_DOMAIN_ROUTES,
   ...WEBHOOK_ROUTES,
   ...LOG_ROUTES,
   ...SYSTEM_ROUTES,

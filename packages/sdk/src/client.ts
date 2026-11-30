@@ -3,6 +3,7 @@ import { type ConnectionsApi, connectionsApi } from './admin/connections'
 import { type TemplatesApi, templatesApi } from './admin/templates'
 import { type TestContactsApi, testContactsApi } from './admin/test-contacts'
 import { type WorkspacesApi, workspacesApi } from './admin/workspaces'
+import { type BlockedDomainsApi, blockedDomainsApi } from './capture/blocked-domains'
 import { apiLogsApi, type LogsApi, logsApi } from './capture/logs'
 import { type MessagesApi, messagesApi } from './capture/messages'
 import { type OverridesApi, overridesApi } from './capture/overrides'
@@ -34,6 +35,8 @@ export interface Mailsink {
   messages: MessagesApi
   overrides: OverridesApi
   suppressions: SuppressionsApi
+  /** Domains whose recipients are stored `suppressed` (Brevo blocked domains). */
+  blockedDomains: BlockedDomainsApi
   webhooks: WebhooksApi
   logs: LogsApi
   stream: {
@@ -55,7 +58,7 @@ export interface Mailsink {
 
 /**
  * A Mailsink client. Admin calls need `adminKey`; workspace calls (messages, overrides,
- * suppressions, webhooks, logs, stream) need a workspace or connection `key`, or the
+ * suppressions, blocked domains, webhooks, logs, stream) need a workspace or connection `key`, or the
  * `adminKey` with `workspace`.
  *
  * ```ts
@@ -82,6 +85,7 @@ function build(options: MailsinkOptions, clock: ServerClock): Mailsink {
     messages: messagesApi(t),
     overrides: overridesApi(t),
     suppressions: suppressionsApi(t),
+    blockedDomains: blockedDomainsApi(t),
     webhooks: webhooksApi(t),
     logs: logsApi(t),
     stream: {

@@ -20,6 +20,7 @@ import {
 import { DomainError } from '../../errors'
 import { insertTemplateInputs } from '../../templates/service'
 import { templateConflict } from '../../templates/views'
+import { type BrevoTemplateFetch, DEFAULT_TEMPLATE_FETCH, htmlOf } from './template-remote'
 
 // Brevo `/v3/smtp/templates` (#170, D285) on the templates table of the Admin API (D128):
 // `id` is the `externalId`, `customTemplateId` the custom id; a template created here
@@ -91,13 +92,15 @@ export async function createBrevoTemplate(
   db: Database,
   workspaceId: string,
   body: BrevoCreateTemplateRequest,
+  fetch: BrevoTemplateFetch = DEFAULT_TEMPLATE_FETCH,
 ): Promise<{ id: number }> {
-  const [view] = await db.transaction((tx) =>
-    insertTemplateInputs(tx, workspaceId, [
+  const html = await htmlOf(body, fetch) // downloaded before the transaction
+  const [view] = await db.transaction(async (tx) => {
+    const views = await insertTemplateInputs(tx, workspaceId, [
       {
         name: body.templateName,
         subject: body.subject,
-        html: body.htmlContent ?? null,
+        html: html ?? null,
         text: null,
         sender: body.sender.email ? { email: body.sender.email, name: body.sender.name } : null,
         isActive: body.isActive ?? false,
@@ -105,8 +108,15 @@ export async function createBrevoTemplate(
         tag: body.tag ?? null,
         toField: body.toField ?? null,
       },
-    ]),
-  )
+    ])
+    const [created] = views
+    if (created && body.attachmentUrl !== undefined) {
+      await updateTemplate(tx, workspaceId, created.externalId, {
+        attachmentUrl: body.attachmentUrl,
+      })
+    }
+    return views
+  })
   if (!view) throw new Error('template not inserted')
   return { id: view.externalId }
 }
@@ -117,12 +127,15 @@ export async function updateBrevoTemplate(
   workspaceId: string,
   ref: BrevoTemplateRef,
   body: BrevoUpdateTemplateRequest,
+  fetch: BrevoTemplateFetch = DEFAULT_TEMPLATE_FETCH,
 ): Promise<void> {
   const row = await findBrevoTemplate(db, workspaceId, ref)
   const changes: TemplateChanges = {}
+  const html = await htmlOf(body, fetch)
   if (body.templateName !== undefined) changes.name = body.templateName
   if (body.subject !== undefined) changes.subject = body.subject
-  if (body.htmlContent !== undefined) changes.html = body.htmlContent
+  if (html !== undefined) changes.html = html
+  if (body.attachmentUrl !== undefined) changes.attachmentUrl = body.attachmentUrl
   if (body.sender?.email) changes.sender = { email: body.sender.email, name: body.sender.name }
   if (body.isActive !== undefined) changes.isActive = body.isActive
   if (body.replyTo !== undefined) changes.replyTo = body.replyTo
