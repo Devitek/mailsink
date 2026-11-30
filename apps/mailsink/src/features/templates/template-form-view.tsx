@@ -31,6 +31,7 @@ export function TemplateForm({ slug, template, onDone }: TemplateFormProps) {
     body: t`An HTML or a text body is required.`,
     id: t`A whole number above 0.`,
     sender: t`An address such as Shop <shop@example.test>.`,
+    attachmentUrl: t`An http(s) URL ending with a file extension Brevo accepts, such as .pdf.`,
   })
   const form = useForm({
     defaultValues: template ? templateValues(template) : templateDefaults(),
@@ -62,7 +63,11 @@ export function TemplateForm({ slug, template, onDone }: TemplateFormProps) {
   const errorOf = (name: string, meta: Meta) =>
     serverIssues[name] ?? (meta.isTouched || attempted ? firstError(meta.errors) : undefined)
 
-  const text = (name: 'externalId' | 'name' | 'subject' | 'sender', label: ReactNode) => (
+  const text = (
+    name: 'externalId' | 'name' | 'subject' | 'sender' | 'attachmentUrl',
+    label: ReactNode,
+    description?: ReactNode,
+  ) => (
     <form.Field name={name}>
       {(field) => (
         <TextField
@@ -72,6 +77,7 @@ export function TemplateForm({ slug, template, onDone }: TemplateFormProps) {
           onChange={field.handleChange}
           onBlur={field.handleBlur}
           error={errorOf(name, field.state.meta)}
+          description={description}
           placeholder={name === 'externalId' ? t`next free id` : undefined}
           inputMode={name === 'externalId' ? 'numeric' : undefined}
           mono={name !== 'name'}
@@ -119,6 +125,11 @@ export function TemplateForm({ slug, template, onDone }: TemplateFormProps) {
           </div>
           {text('subject', <Trans>Subject</Trans>)}
           {text('sender', <Trans>Default sender</Trans>)}
+          {text(
+            'attachmentUrl',
+            <Trans>Attachment URL</Trans>,
+            <Trans>Downloaded and attached to every Brevo send of this template.</Trans>,
+          )}
           <form.Field name="isActive">
             {(field) => (
               <label htmlFor={activeId} className="flex items-center gap-2.5 text-sm">

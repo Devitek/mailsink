@@ -855,10 +855,11 @@ tree and renders it without evaluating any code.
   `|name:arg`. Variables read own properties of plain objects and array indexes only.
   Unknown variables render empty. Link variables (D317): `{{ mirror }}` prints the message
   page of the Mailsink UI (`<MAILSINK_PUBLIC_URL>/w/<slug>?m=<msg_id>`, the `mirror_link`
-  of D292), `{{ unsubscribe }}`, `{{ update_profile }}` and `{{ doubleoptin }}` the same
-  page with `#unsubscribe`, `#update_profile`, `#doubleoptin` (Mailsink has no such page:
-  visiting them fires nothing); they stay verbatim where no message exists (the template
-  preview). Booleans
+  of D292), `{{ update_profile }}` and `{{ doubleoptin }}` the same page with
+  `#update_profile`, `#doubleoptin` (Mailsink has no such page: visiting them fires
+  nothing), and `{{ unsubscribe }}` the public unsubscribe page
+  `<MAILSINK_PUBLIC_URL>/w/<slug>/unsubscribe?m=<msg_id>` (D337, « Web UI auth »); they stay
+  verbatim where no message exists (the template preview). Booleans
   print `True`/`False` (Go), lists and maps as JSON (D126), times Go style
   (`2025-03-11 15:10:20.823 +0100 CET`).
 - Tags: `if`/`elif`/`else`, `for x in …` (and `for k, v in map`) with `reversed`, `sorted`,
@@ -1099,7 +1100,8 @@ export const TemplateInput = z.object({
   sender: Address.nullable().optional(),            // default sender of the template
   customTemplateId: CustomTemplateId.nullable().optional(), // unique in the workspace
   replyTo: Email.nullable().optional(), tag: z.string().max(256).nullable().optional(),
-  toField: z.string().max(998).nullable().optional(),       // stored, not applied
+  toField: z.string().max(998).nullable().optional(),       // applied by Brevo sends, D316
+  attachmentUrl: BrevoTemplateAttachmentUrl.nullable().optional(), // D316 rule, D336
   isActive: z.boolean().default(true),               // #170, D285
 }).refine((t) => Boolean(t.html || t.text), issue('html_or_text_required', …, ['html']))
 export const TemplatePatch = /* same fields but externalId, all optional; at least one
@@ -1107,7 +1109,8 @@ export const TemplatePatch = /* same fields but externalId, all optional; at lea
 export const TemplateView = z.object({ id: TemplateId, externalId: z.number().int(),
   name: z.string(), subject: z.string(), html: z.string().nullable(),
   text: z.string().nullable(), sender: AddressOut.nullable(), isActive: z.boolean(),
-  customTemplateId, replyTo, tag, toField: z.string().nullable(), testSent: z.boolean(),
+  customTemplateId, replyTo, tag, toField, attachmentUrl: z.string().nullable(),
+  testSent: z.boolean(),
   createdAt: IsoDateTime, updatedAt: IsoDateTime })
 export const ListTemplatesQuery = z.object({ cursor: TemplateExternalId.optional(),
   limit: PageLimit })
@@ -2312,6 +2315,7 @@ Code: `apps/mailsink/src/auth/`.
 | `GET /login?redirect=` | Sign-in screen. `redirect` is kept only when it is a path of the app (not `//host`, a scheme or `/login` itself). Already signed in, or `MAILSINK_UI_AUTH=none`: redirects to `redirect`, else to the last opened workspace, else `/` |
 | `POST /login` | Exchanges the admin key for the session cookie |
 | `/`, `/w/$workspaceSlug`, `/w/$workspaceSlug/connections` | Signed-in pages: without a valid session, redirect to `/login?redirect=<href>` |
+| `GET /w/$workspaceSlug/unsubscribe?m=<msg_id>` | Public unsubscribe page of the Brevo `{{ unsubscribe }}` link (D337): no session, as the recipient of the email opens it. It names the workspace and the `to` addresses; the « Unsubscribe » button (server function `confirmUnsubscribeFn`, public too) forces `unsubscribed` on every recipient once per message (origin `ui`, D291, D311: suppression list, webhooks); loading the page fires nothing. A link matching no message of that workspace shows « This link is no longer valid »; a scheduled or canceled message refuses (409) |
 
 `POST /login` (route server handler, not `defineApi()`, D162):
 
@@ -2337,7 +2341,8 @@ Code: `apps/mailsink/src/auth/`.
   key; valid `MAILSINK_SESSION_TTL` (7 days); a cookie that no longer verifies (expired,
   secret rotated) sends to `/login` with the L1d banner, no cookie at all with none.
 - Sign-out: server function `signOut` deletes the cookie of this browser.
-- UI server functions (`server-fns/`, D163) answer only with a valid session; opening a
+- UI server functions (`server-fns/`, D163) answer only with a valid session, but for the
+  two of the public unsubscribe page (`unsubscribe-fns.ts`, D337); opening a
   workspace touches its activity and sets `mailsink_last_workspace` (its slug).
 
 | Variable | Default | Purpose |

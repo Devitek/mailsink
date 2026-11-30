@@ -60,6 +60,11 @@ describeDb('SDK admin', (ctx) => {
     expect((await templates.get(h.workspaceId, created.externalId)).name).toBe('Welcome')
     const patched = await templates.update(h.workspaceId, created.externalId, { name: 'Welcome 2' })
     expect(patched.name).toBe('Welcome 2')
+    const url = 'https://files.example.com/terms.pdf'
+    const attached = await templates.update(h.workspaceId, created.externalId, {
+      attachmentUrl: url,
+    })
+    expect(attached.attachmentUrl).toBe(url)
     expect((await templates.list(h.workspaceId)).data).toHaveLength(1)
     await templates.delete(h.workspaceId, created.externalId)
     expect((await templates.list(h.workspaceId)).data).toEqual([])

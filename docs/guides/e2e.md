@@ -363,9 +363,18 @@ Templates can also be managed after provisioning with
 `mailsinkWorkspace.admin.admin.templates`, or by the application itself through the Brevo
 routes (`createSmtpTemplate`, `updateSmtpTemplate`…, created inactive as at Brevo: an
 inactive template refuses sends); `htmlUrl` is downloaded when the template is saved,
-`attachmentUrl` is attached to every send and `toField` (`{FNAME} {LNAME}`) names the
-recipients from their test contacts; see 03-contracts, « Brevo templates » and « Brevo
-template routes ».
+`attachmentUrl` is attached to every send (also settable through `admin.templates` and the
+template editor) and `toField` (`{FNAME} {LNAME}`) names the recipients from their test
+contacts; see 03-contracts, « Brevo templates » and « Brevo template routes ».
+
+`{{ unsubscribe }}` prints a public unsubscribe page of Mailsink, standing in for Brevo's:
+open it like the recipient would, then confirm, and the recipient is unsubscribed
+(`unsubscribed` event and webhook, `unsubscribedViaEmail` in the blocked contacts):
+
+```ts
+await openLink(page, email, '/unsubscribe')
+await page.getByRole('button', { name: 'Unsubscribe' }).click()
+```
 
 Templates use the full Brevo Template Language (`{% if %}`, `{% for %}`, filters such as
 `floatformat`, `date`, `default`). `{{ contact.FIRSTNAME }}` reads the attributes of a test

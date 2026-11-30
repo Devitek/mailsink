@@ -51,17 +51,21 @@ export interface BrevoSendContext {
   linkBase?: string
 }
 
-/** The link variables of one message (D317): its page in the Mailsink UI. */
+/**
+ * The link variables of one message (D317): its page in the Mailsink UI, and for
+ * `unsubscribe` the public unsubscribe page that forces `unsubscribed` (D337).
+ */
 export function brevoLinks(
   context: BrevoSendContext,
   index: number,
 ): Record<string, string> | undefined {
   const id = context.messageIds?.[index]
   if (!id || !context.linkBase) return undefined
-  const page = `${context.linkBase}?m=${encodeURIComponent(id)}`
+  const query = `?m=${encodeURIComponent(id)}`
+  const page = `${context.linkBase}${query}`
   return {
     mirror: page,
-    unsubscribe: `${page}#unsubscribe`,
+    unsubscribe: `${context.linkBase}/unsubscribe${query}`,
     update_profile: `${page}#update_profile`,
     doubleoptin: `${page}#doubleoptin`,
   }

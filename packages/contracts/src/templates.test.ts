@@ -29,6 +29,18 @@ describe('templates contracts', () => {
     expect(TemplatePatch.parse({ html: null })).toEqual({ html: null })
   })
 
+  it('validates attachmentUrl like the Brevo routes (D316, D336)', () => {
+    const base = { name: 'W', subject: 'S', text: 't' }
+    const url = 'https://files.example.com/terms.pdf'
+    expect(TemplateInput.parse({ ...base, attachmentUrl: url }).attachmentUrl).toBe(url)
+    const bad = TemplateInput.safeParse({ ...base, attachmentUrl: 'https://x.test/run.exe' })
+    expect(issueCode(bad.error?.issues[0])).toBe('attachment_extension_unsupported')
+    expect(TemplateInput.safeParse({ ...base, attachmentUrl: 'ftp://x.test/a.pdf' }).success).toBe(
+      false,
+    )
+    expect(TemplatePatch.parse({ attachmentUrl: null })).toEqual({ attachmentUrl: null })
+  })
+
   it('accepts a template seed in CreateWorkspaceRequest', () => {
     const parsed = CreateWorkspaceRequest.parse({
       name: 'Seeded',

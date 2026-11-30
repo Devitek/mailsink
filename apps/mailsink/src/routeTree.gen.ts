@@ -49,6 +49,7 @@ import { Route as WWorkspaceSlugConnectionsRouteImport } from './routes/w.$works
 import { Route as WWorkspaceSlugLogsRouteImport } from './routes/w.$workspaceSlug.logs'
 import { Route as WWorkspaceSlugSettingsRouteImport } from './routes/w.$workspaceSlug.settings'
 import { Route as WWorkspaceSlugSuppressionsRouteImport } from './routes/w.$workspaceSlug.suppressions'
+import { Route as WWorkspaceSlugUnsubscribeRouteImport } from './routes/w.$workspaceSlug_.unsubscribe'
 import { Route as AdminLogsApiIdRouteImport } from './routes/admin.logs.api.$id'
 import { Route as AdminWorkspacesIdConnectionsRouteImport } from './routes/admin.workspaces.$id.connections'
 import { Route as AdminWorkspacesIdTemplatesRouteImport } from './routes/admin.workspaces.$id.templates'
@@ -288,6 +289,12 @@ const WWorkspaceSlugSuppressionsRoute =
     path: '/suppressions',
     getParentRoute: () => WWorkspaceSlugRoute,
   } as any)
+const WWorkspaceSlugUnsubscribeRoute =
+  WWorkspaceSlugUnsubscribeRouteImport.update({
+    id: '/w/$workspaceSlug_/unsubscribe',
+    path: '/w/$workspaceSlug/unsubscribe',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AdminLogsApiIdRoute = AdminLogsApiIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -526,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
   '/w/$workspaceSlug/suppressions': typeof WWorkspaceSlugSuppressionsRoute
+  '/w/$workspaceSlug/unsubscribe': typeof WWorkspaceSlugUnsubscribeRoute
   '/w/$workspaceSlug/': typeof WWorkspaceSlugIndexRoute
   '/admin/logs/api/$id': typeof AdminLogsApiIdRoute
   '/admin/workspaces/$id/connections': typeof AdminWorkspacesIdConnectionsRouteWithChildren
@@ -602,6 +610,7 @@ export interface FileRoutesByTo {
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
   '/w/$workspaceSlug/suppressions': typeof WWorkspaceSlugSuppressionsRoute
+  '/w/$workspaceSlug/unsubscribe': typeof WWorkspaceSlugUnsubscribeRoute
   '/w/$workspaceSlug': typeof WWorkspaceSlugIndexRoute
   '/admin/logs/api/$id': typeof AdminLogsApiIdRoute
   '/admin/workspaces/$id/connections': typeof AdminWorkspacesIdConnectionsRouteWithChildren
@@ -680,6 +689,7 @@ export interface FileRoutesById {
   '/w/$workspaceSlug/logs': typeof WWorkspaceSlugLogsRoute
   '/w/$workspaceSlug/settings': typeof WWorkspaceSlugSettingsRoute
   '/w/$workspaceSlug/suppressions': typeof WWorkspaceSlugSuppressionsRoute
+  '/w/$workspaceSlug_/unsubscribe': typeof WWorkspaceSlugUnsubscribeRoute
   '/w/$workspaceSlug/': typeof WWorkspaceSlugIndexRoute
   '/admin/logs/api/$id': typeof AdminLogsApiIdRoute
   '/admin/workspaces/$id/connections': typeof AdminWorkspacesIdConnectionsRouteWithChildren
@@ -759,6 +769,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
     | '/w/$workspaceSlug/suppressions'
+    | '/w/$workspaceSlug/unsubscribe'
     | '/w/$workspaceSlug/'
     | '/admin/logs/api/$id'
     | '/admin/workspaces/$id/connections'
@@ -835,6 +846,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
     | '/w/$workspaceSlug/suppressions'
+    | '/w/$workspaceSlug/unsubscribe'
     | '/w/$workspaceSlug'
     | '/admin/logs/api/$id'
     | '/admin/workspaces/$id/connections'
@@ -912,6 +924,7 @@ export interface FileRouteTypes {
     | '/w/$workspaceSlug/logs'
     | '/w/$workspaceSlug/settings'
     | '/w/$workspaceSlug/suppressions'
+    | '/w/$workspaceSlug_/unsubscribe'
     | '/w/$workspaceSlug/'
     | '/admin/logs/api/$id'
     | '/admin/workspaces/$id/connections'
@@ -976,6 +989,7 @@ export interface RootRouteChildren {
   V3SmtpEmailRoute: typeof V3SmtpEmailRouteWithChildren
   V3SmtpEmailsRoute: typeof V3SmtpEmailsRouteWithChildren
   V3SmtpTemplatesRoute: typeof V3SmtpTemplatesRouteWithChildren
+  WWorkspaceSlugUnsubscribeRoute: typeof WWorkspaceSlugUnsubscribeRoute
   V3SmtpEmailStatusIdentifierRoute: typeof V3SmtpEmailStatusIdentifierRoute
   V3SmtpLogIdentifierRoute: typeof V3SmtpLogIdentifierRoute
   V3SmtpStatisticsAggregatedReportRoute: typeof V3SmtpStatisticsAggregatedReportRoute
@@ -1265,6 +1279,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/w/$workspaceSlug/suppressions'
       preLoaderRoute: typeof WWorkspaceSlugSuppressionsRouteImport
       parentRoute: typeof WWorkspaceSlugRoute
+    }
+    '/w/$workspaceSlug_/unsubscribe': {
+      id: '/w/$workspaceSlug_/unsubscribe'
+      path: '/w/$workspaceSlug/unsubscribe'
+      fullPath: '/w/$workspaceSlug/unsubscribe'
+      preLoaderRoute: typeof WWorkspaceSlugUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/admin/logs/api/$id': {
       id: '/admin/logs/api/$id'
@@ -1910,6 +1931,7 @@ const rootRouteChildren: RootRouteChildren = {
   V3SmtpEmailRoute: V3SmtpEmailRouteWithChildren,
   V3SmtpEmailsRoute: V3SmtpEmailsRouteWithChildren,
   V3SmtpTemplatesRoute: V3SmtpTemplatesRouteWithChildren,
+  WWorkspaceSlugUnsubscribeRoute: WWorkspaceSlugUnsubscribeRoute,
   V3SmtpEmailStatusIdentifierRoute: V3SmtpEmailStatusIdentifierRoute,
   V3SmtpLogIdentifierRoute: V3SmtpLogIdentifierRoute,
   V3SmtpStatisticsAggregatedReportRoute: V3SmtpStatisticsAggregatedReportRoute,
