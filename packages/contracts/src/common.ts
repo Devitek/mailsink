@@ -72,6 +72,12 @@ export const TimeZone = z
   .max(64)
   .refine(isTimeZone, issue('invalid_timezone', 'Unknown IANA time zone'))
 
+/**
+ * Accelerated webhook retries (D294, D313): factor applied to every retry delay, the
+ * Brevo pause and the Resend auto-disable window; above 0, at most 1 (real time).
+ */
+export const WebhookRetryScale = z.number().gt(0).max(1)
+
 export const Tag = z.object({
   name: z.string().regex(/^[\w-]{1,256}$/, 'Tag names use letters, digits, "_" and "-"'),
   value: z.string().max(256),

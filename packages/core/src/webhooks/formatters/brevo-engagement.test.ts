@@ -55,6 +55,29 @@ describe('brevo engagement events (D291, D292)', () => {
     })
   })
 
+  it('writes tag as a JSON string where Brevo documents it (D315)', () => {
+    const tagged = (canonical: CanonicalEvent) => {
+      const base = ctx(canonical, 'Europe/Paris')
+      const tags = [
+        { name: 'kind', value: 'welcome' },
+        { name: 'flow', value: 'signup' },
+      ]
+      const body = brevoFormatter.serialize({ ...base, message: { ...base.message, tags } })
+      return BrevoWebhookPayload.parse(JSON.parse(body))
+    }
+    for (const canonical of ['email.unsubscribed', 'email.proxy_opened'] as const) {
+      const payload = tagged(canonical)
+      expect(payload.tag).toBe('["welcome", "signup"]')
+      expect(payload).not.toHaveProperty('tags')
+    }
+    expect(tagged('email.unique_proxy_opened')).toMatchObject({
+      tag: '["welcome", "signup"]',
+      tags: ['welcome', 'signup'],
+    })
+    expect(tagged('email.opened')).toMatchObject({ tag: 'welcome', tags: ['welcome', 'signup'] })
+    expect(JSON.parse(tagged('email.unsubscribed').tag ?? '')).toEqual(['welcome', 'signup'])
+  })
+
   it('leaves delivery events without engagement fields', () => {
     const payload = brevo('email.delivered')
     for (const key of ['sending_ip', 'user_agent', 'device_used', 'contact_id', 'mirror_link']) {

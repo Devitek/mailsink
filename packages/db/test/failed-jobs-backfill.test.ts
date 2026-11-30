@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { migrate } from '../src/migrate'
-import { createTestWorkspace, describeDb } from '../src/testing'
-import { migrationsUpTo } from './journal'
+import { describeDb } from '../src/testing'
+import { insertLegacyWorkspace, migrationsUpTo } from './journal'
 
 describeDb(
   'jobs.failed_at backfill',
@@ -13,7 +13,7 @@ describeDb(
       // Database as 0001 left it: a job given up on only had its run_at parked.
       legacy = await migrationsUpTo('0001_fk_indexes_and_simulation_defaults')
       await migrate(ctx.handle, { migrationsFolder: legacy.folder })
-      const ws = await createTestWorkspace(ctx.db)
+      const ws = await insertLegacyWorkspace(ctx.db)
       await ctx.db.execute(sql`insert into jobs (kind, workspace_id, payload, run_at) values
         ('simulate_delivery', ${ws.id}, '{}', '9999-12-31T00:00:00Z'),
         ('simulate_delivery', ${ws.id}, '{}', now())`)

@@ -1,6 +1,6 @@
-import type { WebhookDelivery } from '@mailsink/db'
+import type { WebhookDelivery, WebhookEndpoint } from '@mailsink/db'
 import { type EventBus, publishAll, type StreamFrame } from '../events/bus'
-import { type DeliveryFacts, toDeliveryView } from './views'
+import { type DeliveryFacts, toDeliveryView, toEndpointView } from './views'
 
 /** A delivery to publish, with what its producer knows of its endpoint and last attempt. */
 export interface PublishedDelivery extends Partial<DeliveryFacts> {
@@ -33,4 +33,20 @@ export function publishDeliveries(
 ): void {
   if (!bus?.hasSubscribers(workspaceId) || deliveries.length === 0) return
   publishAll(bus, workspaceId, deliveries.map(deliveryFrame))
+}
+
+/**
+ * `webhook.endpoint_disabled` frame (D310): Mailsink has no account email, so the Resend
+ * team notification becomes a stream event (UI, SDK `stream`), bound to the endpoint scope.
+ */
+export function publishEndpointDisabled(
+  bus: EventBus | undefined,
+  endpoint: WebhookEndpoint,
+): void {
+  if (!bus?.hasSubscribers(endpoint.workspaceId)) return
+  bus.publish(endpoint.workspaceId, {
+    id: null,
+    connectionId: endpoint.connectionId,
+    event: { type: 'webhook.endpoint_disabled', endpoint: toEndpointView(endpoint) },
+  })
 }

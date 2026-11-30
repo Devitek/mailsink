@@ -101,7 +101,10 @@ export const BrevoBlockedContactsQuery = z
     issue('date_in_future', 'Dates cannot be in the future', ['endDate']),
   )
 
-/** Reason codes of Brevo; Mailsink lists `hardBounce`, `contactFlaggedAsSpam`, `adminBlocked`. */
+/**
+ * Reason codes of Brevo; Mailsink lists `hardBounce`, `contactFlaggedAsSpam`, `adminBlocked`
+ * and `unsubscribedViaEmail` (D311).
+ */
 export const BrevoBlockReasonCode = z.enum([
   'unsubscribedViaMA',
   'unsubscribedViaEmail',

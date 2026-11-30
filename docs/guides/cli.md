@@ -56,7 +56,8 @@ The credentials are shown once, as `.env` lines: append them to `$GITHUB_ENV` or
 `.env` file, the next commands read `MAILSINK_URL` and `MAILSINK_KEY`. Options: `--ephemeral`
 (deleted after `--ttl` of inactivity, server default otherwise), `--name` (default
 `mailsink-cli`), `--slug`, `--retention 7d`, `--timezone Europe/Paris` (zone of the Brevo
-webhook `date`, Europe/Paris by default), `--connection <kind>[:<name>]` (kind `resend`,
+webhook `date`, Europe/Paris by default), `--webhook-retry-scale 0.001` (webhook retries of
+this workspace a thousand times faster, above 0 and at most 1), `--connection <kind>[:<name>]` (kind `resend`,
 `brevo` or `smtp`; repeat it for several connections; two connections of one kind print
 the same variable names). `--json` prints the whole answer, connection credentials
 included.

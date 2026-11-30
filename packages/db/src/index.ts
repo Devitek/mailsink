@@ -267,6 +267,7 @@ export {
 export {
   disableWebhookEndpoint,
   findEndpointFailingSince,
+  pauseWebhookEndpoint,
 } from './repositories/webhooks-endpoint-health'
 export {
   deleteExpiredWorkspaces,

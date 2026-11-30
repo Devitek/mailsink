@@ -8,6 +8,7 @@ import { type InboxFilters, matchesFilters } from '../inbox/search-query'
 import { applyLogEvent } from '../logs/apply-log-event'
 import { setOverrideState } from '../override/queries'
 import { suppressionsKey } from '../suppressions/queries'
+import { endpointsQuery } from '../webhooks/queries'
 
 // How one stream frame changes the TanStack Query cache of the inbox (#39). Cheap changes
 // are written in place (a new row, a status); the rest is returned as keys to invalidate,
@@ -95,12 +96,18 @@ export function applyStreamEvent(qc: QueryClient, slug: string, event: StreamEve
       if (event.event.type === 'scheduled' || event.event.type === 'canceled') {
         effects.invalidate.push(listKey(slug))
       }
+      // A forced unsubscription lists the address (D311).
+      if (event.event.type === 'unsubscribed') effects.invalidate.push(suppressionsKey(slug))
       break
     case 'webhook.delivery':
       if (event.delivery.messageId) {
         effects.invalidate.push([...messagesKey(slug), event.delivery.messageId])
       }
       effects.invalidate.push(facetsKey(slug))
+      break
+    case 'webhook.endpoint_disabled':
+      // Resend's team email in Mailsink (D310): the settings card shows why.
+      effects.invalidate.push(endpointsQuery(slug).queryKey)
       break
     case 'log.api':
       refreshExpiry(qc, slug, event.log.createdAt)

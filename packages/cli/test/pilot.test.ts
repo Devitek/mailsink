@@ -50,18 +50,34 @@ describeDb('mailsink piloting commands', (ctx) => {
 
   it('creates a workspace with --json, and rejects --ttl without --ephemeral', async () => {
     const created = await cli(
-      ['workspace', 'create', '--name', 'Acme CI', '--timezone', 'UTC', '--json'],
+      [
+        'workspace',
+        'create',
+        '--name',
+        'Acme CI',
+        '--timezone',
+        'UTC',
+        '--webhook-retry-scale',
+        '0.001',
+        '--json',
+      ],
       admin(),
     )
     const body = json<{
-      workspace: { id: string; name: string; timezone: string }
+      workspace: { id: string; name: string; timezone: string; webhookRetryScale: number }
       workspaceKey: string
     }>(created.out)
-    expect(body.workspace).toMatchObject({ name: 'Acme CI', timezone: 'UTC' })
+    expect(body.workspace).toMatchObject({
+      name: 'Acme CI',
+      timezone: 'UTC',
+      webhookRetryScale: 0.001,
+    })
     expect(body.workspaceKey).toMatch(/^mskw_/)
     await h.admin.admin.workspaces.delete(body.workspace.id)
     const bad = await cli(['workspace', 'create', '--ttl', '1h'], admin())
     expect(bad).toMatchObject({ code: EXIT.usage, err: /--ttl requires --ephemeral/ })
+    const scale = await cli(['workspace', 'create', '--webhook-retry-scale', '2'], admin())
+    expect(scale).toMatchObject({ code: EXIT.usage, err: /--webhook-retry-scale/ })
   })
 
   it('waits for a message already stored, with its links', async () => {

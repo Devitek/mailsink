@@ -62,6 +62,19 @@ describeDb('Admin API: workspace edit and key rotation', (ctx) => {
     expect(bad.status).toBe(422)
   })
 
+  it('sets and clears the webhook retry scale of the workspace (D313)', async () => {
+    const id = seeded.workspace.id
+    const set = await call(patchWorkspace, 'PATCH', id, { webhookRetryScale: 0.001 })
+    expect(set.status).toBe(200)
+    expect(WorkspaceView.parse(set.body).webhookRetryScale).toBe(0.001)
+    const cleared = await call(patchWorkspace, 'PATCH', id, { webhookRetryScale: null })
+    expect(WorkspaceView.parse(cleared.body).webhookRetryScale).toBeNull()
+    for (const bad of [0, 1.5, -1]) {
+      const res = await call(patchWorkspace, 'PATCH', id, { webhookRetryScale: bad })
+      expect(res.status).toBe(422)
+    }
+  })
+
   it('edits the message quota and the default simulation (#112)', async () => {
     const simulation = {
       rates: { delivered: 90, hard_bounce: 10 },

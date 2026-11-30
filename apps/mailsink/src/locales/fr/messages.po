@@ -700,6 +700,22 @@ msgstr "désactivée"
 msgid "Disabled"
 msgstr "Désactivée"
 
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled automatically on {at}: every attempt failed since {since}. Enable it again once the receiver is back."
+msgstr "Désactivé automatiquement le {at} : toutes les tentatives échouent depuis le {since}. Réactivez-le une fois le récepteur rétabli."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled automatically on {at}: every attempt kept failing."
+msgstr "Désactivé automatiquement le {at} : toutes les tentatives échouaient."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled by hand on {at}. Pending retries were stopped."
+msgstr "Désactivé à la main le {at}. Les réessais en attente ont été arrêtés."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled since {at}. Pending retries were stopped."
+msgstr "Désactivé depuis le {at}. Les réessais en attente ont été arrêtés."
+
 #: apps/mailsink/src/features/connections/connection-panel.tsx
 msgid "Disabled: its credentials are refused (HTTP 403, SMTP 535) until enabled."
 msgstr "Désactivée : ses credentials sont refusés (HTTP 403, SMTP 535) jusqu'à sa réactivation."
@@ -1323,6 +1339,10 @@ msgstr "Aucun template pour l'instant."
 msgid "No test contact yet."
 msgstr "Aucun contact de test pour le moment."
 
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "No time zone matches."
+msgstr "Aucun fuseau ne correspond."
+
 #: apps/mailsink/src/features/message-viewer/history-tab.tsx
 msgid "No webhook delivery for this message."
 msgstr "Aucune livraison webhook pour ce message."
@@ -1791,6 +1811,10 @@ msgstr "Envoi planifié"
 #: apps/mailsink/src/features/webhooks/scope-format-fields.tsx
 msgid "Scope"
 msgstr "Portée"
+
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "Search a time zone"
+msgstr "Rechercher un fuseau"
 
 #: apps/mailsink/src/features/workspaces/workspace-sections.tsx
 msgid "Search by slug or name…"

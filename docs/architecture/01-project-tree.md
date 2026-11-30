@@ -434,8 +434,10 @@ mailsink/
 │   │       │                 activate / reset and publish, D180)
 │   │       ├── events/       bus.ts frames.ts filter.ts replay.ts  # D6, D80 to D84
 │   │       │                 live.ts (LiveDeps: db + bus of the publishing services)
-│   │       ├── webhooks/     endpoints.ts endpoint-input.ts url-guard.ts (D150, D155)
-│   │       │                 fanout.ts context.ts jobs.ts attempt.ts send.ts retry.ts
+│   │       ├── webhooks/     endpoints.ts endpoint-input.ts endpoint-state.ts (D310)
+│   │       │                 url-guard.ts pinned-fetch.ts (D150, D155, D314)
+│   │       │                 fanout.ts context.ts jobs.ts attempt.ts attempt-gate.ts
+│   │       │                 (disabled, Brevo pause: D310, D312) send.ts retry.ts
 │   │       │                 (schedules per format, D294) auto-disable.ts environment.ts
 │   │       │                 deliveries.ts (log, replay) sample.ts sample-send.ts secret.ts
 │   │       │                 publish.ts (webhook.delivery frames) views.ts
@@ -467,7 +469,7 @@ mailsink/
 │   │            HTTP, D165, D169) context.ts result.ts schemas.ts urls.ts (absolute URLs)
 │   │            tools/{messages,content,actions,override,logs}.ts testing.ts
 │   ├── ui/                                # shadcn/ui on Base UI + design tokens
-│   │   └── src/ index.ts  components/ (brand, button, card, data-table (+ data-table-rows:
+│   │   └── src/ index.ts  components/ (brand, button, card, combobox (#190), data-table (+ data-table-rows:
 │   │            virtual rows, hidden columns, row labels, D216), data-table-facet,
 │   │            data-table-pagination (D194), dialog, field, input, menu, popover,
 │   │            segmented-control (the only one, D208), select, sheet, status-badge, switch,
@@ -600,8 +602,8 @@ code 1 (D28) and the error names the variable, never its value. Empty values cou
 | `MAILSINK_JOBS_BACKOFF_BASE_SECONDS` / `_MAX_SECONDS` | `5` / `900` | Retry delay, doubled per attempt and capped (D47); the cap may not be below the base |
 | `MAILSINK_JOBS_FAILED_RETENTION_SECONDS` | `604800` (7 days) | How long a failed job stays for diagnosis before the retention pass purges it (60 to 31536000, D65) |
 | `MAILSINK_SMTP_TLS_CERT` / `_KEY` | unset | STARTTLS PEM file paths, both or neither, read at boot (D134); in docker-compose, files of `MAILSINK_SMTP_TLS_DIR` under `/app/tls` (D159) |
-| `MAILSINK_WEBHOOK_BLOCK_PRIVATE` | `false` | `true` refuses webhook URLs resolving to private, loopback or link-local addresses, at creation and at send time (D150, D155) |
-| `MAILSINK_WEBHOOK_RETRY_SCALE` | `1` | Factor (above 0, at most 1) applied to every webhook retry delay and to the Resend auto-disable window; `0.001` for fast test runs (D294) |
+| `MAILSINK_WEBHOOK_BLOCK_PRIVATE` | `false` | `true` refuses webhook URLs resolving to private, loopback or link-local addresses, at creation and at send time, and connects to the checked addresses only (D150, D155, D314) |
+| `MAILSINK_WEBHOOK_RETRY_SCALE` | `1` | Factor (above 0, at most 1) applied to every webhook retry delay, the Brevo pause and the Resend auto-disable window; `0.001` for fast test runs (D294); a workspace `webhookRetryScale` wins over it (D313) |
 | `MAILSINK_UI_AUTH` | `admin-key` | `none`: no sign-in at all, for local runs and CI (D13) |
 | `MAILSINK_SESSION_SECRET` | derived from the admin key | Session cookie signing, at least 32 characters (D160) |
 | `MAILSINK_SESSION_TTL` | `604800` (7 days) | Session lifetime: seconds or a duration (`12h`), 60 s to 1 year |

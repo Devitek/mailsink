@@ -251,6 +251,9 @@ importers:
       nodemailer:
         specifier: ^10.6.1
         version: 10.6.1
+      undici:
+        specifier: ^8.13.1
+        version: 8.13.1
     devDependencies:
       '@types/mailparser':
         specifier: ^3.9.0

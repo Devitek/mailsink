@@ -29,6 +29,7 @@ const REASON_STATUS = {
   hard_bounce: 'hard_bounce',
   complained: 'complained',
   manual: 'suppressed',
+  unsubscribed: 'suppressed', // forced Brevo unsubscription (D311)
 } as const satisfies Record<SuppressionReason, string>
 
 const WIDTHS = {

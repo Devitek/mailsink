@@ -5,8 +5,9 @@ import { toWorkspaceView } from './views'
 
 /**
  * Edits the settings of a workspace named by id or slug (#38, #43): name, description, default
- * retention, message quota, rate limit, default simulation (replaced whole) and time zone
- * (D290). Ephemeral ones too; the slug and the lifetime do not change.
+ * retention, message quota, rate limit, default simulation (replaced whole), time zone
+ * (D290) and webhook retry scale (D313). Ephemeral ones too; the slug and the lifetime do
+ * not change.
  */
 export async function updateWorkspaceSettings(
   db: Database,
@@ -29,6 +30,7 @@ export async function updateWorkspaceSettings(
         maxMessages: patch.maxMessages,
         simulation: patch.simulation,
         timezone: patch.timezone,
+        webhookRetryScale: patch.webhookRetryScale,
       },
       now,
     ))

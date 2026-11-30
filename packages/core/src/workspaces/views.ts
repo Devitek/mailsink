@@ -25,6 +25,7 @@ export function toWorkspaceView(row: Workspace, publicUrl: string): WorkspaceVie
     simulation: row.simulation,
     metadata: row.metadata,
     timezone: row.timezone,
+    webhookRetryScale: row.webhookRetryScale,
     urls: workspaceUrls(publicUrl, row.slug),
     createdAt: iso(row.createdAt),
   }

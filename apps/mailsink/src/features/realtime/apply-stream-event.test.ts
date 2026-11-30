@@ -117,6 +117,30 @@ describe('stream frames in the query cache', () => {
     expect(status('soft_bounce')).not.toContainEqual(['suppressions', 'qa'])
   })
 
+  it('refetches the suppression list on an unsubscription (D311)', () => {
+    const effects = applyStreamEvent(qc, 'qa', {
+      type: 'message.event',
+      messageId: 'msg_1',
+      event: {
+        id: 'evt_1',
+        type: 'unsubscribed',
+        origin: 'api',
+        recipient: 'jane@example.com',
+        data: {},
+        occurredAt: '2026-11-23T10:00:00.000Z',
+      },
+    })
+    expect(effects.invalidate).toContainEqual(['suppressions', 'qa'])
+  })
+
+  it('refetches the endpoints when one was disabled automatically (D310)', () => {
+    const effects = applyStreamEvent(qc, 'qa', {
+      type: 'webhook.endpoint_disabled',
+      endpoint: { id: 'whe_1' } as never,
+    })
+    expect(effects.invalidate).toContainEqual(['webhook-endpoints', 'qa'])
+  })
+
   it('restarts the idle TTL of an ephemeral workspace on activity, never backwards', () => {
     const base = { id: 'ws_1', slug: 'qa', name: 'QA', ephemeral: true, idleTtlSeconds: 600 }
     const later = new Date(Date.now() + 3_600_000).toISOString()
