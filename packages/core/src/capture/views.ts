@@ -6,6 +6,7 @@ import type {
   WebhookDeliveryView,
 } from '@mailsink/contracts'
 import type { AttachmentRow, MessageEventRow, MessageRow, RecipientRow } from '@mailsink/db'
+import { placeholderMatcher } from './unfetched'
 
 /** Capture paths, relative to the server base URL. */
 export const capturePaths = {
@@ -61,6 +62,7 @@ export function toDetail({
   events,
   webhookDeliveries = [],
 }: DetailParts): CapturedMessageDetail {
+  const isPlaceholder = placeholderMatcher(m.metadata)
   return {
     ...toSummary(m, recipients),
     cc: byKind(recipients, 'cc'),
@@ -78,6 +80,7 @@ export function toDetail({
       contentId: a.contentId,
       sizeBytes: a.sizeBytes,
       inline: a.disposition === 'inline',
+      fetched: !isPlaceholder(a),
       downloadUrl: capturePaths.attachment(m.id, a.id),
     })),
     recipients: recipients.map((r) => ({

@@ -147,7 +147,7 @@ is the HTTP error body, for example `{"error":{"code":"wait_timeout","message":"
 
 | Tool | What it does | HTTP twin |
 | --- | --- | --- |
-| `list_emails` | Search captured emails (to, from, subject, tag, status, connectionId, since, until, q, cursor) | `GET /capture/messages` |
+| `list_emails` | Search captured emails (to, from, subject, tag, status, schedule, connectionId, since, until, q, cursor) | `GET /capture/messages` |
 | `get_email` | One email in full: bodies, headers, links, attachments, recipients, events, webhooks; `rawUrl` and `downloadUrl` are absolute | `GET /capture/messages/:id` |
 | `get_email_source` | The raw MIME source (EML) as an embedded `message/rfc822` resource | `GET /capture/messages/:id/raw` |
 | `get_email_attachment` | One attachment (`attachmentId` from `get_email`): text types as text, others base64 | `GET /capture/messages/:id/attachments/:attId` |

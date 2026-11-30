@@ -1,5 +1,5 @@
 import type { DeliveryStatus, StreamEvent } from '@mailsink/contracts'
-import type { InboxPage, InboxRow } from '@mailsink/core'
+import type { InboxPage, InboxPreview, InboxRow } from '@mailsink/core'
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query'
 import type { ViewerMessage } from '../../server-fns/messages-types'
 import type { WorkspaceSummary } from '../../server-fns/workspace-types'
@@ -8,6 +8,7 @@ import { type InboxFilters, matchesFilters } from '../inbox/search-query'
 import { applyLogEvent } from '../logs/apply-log-event'
 import { setOverrideState } from '../override/queries'
 import { suppressionsKey } from '../suppressions/queries'
+import { endpointsQuery } from '../webhooks/queries'
 
 // How one stream frame changes the TanStack Query cache of the inbox (#39). Cheap changes
 // are written in place (a new row, a status); the rest is returned as keys to invalidate,
@@ -78,7 +79,7 @@ export function applyStreamEvent(qc: QueryClient, slug: string, event: StreamEve
   const effects: StreamEffects = { invalidate: [], previews: [], deleted: false }
   switch (event.type) {
     case 'message.created':
-      insertRow(qc, slug, { ...event.message, preview: '' }, effects)
+      insertRow(qc, slug, { ...event.message, preview: '', unfetchedAttachments: false }, effects)
       effects.previews.push(event.message.id)
       effects.invalidate.push(facetsKey(slug))
       refreshExpiry(qc, slug, event.message.createdAt)
@@ -95,12 +96,18 @@ export function applyStreamEvent(qc: QueryClient, slug: string, event: StreamEve
       if (event.event.type === 'scheduled' || event.event.type === 'canceled') {
         effects.invalidate.push(listKey(slug))
       }
+      // A forced unsubscription lists the address (D311).
+      if (event.event.type === 'unsubscribed') effects.invalidate.push(suppressionsKey(slug))
       break
     case 'webhook.delivery':
       if (event.delivery.messageId) {
         effects.invalidate.push([...messagesKey(slug), event.delivery.messageId])
       }
       effects.invalidate.push(facetsKey(slug))
+      break
+    case 'webhook.endpoint_disabled':
+      // Resend's team email in Mailsink (D310): the settings card shows why.
+      effects.invalidate.push(endpointsQuery(slug).queryKey)
       break
     case 'log.api':
       refreshExpiry(qc, slug, event.log.createdAt)
@@ -124,13 +131,13 @@ export function applyStreamEvent(qc: QueryClient, slug: string, event: StreamEve
   return effects
 }
 
-/** Fills the previews fetched after a `message.created`. */
-export function applyPreviews(qc: QueryClient, slug: string, previews: Record<string, string>) {
+/** Fills the previews (and the unfetched attachment flag) fetched after a `message.created`. */
+export function applyPreviews(
+  qc: QueryClient,
+  slug: string,
+  previews: Record<string, InboxPreview>,
+) {
   qc.setQueriesData<ListData>({ queryKey: listKey(slug) }, (data) =>
-    data
-      ? mapRows(data, (row) =>
-          previews[row.id] !== undefined ? { ...row, preview: previews[row.id] ?? '' } : row,
-        )
-      : data,
+    data ? mapRows(data, (row) => ({ ...row, ...previews[row.id] })) : data,
   )
 }

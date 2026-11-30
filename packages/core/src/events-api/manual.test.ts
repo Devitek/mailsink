@@ -124,6 +124,20 @@ describeDb('manual message events', (ctx) => {
     expect(listed).toEqual([])
   })
 
+  it('lists an unsubscribed recipient, as Brevo blocks the contact (D311)', async () => {
+    const msg = await message()
+    const result = await trigger(msg.id, { type: 'unsubscribed', recipient: 'r0@x.io' })
+    expect(result.events).toMatchObject([{ type: 'unsubscribed', recipientEmail: 'r0@x.io' }])
+    expect(result.messageStatus).toBeUndefined()
+    const listed = await ctx.db.select().from(suppressions).where(eq(suppressions.workspaceId, ws))
+    expect(listed).toMatchObject([{ email: 'r0@x.io', reason: 'unsubscribed', messageId: msg.id }])
+    const rows = await ctx.db
+      .select()
+      .from(messageRecipients)
+      .where(eq(messageRecipients.messageId, msg.id))
+    expect(rows.map((r) => r.status)).toEqual(['delivered', 'delivered'])
+  })
+
   it('answers 404 for unknown messages or recipients and 409 for suppressed ones', async () => {
     const msg = await message(['delivered', 'suppressed'])
     await expect(trigger(msg.id, { type: 'opened', recipient: 'no@x.io' })).rejects.toMatchObject({

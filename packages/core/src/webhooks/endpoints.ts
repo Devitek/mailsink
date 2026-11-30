@@ -27,6 +27,7 @@ import {
   normalizeEvents,
   urlAuth,
 } from './endpoint-input'
+import { enabledChange } from './endpoint-state'
 import { generateWebhookSecret } from './secret'
 import type { UrlGuard } from './url-guard'
 import { toEndpointView } from './views'
@@ -82,6 +83,7 @@ export async function createWebhookEndpoint(
     customHeaders: input.customHeaders ?? [],
     description: input.description ?? null,
     enabled: input.enabled ?? true,
+    ...(input.enabled === false ? { disabledAt: new Date(), disabledReason: 'manual' } : {}),
   })
   return { ...toEndpointView(row), secret: payloadFormat === 'brevo' ? null : auth.secret }
 }
@@ -133,7 +135,7 @@ export async function patchWebhookEndpoint(
     events: patch.events ? normalizeEvents(format, patch.events) : undefined,
     description: patch.description,
     customHeaders: patch.customHeaders,
-    enabled: patch.enabled,
+    ...enabledChange(row, patch.enabled),
   }
   let secret: string | null = null
   if (format === 'brevo') {

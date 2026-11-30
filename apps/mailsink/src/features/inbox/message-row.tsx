@@ -6,6 +6,7 @@ import type { ConnectionInfo } from './connection-label'
 import { formatDue } from './format-relative'
 import { RelativeTime } from './relative-time'
 import { badgeStatusOf } from './schedule-state'
+import { UnfetchedBadge } from './unfetched-badge'
 
 /** Row height of the prototype list (padding, four lines, badges); measured at render. */
 export const ROW_HEIGHT = 117
@@ -13,7 +14,8 @@ export const ROW_HEIGHT = 117
 const recipientsOf = (row: InboxRow) => row.to.map((a) => a.email).join(', ')
 
 // One inbox row of the prototype: status dot, recipients and relative time, subject,
-// preview, then the status badge, the connection and the sender.
+// preview, then the status badge, the connection, a « not fetched » badge when a remote
+// attachment was not downloaded (D324), and the sender.
 export function MessageRow({
   slug,
   row,
@@ -81,6 +83,7 @@ export function MessageRow({
           >
             {connection.label}
           </span>
+          {row.unfetchedAttachments && <UnfetchedBadge />}
           <span className="min-w-0 truncate text-label text-ms-text-faint">{row.from.email}</span>
         </span>
       </span>

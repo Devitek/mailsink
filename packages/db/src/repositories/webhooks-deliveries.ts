@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, lt, type SQL } from 'drizzle-orm'
 import type { Executor } from '../client'
 import { webhookAttempts, webhookDeliveries } from '../schema/webhook-deliveries'
 import { webhookEndpoints } from '../schema/webhooks'
+import { workspaces } from '../schema/workspaces'
 import type { WebhookEndpoint } from './webhooks'
 
 export type WebhookDelivery = typeof webhookDeliveries.$inferSelect
@@ -29,15 +30,25 @@ export async function findWebhookDelivery(
   return row
 }
 
-/** A delivery with its endpoint (the attempt needs its URL and secrets). */
+/**
+ * A delivery with its endpoint (the attempt needs its URL and secrets) and the retry scale
+ * of its workspace (D313, null: the global one).
+ */
 export async function findDeliveryWithEndpoint(
   db: Executor,
   id: string,
-): Promise<{ delivery: WebhookDelivery; endpoint: WebhookEndpoint } | undefined> {
+): Promise<
+  { delivery: WebhookDelivery; endpoint: WebhookEndpoint; retryScale: number | null } | undefined
+> {
   const [row] = await db
-    .select({ delivery: webhookDeliveries, endpoint: webhookEndpoints })
+    .select({
+      delivery: webhookDeliveries,
+      endpoint: webhookEndpoints,
+      retryScale: workspaces.webhookRetryScale,
+    })
     .from(webhookDeliveries)
     .innerJoin(webhookEndpoints, eq(webhookEndpoints.id, webhookDeliveries.endpointId))
+    .innerJoin(workspaces, eq(workspaces.id, webhookDeliveries.workspaceId))
     .where(eq(webhookDeliveries.id, id))
   return row
 }

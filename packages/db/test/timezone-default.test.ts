@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest'
 import { migrate } from '../src/migrate'
 import { workspaces } from '../src/schema'
 import { createTestWorkspace, describeDb } from '../src/testing'
-import { migrationsUpTo } from './journal'
+import { insertLegacyWorkspace, migrationsUpTo } from './journal'
 
 describeDb(
   'workspaces.timezone (D290)',
@@ -15,8 +15,8 @@ describeDb(
       // Database as 0004 left it: the column default was UTC.
       legacy = await migrationsUpTo('0004_invalid_status_and_url_credentials')
       await migrate(ctx.handle, { migrationsFolder: legacy.folder })
-      ids.untouched = (await createTestWorkspace(ctx.db)).id
-      ids.custom = (await createTestWorkspace(ctx.db, { timezone: 'America/New_York' })).id
+      ids.untouched = (await insertLegacyWorkspace(ctx.db)).id
+      ids.custom = (await insertLegacyWorkspace(ctx.db, { timezone: 'America/New_York' })).id
       await migrate(ctx.handle)
     }, 60_000)
     afterAll(() => legacy?.dispose())

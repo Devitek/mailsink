@@ -4,6 +4,7 @@
 export { Mark, markStrokeWidth, Wordmark } from './components/brand'
 export { Button, type ButtonProps, buttonVariants } from './components/button'
 export { Card } from './components/card'
+export { Combobox, type ComboboxProps } from './components/combobox'
 export {
   DataTable,
   type DataTableColumn,

@@ -38,6 +38,9 @@ describe('inbox search box', () => {
       limit: 100,
     })
     expect(toListQuery({}, undefined, 50)).toEqual({ limit: 50 })
+    expect(
+      ListMessagesQuery.parse(toListQuery({ schedule: 'canceled' }, undefined, 50)),
+    ).toMatchObject({ schedule: ['canceled'] })
   })
 })
 
@@ -56,6 +59,19 @@ describe('stream messages against the filters', () => {
     expect(matchesFilters({ status: 'failed' }, message)).toBe(false)
     expect(matchesFilters({ connectionId: 'con_2' }, message)).toBe(false)
     expect(matchesFilters({ tag: 'env:prod' }, message)).toBe(false)
+  })
+
+  it('checks the schedule state (D323)', () => {
+    const now = Date.parse('2026-11-25T10:00:00Z')
+    const held = {
+      ...message,
+      status: 'queued',
+      scheduledAt: '2026-11-25T11:00:00Z',
+      canceledAt: null,
+    } as MessageSummary
+    expect(matchesFilters({ schedule: 'scheduled' }, held, now)).toBe(true)
+    expect(matchesFilters({ schedule: 'canceled' }, held, now)).toBe(false)
+    expect(matchesFilters({ schedule: 'scheduled' }, message, now)).toBe(false)
   })
 
   it('leaves the search box to the server', () => {

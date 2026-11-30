@@ -3,6 +3,7 @@ import type {
   DeliveryStatus,
   ListMessagesQuery,
   MessageSummary,
+  ScheduleState,
 } from '@mailsink/contracts'
 import {
   countMessageFacets,
@@ -17,7 +18,14 @@ import { listCapturedMessages } from './service'
 // Web UI inbox (#39): the Capture list with a body preview per row, and the facet counts
 // of the filter bar and the workspace tabs. Same workspace scoping as the Capture API.
 
-export type InboxRow = MessageSummary & { preview: string }
+/** What the list adds to a summary, also fetched for the rows the stream inserts. */
+export interface InboxPreview {
+  preview: string
+  /** A remote attachment was not downloaded (`MAILSINK_FETCH_ATTACHMENTS=false`, D324). */
+  unfetchedAttachments: boolean
+}
+
+export type InboxRow = MessageSummary & InboxPreview
 export type InboxPage = { data: InboxRow[]; nextCursor: string | null }
 
 export interface InboxConnectionFacet {
@@ -30,6 +38,8 @@ export interface InboxConnectionFacet {
 export interface InboxFacets {
   total: number
   byStatus: Partial<Record<DeliveryStatus, number>>
+  /** Scheduled and canceled messages (D323), the inbox schedule chips. */
+  bySchedule: Record<ScheduleState, number>
   /** Every connection of the workspace, oldest first, with its message count. */
   connections: InboxConnectionFacet[]
   /** API calls, SMTP sessions and webhook deliveries (the Logs tab counter). */
@@ -41,9 +51,14 @@ export async function readMessagePreviews(
   db: Database,
   workspaceId: string,
   messageIds: string[],
-): Promise<Record<string, string>> {
+): Promise<Record<string, InboxPreview>> {
   const excerpts = await listMessageExcerpts(db, workspaceId, messageIds)
-  return Object.fromEntries(excerpts.map((e) => [e.id, previewText(e)]))
+  return Object.fromEntries(
+    excerpts.map((e) => [
+      e.id,
+      { preview: previewText(e), unfetchedAttachments: Boolean(e.unfetched) },
+    ]),
+  )
 }
 
 /** One page of the inbox: `listCapturedMessages` plus the previews. */
@@ -59,7 +74,10 @@ export async function listInboxRows(
     page.data.map((m) => m.id),
   )
   return {
-    data: page.data.map((m) => ({ ...m, preview: previews[m.id] ?? '' })),
+    data: page.data.map((m) => ({
+      ...m,
+      ...(previews[m.id] ?? { preview: '', unfetchedAttachments: false }),
+    })),
     nextCursor: page.nextCursor,
   }
 }
@@ -74,6 +92,7 @@ export async function readInboxFacets(db: Database, workspaceId: string): Promis
   return {
     total: counts.byStatus.reduce((sum, s) => sum + s.count, 0),
     byStatus: Object.fromEntries(counts.byStatus.map((s) => [s.status, s.count])),
+    bySchedule: counts.bySchedule,
     connections: connections.map((c) => ({
       id: c.id,
       name: c.name,

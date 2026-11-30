@@ -15,16 +15,20 @@ export const RESEND_DISABLE_AFTER_MS = 5 * 86_400_000
 
 /**
  * After a delivery to a Resend-format endpoint failed for good: disables the endpoint when
- * all its attempts failed for at least 5 days. Returns true when it disabled it.
+ * all its attempts since its last success and its last re-enable failed for at least 5
+ * days, storing the reason `failing` and the start of the period (D310). Returns the
+ * disabled endpoint, undefined when it stays enabled.
  */
 export async function disableFailingEndpoint(
   db: Executor,
-  endpoint: Pick<WebhookEndpoint, 'id' | 'payloadFormat' | 'enabled'>,
+  endpoint: Pick<WebhookEndpoint, 'id' | 'payloadFormat' | 'enabled' | 'reenabledAt'>,
   now: number,
   scale = 1,
-): Promise<boolean> {
-  if (endpoint.payloadFormat !== 'resend' || !endpoint.enabled) return false
-  const since = await findEndpointFailingSince(db, endpoint.id)
-  if (!since || now - since.getTime() < scaleDelay(RESEND_DISABLE_AFTER_MS, scale)) return false
-  return disableWebhookEndpoint(db, endpoint.id)
+): Promise<WebhookEndpoint | undefined> {
+  if (endpoint.payloadFormat !== 'resend' || !endpoint.enabled) return undefined
+  const since = await findEndpointFailingSince(db, endpoint.id, endpoint.reenabledAt)
+  if (!since || now - since.getTime() < scaleDelay(RESEND_DISABLE_AFTER_MS, scale)) {
+    return undefined
+  }
+  return disableWebhookEndpoint(db, endpoint.id, { at: new Date(now), failingSince: since })
 }

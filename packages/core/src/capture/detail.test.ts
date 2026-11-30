@@ -74,6 +74,7 @@ describeDb('capture: detail, raw and attachments', (ctx) => {
           contentId: null,
           sizeBytes: 8,
           inline: false,
+          fetched: true,
           downloadUrl: `/capture/messages/${msg.id}/attachments/${pdf}`,
         },
         expect.objectContaining({ id: png, filename: null, inline: true, contentId: 'logo@acme' }),

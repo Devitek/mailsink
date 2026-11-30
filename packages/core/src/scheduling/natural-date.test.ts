@@ -46,8 +46,56 @@ describe('parseNaturalDate', () => {
     )
   })
 
-  it('answers null outside the subset', () => {
-    for (const phrase of ['soon', 'in 5 fortnights', 'tomorrow at 25:00', 'the next day at 9am']) {
+  it('reads the phrases of the Resend guide (D321)', () => {
+    expect(iso('the next day at 9am PST')).toBe('2026-11-26T17:00:00.000Z')
+    expect(iso('next day at 9am')).toBe('2026-11-26T09:00:00.000Z')
+    expect(iso('in 5 minutes')).toBe('2026-11-25T10:05:00.000Z')
+    expect(iso('24 hours from now')).toBe('2026-11-26T10:00:00.000Z')
+  })
+
+  it('reads dates in words, the next one without a year', () => {
+    expect(iso('December 5 at 3pm')).toBe('2026-12-05T15:00:00.000Z')
+    expect(iso('Dec. 5th, 3:30 p.m.')).toBe('2026-12-05T15:30:00.000Z')
+    expect(iso('5 December at 15:00 CET')).toBe('2026-12-05T14:00:00.000Z')
+    expect(iso('the 1st of december')).toBe('2026-12-01T12:00:00.000Z')
+    expect(iso('November 20 at 9am')).toBe('2027-11-20T09:00:00.000Z')
+    expect(iso('December 5, 2026 at 9am')).toBe('2026-12-05T09:00:00.000Z')
+    expect(iso('February 30')).toBeNull()
+  })
+
+  it('reads the day and the time in either order, with joining words', () => {
+    expect(iso('at 9am tomorrow')).toBe('2026-11-26T09:00:00.000Z')
+    expect(iso('3pm on Friday')).toBe('2026-11-27T15:00:00.000Z')
+    expect(iso('on Friday at 3pm')).toBe('2026-11-27T15:00:00.000Z')
+    expect(iso('this friday 3pm')).toBe('2026-11-27T15:00:00.000Z')
+  })
+
+  it('reads compound durations', () => {
+    expect(iso('in 1 hour and 30 minutes')).toBe('2026-11-25T11:30:00.000Z')
+    expect(iso('in 2 days 3 hours')).toBe('2026-11-27T13:00:00.000Z')
+    expect(iso('in one day')).toBe('2026-11-26T10:00:00.000Z')
+  })
+
+  it('reads more zones: abbreviations, offsets and IANA names', () => {
+    expect(iso('tomorrow at 9am JST')).toBe('2026-11-26T00:00:00.000Z')
+    expect(iso('tomorrow at 9am AEDT')).toBe('2026-11-25T22:00:00.000Z')
+    expect(iso('tomorrow at 9am IST')).toBe('2026-11-26T03:30:00.000Z')
+    expect(iso('tomorrow at 9am UTC+2')).toBe('2026-11-26T07:00:00.000Z')
+    expect(iso('tomorrow at 9am GMT-05:30')).toBe('2026-11-26T14:30:00.000Z')
+    expect(iso('tomorrow at 9am Europe/Paris')).toBe('2026-11-26T08:00:00.000Z')
+  })
+
+  it('answers null outside the grammar', () => {
+    for (const phrase of [
+      'soon',
+      'in 5 fortnights',
+      'tomorrow at 25:00',
+      'next month',
+      'tomorrow morning',
+      'in 1 hour and',
+      '9am Mars/Olympus',
+      'friday friday',
+    ]) {
       expect(iso(phrase)).toBeNull()
     }
     expect(iso('13pm')).toBeNull()

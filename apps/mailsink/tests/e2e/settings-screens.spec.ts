@@ -32,6 +32,12 @@ for (const theme of ['light', 'dark'] as const) {
     await dialog.getByRole('button', { name: 'Create the endpoint' }).click()
     await expect(dialog).toBeHidden()
     await shot('webhooks')
+    // A disabled endpoint says why (D310); the time zone is a searchable list (#190).
+    await page.getByRole('switch', { name: 'Enabled' }).click()
+    await expect(page.getByTestId('endpoint-disabled')).toBeVisible()
+    await page.getByRole('combobox', { name: 'Brevo time zone' }).fill('europe/')
+    await expect(page.getByRole('option', { name: 'Europe/Paris' })).toBeVisible()
+    await shot('webhooks-disabled-timezone')
 
     await gotoHydrated(page, `/w/${ws.slug}/settings?section=templates`)
     await page.getByRole('button', { name: '+ New template' }).click()

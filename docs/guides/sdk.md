@@ -75,7 +75,7 @@ never leaves an override behind.
 `messages.waitFor(filters, { timeout = 10_000, since, signal })` long polls
 `GET /capture/messages?wait=true` and resolves the full `MessageDetail` of the earliest
 matching message of the page. Filters are those of `messages.list` (`to`, `from`,
-`subject`, `tag`, `status`, `connectionId`, `q`…).
+`subject`, `tag`, `status`, `schedule` (`scheduled`, `canceled`), `connectionId`, `q`…).
 
 - `since` defaults to the time of the call: a message stored before `waitFor` is called is
   not seen. Start the wait before the action and await it after, or take `since` before the

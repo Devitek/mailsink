@@ -89,7 +89,8 @@ export const eventType = pgEnum('event_type', [
 export const eventOrigin = pgEnum('event_origin', ['simulation', 'api', 'ui', 'mcp'])
 export const recipientKind = pgEnum('recipient_kind', ['to', 'cc', 'bcc'])
 export const apiKeyScope = pgEnum('api_key_scope', ['workspace', 'connection'])
-export const suppressionReason = pgEnum('suppression_reason', ['hard_bounce', 'complained', 'manual'])
+export const suppressionReason = pgEnum('suppression_reason', ['hard_bounce', 'complained', 'manual',
+  'unsubscribed'])                                               // forced unsubscription (D311)
 // Outgoing webhook dialect, decoupled from the ingestion channel (D20).
 export const payloadFormat = pgEnum('payload_format', ['unified', 'resend', 'brevo'])
 // Canonical webhook events, the only form stored (D22). Dialect names are mapped at the
@@ -138,6 +139,7 @@ export const workspaces = pgTable('workspaces', {
     .default(DEFAULT_SIMULATION_SETTINGS),                       // complete, see below
   metadata: jsonb('metadata').$type<Record<string, string>>(),   // e.g. CI run id
   timezone: text('timezone').notNull().default('Europe/Paris'),  // Brevo webhook `date` (D23, D290)
+  webhookRetryScale: doublePrecision('webhook_retry_scale'),     // (0, 1]; null: global (D313)
   createdVia: text('created_via', { enum: ['ui', 'admin_api'] }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -344,6 +346,10 @@ export const messages = pgTable('messages', {
   index('messages_ws_created_idx').on(t.workspaceId, t.createdAt, t.id),
   index('messages_ws_status_idx').on(t.workspaceId, t.status),
   index('messages_ws_connection_idx').on(t.workspaceId, t.connectionId, t.createdAt.desc()),
+  // Brevo batch lookups (D303), scheduled messages only (migration 0010, D325).
+  index('messages_brevo_batch_idx')
+    .on(t.workspaceId, t.connectionId, sql`(${t.metadata}->'brevo'->>'batchId')`)
+    .where(sql`${t.scheduledAt} is not null`),
   index('messages_tags_gin').using('gin', t.tags),
   // Capture full text: the very expression of search-document.ts (D69).
   index('messages_search_gin').using('gin', searchDocument(t)),
@@ -449,6 +455,13 @@ export const webhookEndpoints = pgTable('webhook_endpoints', {
     .notNull().default([]),                                       // Brevo `headers` parity
   description: text('description'),
   enabled: boolean('enabled').notNull().default(true),
+  // D310: when and why it was disabled, the failing period of an auto-disable, the last
+  // re-enable (start of the auto-disable clock); D312: end of a Brevo pause.
+  disabledAt: timestamp('disabled_at', { withTimezone: true }),
+  disabledReason: text('disabled_reason', { enum: ['manual', 'failing'] }),
+  failingSince: timestamp('failing_since', { withTimezone: true }),
+  reenabledAt: timestamp('reenabled_at', { withTimezone: true }),
+  pausedUntil: timestamp('paused_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
@@ -527,8 +540,22 @@ How the webhook tables are written (#32, #33, D135 to D144, D152 to D155, no mig
   `messages.scheduled_at`, `messages.canceled_at` (D301). No index: the Brevo lookups by
   `batchId` (`metadata->'brevo'->>'batchId'`) and `messageId` are scoped to one workspace
   and connection, and the pending job of a message is found by `payload->>'messageId'` on
-  the small `jobs` table.
+  the small `jobs` table. Amended by D325 (migration 0010).
 - Migration 0008 (#172): creates `blocked_domains` (D307), no data written.
+- Migration 0009 (#190): adds the suppression reason `unsubscribed` (plain `ADD VALUE`,
+  D311), the endpoint state columns `disabled_at`, `disabled_reason`, `failing_since`,
+  `reenabled_at`, `paused_until` (D310, D312) and `workspaces.webhook_retry_scale`
+  (D313); an endpoint disabled before it gets `disabled_at = updated_at` and a null
+  reason. The auto-disable clock reads the attempts after the last success and after
+  `reenabled_at`; `disabled_reason`, `failing_since` and `paused_until` are cleared on
+  re-enable.
+- Migration 0010 (#195, D325): the partial index `messages_brevo_batch_idx` on
+  `(workspace_id, connection_id, metadata->'brevo'->>'batchId') where scheduled_at is not
+  null`. On 200k messages of one connection (1 % scheduled), `GET /v3/smtp/emailStatus/
+  {batchId}` went from a 97 ms sequential scan to a 0.1 ms index scan, the batch listing
+  from 38 ms to 6 ms; the index weighs 48 kB per 2,000 scheduled messages. No index on
+  `jobs.payload->>'messageId'`: the queue only holds pending jobs (a done job is deleted),
+  and deleting the job of a message scans 12k pending jobs in 3.7 ms. No data written.
 - Migration 0011 (#190): adds the nullable `templates.attachment_url` (Brevo
   `attachmentUrl`, D316), no data written. The `sendTest` daily cap (D318) needs no column:
   it counts the connection's messages marked `metadata.brevo.test` since local midnight.

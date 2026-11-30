@@ -32,6 +32,16 @@ describe('SendEmailRequest', () => {
     expect(codes({ ...ok, bcc: list(11, 'b') })).toContain('too_many_recipients')
   })
 
+  it('takes an ISO 8601 scheduledAt at most 30 days ahead (D321)', () => {
+    const at = (ms: number) => new Date(Date.now() + ms).toISOString()
+    expect(SendEmailRequest.safeParse({ ...base, scheduledAt: at(3_600_000) }).success).toBe(true)
+    expect(
+      SendEmailRequest.safeParse({ ...base, scheduledAt: '2026-12-01T09:00:00+02:00' }).success,
+    ).toBe(true)
+    expect(SendEmailRequest.safeParse({ ...base, scheduledAt: 'in 1 min' }).success).toBe(false)
+    expect(codes({ ...base, scheduledAt: at(31 * 86_400_000) })).toContain('schedule_too_far')
+  })
+
   it('validates attachments as base64', () => {
     const att = (content: string) => ({ ...base, attachments: [{ filename: 'a.txt', content }] })
     expect(SendEmailRequest.safeParse(att('aGVsbG8=')).success).toBe(true)

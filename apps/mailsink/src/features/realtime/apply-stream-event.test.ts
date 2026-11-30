@@ -22,7 +22,12 @@ const summary = (id: string, patch: Partial<MessageSummary> = {}): MessageSummar
 })
 
 const page = (...ids: string[]): InfiniteData<InboxPage, string | undefined> => ({
-  pages: [{ data: ids.map((id) => ({ ...summary(id), preview: `p ${id}` })), nextCursor: null }],
+  pages: [
+    {
+      data: ids.map((id) => ({ ...summary(id), preview: `p ${id}`, unfetchedAttachments: false })),
+      nextCursor: null,
+    },
+  ],
   pageParams: [undefined],
 })
 
@@ -54,7 +59,7 @@ describe('stream frames in the query cache', () => {
     ])
     expect(effects.previews).toEqual(['msg_2'])
 
-    applyPreviews(qc, 'qa', { msg_2: 'Your booking' })
+    applyPreviews(qc, 'qa', { msg_2: { preview: 'Your booking', unfetchedAttachments: false } })
     expect(ids(qc, {})?.[0]).toBe('msg_2:queued:Your booking')
   })
 
@@ -115,6 +120,30 @@ describe('stream frames in the query cache', () => {
     expect(status('hard_bounce')).toContainEqual(['suppressions', 'qa'])
     expect(status('complained')).toContainEqual(['suppressions', 'qa'])
     expect(status('soft_bounce')).not.toContainEqual(['suppressions', 'qa'])
+  })
+
+  it('refetches the suppression list on an unsubscription (D311)', () => {
+    const effects = applyStreamEvent(qc, 'qa', {
+      type: 'message.event',
+      messageId: 'msg_1',
+      event: {
+        id: 'evt_1',
+        type: 'unsubscribed',
+        origin: 'api',
+        recipient: 'jane@example.com',
+        data: {},
+        occurredAt: '2026-11-23T10:00:00.000Z',
+      },
+    })
+    expect(effects.invalidate).toContainEqual(['suppressions', 'qa'])
+  })
+
+  it('refetches the endpoints when one was disabled automatically (D310)', () => {
+    const effects = applyStreamEvent(qc, 'qa', {
+      type: 'webhook.endpoint_disabled',
+      endpoint: { id: 'whe_1' } as never,
+    })
+    expect(effects.invalidate).toContainEqual(['webhook-endpoints', 'qa'])
   })
 
   it('restarts the idle TTL of an ephemeral workspace on activity, never backwards', () => {

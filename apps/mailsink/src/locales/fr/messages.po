@@ -178,6 +178,10 @@ msgstr "Un nombre dans les bornes autorisées."
 msgid "A pattern is required."
 msgstr "Un motif est requis."
 
+#: apps/mailsink/src/features/inbox/unfetched-badge.tsx
+msgid "A remote attachment was not downloaded (MAILSINK_FETCH_ATTACHMENTS=false): an empty placeholder is stored."
+msgstr "Une pièce jointe distante n'a pas été téléchargée (MAILSINK_FETCH_ATTACHMENTS=false) : un fichier vide la remplace."
+
 #: apps/mailsink/src/features/webhooks/endpoint-form-view.tsx
 msgid "A signing secret (whsec_…) is issued on save and shown on the card."
 msgstr "Un secret de signature (whsec_…) est émis à l'enregistrement et affiché sur la carte."
@@ -299,7 +303,7 @@ msgid "Apply the override"
 msgstr "Appliquer l'override"
 
 #. placeholder {0}: files.length
-#: apps/mailsink/src/features/message-viewer/links-tab.tsx
+#: apps/mailsink/src/features/message-viewer/attachments-section.tsx
 msgid "Attachments · {0}"
 msgstr "Pièces jointes · {0}"
 
@@ -700,6 +704,22 @@ msgstr "désactivée"
 msgid "Disabled"
 msgstr "Désactivée"
 
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled automatically on {at}: every attempt failed since {since}. Enable it again once the receiver is back."
+msgstr "Désactivé automatiquement le {at} : toutes les tentatives échouent depuis le {since}. Réactivez-le une fois le récepteur rétabli."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled automatically on {at}: every attempt kept failing."
+msgstr "Désactivé automatiquement le {at} : toutes les tentatives échouaient."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled by hand on {at}. Pending retries were stopped."
+msgstr "Désactivé à la main le {at}. Les réessais en attente ont été arrêtés."
+
+#: apps/mailsink/src/features/webhooks/disabled-notice.tsx
+msgid "Disabled since {at}. Pending retries were stopped."
+msgstr "Désactivé depuis le {at}. Les réessais en attente ont été arrêtés."
+
 #: apps/mailsink/src/features/connections/connection-panel.tsx
 msgid "Disabled: its credentials are refused (HTTP 403, SMTP 535) until enabled."
 msgstr "Désactivée : ses credentials sont refusés (HTTP 403, SMTP 535) jusqu'à sa réactivation."
@@ -708,7 +728,7 @@ msgstr "Désactivée : ses credentials sont refusés (HTTP 403, SMTP 535) jusqu'
 msgid "Domain to block"
 msgstr "Domaine à bloquer"
 
-#: apps/mailsink/src/features/message-viewer/links-tab.tsx
+#: apps/mailsink/src/features/message-viewer/attachments-section.tsx
 msgid "Download"
 msgstr "Télécharger"
 
@@ -1247,7 +1267,7 @@ msgstr "Aucune clé active : faites une rotation pour en créer une."
 msgid "no answer"
 msgstr "pas de réponse"
 
-#: apps/mailsink/src/features/message-viewer/links-tab.tsx
+#: apps/mailsink/src/features/message-viewer/attachments-section.tsx
 msgid "No attachment."
 msgstr "Aucune pièce jointe."
 
@@ -1323,6 +1343,10 @@ msgstr "Aucun template pour l'instant."
 msgid "No test contact yet."
 msgstr "Aucun contact de test pour le moment."
 
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "No time zone matches."
+msgstr "Aucun fuseau ne correspond."
+
 #: apps/mailsink/src/features/message-viewer/history-tab.tsx
 msgid "No webhook delivery for this message."
 msgstr "Aucune livraison webhook pour ce message."
@@ -1355,6 +1379,10 @@ msgstr "Aucune"
 #: apps/mailsink/src/features/webhooks/last-delivery.tsx
 msgid "none yet"
 msgstr "aucune pour l'instant"
+
+#: apps/mailsink/src/features/inbox/unfetched-badge.tsx
+msgid "not fetched"
+msgstr "non récupérée"
 
 #: apps/mailsink/src/features/webhooks/event-list.tsx
 msgid "Not representable in this format, never sent: <0>{list}</0>"
@@ -1792,6 +1820,10 @@ msgstr "Envoi planifié"
 msgid "Scope"
 msgstr "Portée"
 
+#: apps/mailsink/src/features/webhooks/timezone-card.tsx
+msgid "Search a time zone"
+msgstr "Rechercher un fuseau"
+
 #: apps/mailsink/src/features/workspaces/workspace-sections.tsx
 msgid "Search by slug or name…"
 msgstr "Rechercher par slug ou nom…"
@@ -2157,6 +2189,10 @@ msgstr "Cette adresse est déjà un contact de test."
 #: apps/mailsink/src/features/templates/template-form-view.tsx
 msgid "This id is already used in the workspace."
 msgstr "Cet id est déjà utilisé dans le workspace."
+
+#: apps/mailsink/src/features/message-viewer/attachments-section.tsx
+msgid "This instance runs with MAILSINK_FETCH_ATTACHMENTS=false: remote attachments are not downloaded and an empty placeholder keeps their name and type."
+msgstr "Cette instance tourne avec MAILSINK_FETCH_ATTACHMENTS=false : les pièces jointes distantes ne sont pas téléchargées et un fichier vide garde leur nom et leur type."
 
 #: apps/mailsink/src/features/message-viewer/preview-tab.tsx
 msgid "This message has no HTML body."

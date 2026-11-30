@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, lte, type SQL, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte, or, type SQL, sql } from 'drizzle-orm'
 import type { Executor } from '../client'
 import { attachments } from '../schema/attachments'
 import { blobs } from '../schema/blobs'
@@ -21,6 +21,8 @@ export interface MessageSearch {
   subject?: string
   tag?: { name: string; value?: string }
   statuses?: DeliveryStatusValue[]
+  /** Schedule states (D323), any of them: held before a due time ahead, or canceled. */
+  schedule?: ('scheduled' | 'canceled')[]
   connectionId?: string
   since?: Date
   until?: Date
@@ -55,6 +57,14 @@ const cursorAt = sql<string>`to_char(${messages.createdAt} at time zone 'UTC',
 
 const searchable = searchDocument(messages)
 
+/** A schedule state as the server derives it (`core/scheduling/state.ts`). */
+export function scheduleCondition(state: 'scheduled' | 'canceled'): SQL {
+  return state === 'canceled'
+    ? sql`${messages.canceledAt} is not null`
+    : sql`(${messages.canceledAt} is null and ${messages.status} = 'queued'
+        and ${messages.scheduledAt} > now())`
+}
+
 function conditions(s: MessageSearch): SQL[] {
   const where: SQL[] = [eq(messages.workspaceId, s.workspaceId)]
   if (s.to) {
@@ -70,6 +80,7 @@ function conditions(s: MessageSearch): SQL[] {
   if (s.subject) where.push(sql`${messages.subject} ilike ${like(s.subject)}`)
   if (s.tag) where.push(sql`${messages.tags} @> ${JSON.stringify([s.tag])}::jsonb`)
   if (s.statuses?.length) where.push(inArray(messages.status, s.statuses))
+  if (s.schedule?.length) where.push(or(...s.schedule.map(scheduleCondition)) as SQL)
   if (s.connectionId) where.push(eq(messages.connectionId, s.connectionId))
   if (s.since) where.push(gte(messages.createdAt, s.since))
   if (s.until) where.push(lte(messages.createdAt, s.until))

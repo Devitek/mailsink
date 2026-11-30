@@ -4,6 +4,7 @@ import {
   getCapturedMessage,
   type InboxFacets,
   type InboxPage,
+  type InboxPreview,
   listInboxRows,
   purgeCapturedMessages,
   readInboxFacets,
@@ -55,7 +56,7 @@ export async function readPreviews(
   runtime: Runtime,
   slug: string,
   ids: string[],
-): Promise<Record<string, string>> {
+): Promise<Record<string, InboxPreview>> {
   const { id } = await workspaceOfSlug(runtime, slug)
   return readMessagePreviews(runtime.db.db, id, ids)
 }
