@@ -255,16 +255,21 @@ What to know when asserting:
   `MAILSINK_WEBHOOK_BLOCK_PRIVATE=true`; a download that fails is `422
   invalid_attachment` (Brevo: `400 invalid_parameter`). On a server without network access,
   start it with `MAILSINK_FETCH_ATTACHMENTS=false`: the send is accepted and the attachment
-  is stored as an empty placeholder with its name.
+  is stored as an empty placeholder with its name, badged « not fetched » in the inbox and
+  the viewer (`fetched: false` in the Capture attachment view).
 - Scheduled sends are held as with Resend: `scheduledAt` (ISO 8601 or natural language
-  such as `in 1 hour` or `tomorrow at 9am ET`, 30 days at most) captures the email at
+  such as `in 1 hour`, `tomorrow at 9am ET`, `the next day at 9am PST` or `December 5 at
+  3pm`, 30 days at most) captures the email at
   once with `last_event: 'scheduled'`, fires `email.scheduled`, and runs the delivery
   simulation (statuses, bounces, other webhooks) only at the due time.
   `resend.emails.update({ id, scheduledAt })` reschedules, `resend.emails.cancel(id)`
   cancels for good (`last_event: 'canceled'`). A test does not wait: `await
   mailsink.messages.sendNow(`msg_${data.id}`)` makes the due time now, and the simulation
   runs at the next worker tick (`mailsink.messages.cancelScheduled(id)` cancels). Brevo
-  `scheduledAt` works the same way (section 12).
+  `scheduledAt` and the native `scheduledAt` (ISO 8601) work the same way (section 12).
+  `mailsink.messages.list({ schedule: ['scheduled'] })` lists the held messages
+  (`'canceled'` the canceled ones). The suppression list is checked when the email goes
+  out, at the due time: a recipient suppressed in between ends `suppressed`.
 - Not emulated: hosted Resend templates (`template`) are refused, `text` is not generated
   from `html`.
 

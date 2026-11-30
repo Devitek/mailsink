@@ -1,5 +1,5 @@
 import type { DeliveryStatus, StreamEvent } from '@mailsink/contracts'
-import type { InboxPage, InboxRow } from '@mailsink/core'
+import type { InboxPage, InboxPreview, InboxRow } from '@mailsink/core'
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query'
 import type { ViewerMessage } from '../../server-fns/messages-types'
 import type { WorkspaceSummary } from '../../server-fns/workspace-types'
@@ -78,7 +78,7 @@ export function applyStreamEvent(qc: QueryClient, slug: string, event: StreamEve
   const effects: StreamEffects = { invalidate: [], previews: [], deleted: false }
   switch (event.type) {
     case 'message.created':
-      insertRow(qc, slug, { ...event.message, preview: '' }, effects)
+      insertRow(qc, slug, { ...event.message, preview: '', unfetchedAttachments: false }, effects)
       effects.previews.push(event.message.id)
       effects.invalidate.push(facetsKey(slug))
       refreshExpiry(qc, slug, event.message.createdAt)
@@ -124,13 +124,13 @@ export function applyStreamEvent(qc: QueryClient, slug: string, event: StreamEve
   return effects
 }
 
-/** Fills the previews fetched after a `message.created`. */
-export function applyPreviews(qc: QueryClient, slug: string, previews: Record<string, string>) {
+/** Fills the previews (and the unfetched attachment flag) fetched after a `message.created`. */
+export function applyPreviews(
+  qc: QueryClient,
+  slug: string,
+  previews: Record<string, InboxPreview>,
+) {
   qc.setQueriesData<ListData>({ queryKey: listKey(slug) }, (data) =>
-    data
-      ? mapRows(data, (row) =>
-          previews[row.id] !== undefined ? { ...row, preview: previews[row.id] ?? '' } : row,
-        )
-      : data,
+    data ? mapRows(data, (row) => ({ ...row, ...previews[row.id] })) : data,
   )
 }

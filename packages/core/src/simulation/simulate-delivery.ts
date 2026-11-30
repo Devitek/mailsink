@@ -12,6 +12,7 @@ import {
 import type { EngagementOptions } from '../events-api/engagement'
 import type { FannedOut } from '../webhooks/fanout'
 import { aggregateStatus } from './aggregate'
+import { suppressAtDueTime } from './due-suppression'
 import { fanOutRun } from './fan-out-run'
 import type { DeliveryPlanner, PlanRecipient } from './planner'
 import { createRecorder, type RecipientTransition } from './recorder'
@@ -64,6 +65,7 @@ const IN_FLIGHT = new Set(['sent', 'deferred'])
 
 /**
  * One run of the `simulate_delivery` job, in one transaction with the message row locked:
+ * 0. a scheduled message checks its suppression list and blocked domains (D322);
  * 1. `queued` recipients are decided (planner) and move to `sent`;
  * 2. decisions whose delay is over get their final status (`hard_bounce` and `complained`
  *    join the suppression list);
@@ -105,6 +107,7 @@ export async function simulateDelivery(
     const recorder = createRecorder(tx, message, now)
     const rows = new Map(recipients.map((r) => [r.id, r]))
     let changed = false
+    await suppressAtDueTime(tx, message, recipients, recorder)
 
     const decide = async (batch: PlanRecipient[], delayFloor: number) => {
       if (batch.length === 0) return

@@ -79,7 +79,9 @@ describeDb('capture: web UI inbox', (ctx) => {
     const other = await createTestWorkspace(ctx.db)
     const foreign = await insertCapturedMessage(ctx.db, other.id, { text: 'secret' })
     const previews = await readMessagePreviews(ctx.db, ws, [ids.text as string, foreign.id])
-    expect(previews).toEqual({ [ids.text as string]: 'Invoice attached' })
+    expect(previews).toEqual({
+      [ids.text as string]: { preview: 'Invoice attached', unfetchedAttachments: false },
+    })
     expect(await readMessagePreviews(ctx.db, ws, [])).toEqual({})
   })
 })

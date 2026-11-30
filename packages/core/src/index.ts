@@ -5,6 +5,7 @@ export {
   type InboxConnectionFacet,
   type InboxFacets,
   type InboxPage,
+  type InboxPreview,
   type InboxRow,
   listInboxRows,
   readInboxFacets,

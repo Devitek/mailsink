@@ -1,4 +1,5 @@
 import type { Address } from '@mailsink/contracts'
+import { sql } from 'drizzle-orm'
 import { index, integer, jsonb, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core'
 import { searchDocument } from '../search-document'
 import { blobs } from './blobs'
@@ -58,6 +59,11 @@ export const messages = pgTable(
     index('messages_tags_gin').using('gin', t.tags),
     index('messages_search_gin').using('gin', searchDocument(t)),
     uniqueIndex('messages_provider_id_uq').on(t.workspaceId, t.providerMessageId),
+    // Brevo `GET /v3/smtp/emailStatus/{batchId}` and the batch listing (D303): scheduled
+    // messages only, so the index stays small (migration 0010, D325).
+    index('messages_brevo_batch_idx')
+      .on(t.workspaceId, t.connectionId, sql`(${t.metadata}->'brevo'->>'batchId')`)
+      .where(sql`${t.scheduledAt} is not null`),
   ],
 )
 

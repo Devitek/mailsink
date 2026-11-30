@@ -1,4 +1,4 @@
-import { ConnectionId, DeliveryStatus, MessageId } from '@mailsink/contracts'
+import { ConnectionId, DeliveryStatus, MessageId, ScheduleState } from '@mailsink/contracts'
 import { createMiddleware, createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { requireSession } from '../auth/session.server'
@@ -30,6 +30,7 @@ export const listInboxFn = createServerFn({ method: 'GET' })
       filters: z.object({
         q: Text,
         status: DeliveryStatus.optional(),
+        schedule: ScheduleState.optional(),
         connectionId: ConnectionId.optional(),
         tag: Text,
       }),

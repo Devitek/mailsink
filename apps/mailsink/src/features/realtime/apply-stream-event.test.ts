@@ -22,7 +22,12 @@ const summary = (id: string, patch: Partial<MessageSummary> = {}): MessageSummar
 })
 
 const page = (...ids: string[]): InfiniteData<InboxPage, string | undefined> => ({
-  pages: [{ data: ids.map((id) => ({ ...summary(id), preview: `p ${id}` })), nextCursor: null }],
+  pages: [
+    {
+      data: ids.map((id) => ({ ...summary(id), preview: `p ${id}`, unfetchedAttachments: false })),
+      nextCursor: null,
+    },
+  ],
   pageParams: [undefined],
 })
 
@@ -54,7 +59,7 @@ describe('stream frames in the query cache', () => {
     ])
     expect(effects.previews).toEqual(['msg_2'])
 
-    applyPreviews(qc, 'qa', { msg_2: 'Your booking' })
+    applyPreviews(qc, 'qa', { msg_2: { preview: 'Your booking', unfetchedAttachments: false } })
     expect(ids(qc, {})?.[0]).toBe('msg_2:queued:Your booking')
   })
 

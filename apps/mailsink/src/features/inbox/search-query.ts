@@ -1,8 +1,9 @@
 import type { InboxSearch, MessageSummary } from '@mailsink/contracts'
+import { scheduleOf } from './schedule-state'
 
 // From the inbox URL filters to the Capture list query, on both sides of the wire.
 
-export type InboxFilters = Pick<InboxSearch, 'q' | 'status' | 'connectionId' | 'tag'>
+export type InboxFilters = Pick<InboxSearch, 'q' | 'status' | 'schedule' | 'connectionId' | 'tag'>
 
 export type SearchBoxQuery = { q?: string; to?: string; from?: string }
 
@@ -30,18 +31,19 @@ export function parseSearchBox(input: string | undefined): SearchBoxQuery {
 }
 
 export function inboxFilters(search: InboxSearch): InboxFilters {
-  const { q, status, connectionId, tag } = search
-  return { q, status, connectionId, tag }
+  const { q, status, schedule, connectionId, tag } = search
+  return { q, status, schedule, connectionId, tag }
 }
 
 export const hasFilters = (f: InboxFilters): boolean =>
-  Boolean(f.q || f.status || f.connectionId || f.tag)
+  Boolean(f.q || f.status || f.schedule || f.connectionId || f.tag)
 
 /** `ListMessagesQuery` input of one inbox page. */
 export function toListQuery(filters: InboxFilters, cursor: string | undefined, limit: number) {
   return {
     ...parseSearchBox(filters.q),
     ...(filters.status ? { status: [filters.status] } : {}),
+    ...(filters.schedule ? { schedule: [filters.schedule] } : {}),
     ...(filters.connectionId ? { connectionId: filters.connectionId } : {}),
     ...(filters.tag ? { tag: filters.tag } : {}),
     ...(cursor ? { cursor } : {}),
@@ -60,8 +62,13 @@ function tagMatches(tag: string, tags: MessageSummary['tags']): boolean {
  * Whether a message pushed by the stream belongs to a filtered list: true or false when the
  * browser can tell (status, connection, tag), undefined when only the server can (search).
  */
-export function matchesFilters(filters: InboxFilters, m: MessageSummary): boolean | undefined {
+export function matchesFilters(
+  filters: InboxFilters,
+  m: MessageSummary,
+  now: number = Date.now(),
+): boolean | undefined {
   if (filters.status && m.status !== filters.status) return false
+  if (filters.schedule && scheduleOf(m, now) !== filters.schedule) return false
   if (filters.connectionId && m.connectionId !== filters.connectionId) return false
   if (filters.tag && !tagMatches(filters.tag, m.tags)) return false
   return filters.q ? undefined : true

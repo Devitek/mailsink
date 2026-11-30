@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ScheduleState } from './capture'
 import { IsoDateTime } from './common'
 import { ConnectionId, MessageId, WebhookDeliveryId, WebhookEndpointId } from './ids'
 import { ApiDialect, ApiLogSort, SmtpOutcome, StatusFilter } from './logs'
@@ -32,12 +33,14 @@ export type InboxTab = z.infer<typeof InboxTab>
  * `/w/$workspaceSlug`: the inbox (#39) and its message viewer (#40). Filters live in the
  * URL so a filtered view can be shared and survives a reload; an invalid value is dropped.
  * - `q`: search box (full text, `to:` / `from:` operators, an address searches recipients);
- * - `status`, `connectionId`, `tag` (`name` or `name:value`): facets;
+ * - `status`, `schedule` (`scheduled` or `canceled`, D323), `connectionId`, `tag` (`name` or
+ *   `name:value`): facets;
  * - `m`: the open message, `tab`: its viewer tab (preview when absent).
  */
 export const InboxSearch = z.object({
   q: urlText,
   status: DeliveryStatus.optional().catch(undefined),
+  schedule: ScheduleState.optional().catch(undefined),
   connectionId: ConnectionId.optional().catch(undefined),
   tag: urlText,
   m: MessageId.optional().catch(undefined),

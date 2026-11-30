@@ -1,0 +1,1 @@
+CREATE INDEX "messages_brevo_batch_idx" ON "messages" USING btree ("workspace_id","connection_id",("metadata"->'brevo'->>'batchId')) WHERE "messages"."scheduled_at" is not null;

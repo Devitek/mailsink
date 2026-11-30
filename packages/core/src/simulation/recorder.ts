@@ -14,10 +14,11 @@ import {
 export interface RecipientTransition {
   recipientId: string
   email: string
-  /** `sent` when the recipient leaves `queued`, then its final (or `deferred`) status. */
-  status:
-    | Extract<DeliveryStatus, 'sent'>
-    | Exclude<DeliveryStatus, 'queued' | 'sent' | 'suppressed'>
+  /**
+   * `sent` when the recipient leaves `queued`, then its final (or `deferred`) status;
+   * `suppressed` when a scheduled send finds it listed at the due time (D322).
+   */
+  status: Exclude<DeliveryStatus, 'queued'>
   /** Id of the `message_events` row written for it (the SSE id, #26). */
   eventId: string
   occurredAt: Date
